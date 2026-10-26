@@ -1,0 +1,22 @@
+.gd { --bg:#050B14; --panel:#0B1524; --line:rgba(160,190,230,.14); --text:#EEF2F8; --muted:#A9B6CB; --green:#10B981; --green2:#6EE7B7;
+  min-height:100dvh; background:var(--bg); color:var(--text); font-family:var(--font-mona),"Segoe UI",system-ui,sans-serif;
+  padding-left:max(20px,env(safe-area-inset-left,0px)); padding-right:max(20px,env(safe-area-inset-right,0px)); position:relative; z-index:1; }
+.gd a { color:inherit; }
+.gd__wrap { width:min(760px,100%); margin:0 auto; padding-block:28px 56px; }
+.gd__bar { width:min(1000px,100%); margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px; padding-block:18px; flex-wrap:wrap; }
+.gd__bar a { text-decoration:none; font-weight:700; }
+.gd__bar nav { display:flex; gap:16px; font-size:14px; color:var(--muted); flex-wrap:wrap; }
+.gd h1 { font-size:clamp(28px,4.6vw,44px); line-height:1.1; margin:0 0 12px; text-wrap:balance; }
+.gd h2 { font-size:22px; margin:34px 0 10px; text-wrap:balance; }
+.gd p { line-height:1.75; color:var(--muted); font-size:17px; margin:0 0 14px; }
+.gd__meta { color:var(--muted); font-size:14px; margin-bottom:24px; }
+.gd__list { list-style:none; margin:24px 0 0; padding:0; display:grid; gap:14px; }
+.gd__list a { display:block; padding:20px; border-radius:14px; background:var(--panel); border:1px solid var(--line); text-decoration:none; }
+.gd__list a:hover { border-color:rgba(16,185,129,.5); }
+.gd__list b { display:block; font-size:18px; margin-bottom:6px; }
+.gd__list span { color:var(--muted); font-size:15px; line-height:1.55; }
+.gd__cta { margin-top:36px; padding:22px; border-radius:14px; background:var(--panel); border:1px solid var(--line); }
+.gd__cta a { display:inline-block; margin-top:8px; padding:10px 16px; border-radius:10px; background:var(--green); color:#04120c; font-weight:700; text-decoration:none; }
+.gd__more { margin-top:36px; padding-left:18px; color:var(--muted); line-height:1.9; }
+.gd__foot { width:min(1000px,100%); margin:0 auto; padding-block:24px 36px; border-top:1px solid var(--line); display:flex; gap:18px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+.gd__foot a { text-decoration:none; }

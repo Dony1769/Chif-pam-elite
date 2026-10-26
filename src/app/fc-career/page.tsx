@@ -279,7 +279,7 @@ export default function FcCareerAuthPage() {
           <li>Carrière Manager : tactique, transferts, finances et conseil d&apos;administration</li>
           <li>Dix championnats, coupes nationales et européennes</li>
         </ul>
-        <p style={{ margin: '12px 0 0' }}><Link href="/" style={{ color: '#9DBBFF' }}>Retour à l&apos;accueil ChifPam</Link></p>
+        <p style={{ margin: '12px 0 0' }}><Link href="/guides" style={{ color: '#9DBBFF' }}>Lire les guides du jeu</Link> · <Link href="/" style={{ color: '#9DBBFF' }}>Retour à l&apos;accueil ChifPam</Link></p>
       </section>
     </div>
   );

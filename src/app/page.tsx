@@ -93,6 +93,9 @@ export default function PortalPage() {
       <footer className="portal__footer">
         <span>© {new Date().getFullYear()} ChifPam</span>
         <nav aria-label="Informations légales">
+          <Link href="/guides">Guides</Link>
+          <Link href="/a-propos">À propos</Link>
+          <Link href="/contact">Contact</Link>
           <Link href="/legal/conditions">Conditions d&apos;utilisation</Link>
           <Link href="/legal/confidentialite">Confidentialité</Link>
           <Link href="/legal/mention-legales">Mentions légales</Link>
