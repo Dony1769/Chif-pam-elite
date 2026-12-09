@@ -1,0 +1,51 @@
+/* CSFMMPH : identité « fédération esports » — sombre, or, compétitive. */
+.csf {
+  --c-bg: #060A14; --c-panel: #0C1322; --c-panel-2: #111A2E; --c-line: rgba(212, 175, 55, 0.18);
+  --c-text: #EEF2F8; --c-muted: #9AA8BF; --c-gold: #D4AF37; --c-gold-2: #F5D97A; --c-green: #10B981;
+  min-height: 100dvh; display: flex; flex-direction: column; color: var(--c-text); background: var(--c-bg);
+  background-image: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(212, 175, 55, 0.10), transparent 70%);
+  font-family: var(--font-mona), "Segoe UI", system-ui, sans-serif;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.csf a { color: inherit; }
+
+.csf__bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: min(1120px, 100%); margin: 0 auto; padding-block: 18px; flex-wrap: wrap; }
+.csf__brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 900; font-size: 19px; letter-spacing: 0.06em; }
+.csf__brand b { color: var(--c-gold-2); }
+.csf__nav { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+.csf__nav a { text-decoration: none; padding: 8px 12px; border-radius: 10px; color: var(--c-muted); }
+.csf__nav a:hover { color: var(--c-text); background: rgba(255, 255, 255, 0.05); }
+.csf__nav .csf__nav-cta { color: #241A02; background: var(--c-gold); }
+.csf__nav .csf__nav-cta:hover { color: #241A02; background: var(--c-gold-2); }
+
+.csf__main { flex: 1; width: min(1120px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 32px; padding-block: 32px 48px; }
+.csf__hero { max-width: 760px; }
+.csf__kicker { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-gold-2); }
+.csf__hero h1 { margin: 12px 0 0; font-weight: 900; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.05; letter-spacing: -0.015em; text-wrap: balance; }
+.csf__hero p { margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: var(--c-muted); max-width: 62ch; }
+.csf__hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.csf__btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; text-decoration: none; transition: background 160ms, transform 160ms; }
+.csf__btn:hover { transform: translateY(-2px); }
+.csf__btn--gold { color: #241A02; background: linear-gradient(135deg, var(--c-gold-2), var(--c-gold)); }
+.csf__btn--ghost { color: var(--c-muted); border: 1px solid var(--c-line); }
+.csf__btn--ghost:hover { color: var(--c-text); background: rgba(255, 255, 255, 0.04); }
+
+.csf__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .csf__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .csf__grid { grid-template-columns: 1fr; } }
+.csf__card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 16px; text-decoration: none;
+  background: var(--c-panel); border: 1px solid var(--c-line); transition: border-color 180ms, transform 180ms, background 180ms; }
+.csf__card:hover { transform: translateY(-3px); background: var(--c-panel-2); border-color: rgba(212, 175, 55, 0.45); }
+.csf__card-title { font-weight: 800; font-size: 18px; }
+.csf__card-desc { font-size: 14px; line-height: 1.55; color: var(--c-muted); }
+.csf__card-cta { position: absolute; top: 18px; right: 18px; color: var(--c-gold-2); font-size: 22px; font-weight: 700; }
+
+.csf__notice { padding: 20px 24px; border-radius: 14px; border: 1px dashed rgba(212, 175, 55, 0.4); background: rgba(212, 175, 55, 0.05); }
+.csf__notice h2 { margin: 0 0 8px; font-size: 16px; color: var(--c-gold-2); }
+.csf__notice p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--c-muted); max-width: 80ch; }
+
+.csf__footer { width: min(1120px, 100%); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 20px 28px; border-top: 1px solid var(--c-line); font-size: 13px; color: var(--c-muted); }
+.csf__footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
+.csf__footer a { text-decoration: none; }
+.csf__footer a:hover { color: var(--c-text); text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .csf__card, .csf__btn { transition: none; } .csf__card:hover, .csf__btn:hover { transform: none; } }

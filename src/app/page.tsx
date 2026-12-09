@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChifPamMark } from "@/components/portal/ChifPamMark";
+import { CsfmmphEmblem } from "@/components/portal/CsfmmphEmblem";
 import { FcEmblem } from "@/components/portal/FcEmblem";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { fontVars } from "./fc-career/manager/_ui/fonts";
@@ -40,9 +41,15 @@ const DOORS = [
     points: ["Carrière Joueur et Carrière Manager", "Matchs en direct et moments clés à jouer", "Mercato, contrats et sélection nationale"],
     meta: "Gratuit · sans installation · code d'accès", cta: "Lancer FC Career 27",
   },
+  {
+    href: "/csfmmph", key: "csfmmph", mark: <CsfmmphEmblem size={56} />, kicker: "Communauté compétitive", title: "CSFMMPH",
+    lead: "La Communauté Sakalakawèl de FC Mobile des Meilleurs Players d'Haïti : championnats permanents, classements, trophées et archives officielles.",
+    points: ["Championnats et saisons officiels", "Classements, statistiques et palmarès", "Espace communautaire et administration"],
+    meta: "Communauté FC Mobile · Haïti", cta: "Découvrir la CSFMMPH",
+  },
 ] as const;
 
-/** Portail d'entrée : deux univers, ChifPam et FC Career 27. */
+/** Portail d'entrée : trois univers, ChifPam, FC Career 27 et la CSFMMPH. */
 export default function PortalPage() {
   return (
     <div className={`portal ${fontVars}`}>
@@ -59,8 +66,8 @@ export default function PortalPage() {
 
       <main className="portal__main">
         <section className="portal__hero">
-          <h1>Deux univers, une seule adresse.</h1>
-          <p>ChifPam rassemble une plateforme de jeux et d&apos;échanges entre membres, et FC Career 27, un jeu de carrière de football gratuit. Choisis par où commencer.</p>
+          <h1>Trois univers, une seule adresse.</h1>
+          <p>ChifPam rassemble une plateforme de jeux et d&apos;échanges entre membres, FC Career 27, un jeu de carrière de football gratuit, et la CSFMMPH, la communauté compétitive de FC Mobile d&apos;Haïti. Choisis par où commencer.</p>
         </section>
 
         <div className="portal__doors">

@@ -17,6 +17,7 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: security },
       ...['/client/:path*', '/admin-chif-pam/:path*', '/agent/:path*', '/api/:path*', '/auth/:path*', '/live',
+        '/csfmmph/admin/:path*',
         '/fc-career/joueur/:path*', '/fc-career/manager/:path*', '/fc-career/modes', '/fc-career/reglages', '/fc-career/world/:path*']
         .map(source => ({ source, headers: noindex })),
     ];
