@@ -31,7 +31,7 @@ jobs:
     env:
       SUPABASE_STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
       CSFMMPH_CONFIRM: ${{ inputs.confirmation }}
-      CSFMMPH_REPORT: ${{ runner.temp }}/csfmmph-preflight.txt
+      CSFMMPH_REPORT: /tmp/csfmmph-preflight.txt
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -55,5 +55,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: csfmmph-preflight-${{ github.run_id }}
-          path: ${{ runner.temp }}/csfmmph-preflight.txt
+          path: /tmp/csfmmph-preflight.txt
           if-no-files-found: warn

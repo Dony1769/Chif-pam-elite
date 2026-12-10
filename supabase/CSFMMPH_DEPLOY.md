@@ -6,6 +6,10 @@
 > Pour appliquer les migrations à un staging **depuis un téléphone et sans SQL Editor**,
 > suivre `docs/CSFMMPH_STAGING_MOBILE.md` (workflow GitHub Actions + préflight + registre
 > de migrations). Le présent runbook reste la référence de déploiement production.
+>
+> Pour un déploiement direct en production depuis un téléphone, suivre
+> `docs/CSFMMPH_PRODUCTION_MOBILE.md` (sauvegarde, environnement protégé,
+> préflight, migration, création du compte principal).
 
 ## 1. Préflight obligatoire
 

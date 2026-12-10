@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applique uniquement les migrations CSFMMPH à une base de staging.
+# Applique uniquement les migrations CSFMMPH à la base cible.
 # Aucune migration ChifPam ou FC Career n'est lue par ce script.
 set -euo pipefail
 
@@ -8,11 +8,18 @@ MIGRATION_DIR="$ROOT_DIR/supabase/migrations"
 PREFLIGHT_SQL="$ROOT_DIR/supabase/introspection/csfmmph_preflight.sql"
 REPORT="${CSFMMPH_REPORT:-/tmp/csfmmph-preflight.txt}"
 ACTION="${1:-preflight}"
-DB_URL="${SUPABASE_STAGING_DB_URL:-}"
+DB_URL="${CSFMMPH_DB_URL:-${SUPABASE_STAGING_DB_URL:-}}"
+TARGET="${CSFMMPH_TARGET:-staging}"
+
+case "$TARGET" in
+  staging) EXPECTED_CONFIRM="APPLIQUER-STAGING" ;;
+  production) EXPECTED_CONFIRM="APPLIQUER-PRODUCTION" ;;
+  *) echo "ERREUR : CSFMMPH_TARGET inconnu ($TARGET)." >&2; exit 1 ;;
+esac
 
 if [[ -z "$DB_URL" ]]; then
-  echo "ERREUR : SUPABASE_STAGING_DB_URL est vide." >&2
-  echo "Utilisez la chaîne de connexion PostgreSQL du projet de staging." >&2
+  echo "ERREUR : aucune chaîne PostgreSQL fournie (CSFMMPH_DB_URL)." >&2
+  echo "Utilisez la chaîne de connexion PostgreSQL de la base cible." >&2
   exit 1
 fi
 
@@ -61,9 +68,9 @@ if [[ "$ACTION" != "apply" ]]; then
   exit 1
 fi
 
-if [[ "${CSFMMPH_CONFIRM:-}" != "APPLIQUER-STAGING" ]]; then
-  echo "ERREUR : confirmation absente." >&2
-  echo "Définissez CSFMMPH_CONFIRM=APPLIQUER-STAGING pour appliquer les migrations." >&2
+if [[ "${CSFMMPH_CONFIRM:-}" != "$EXPECTED_CONFIRM" ]]; then
+  echo "ERREUR : confirmation absente ou incorrecte." >&2
+  echo "Définissez CSFMMPH_CONFIRM=$EXPECTED_CONFIRM pour appliquer les migrations." >&2
   exit 1
 fi
 
