@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       // Le robot de vérification des annonces Google doit pouvoir lire toutes les pages de destination
       { userAgent: ["AdsBot-Google", "AdsBot-Google-Mobile", "Mediapartners-Google"], allow: "/" },
-      { userAgent: "*", allow: "/", disallow: [...PRIVATE_PREFIXES, ...FC_PRIVATE] },
+      { userAgent: "*", allow: "/", disallow: [...PRIVATE_PREFIXES, ...FC_PRIVATE, '/csfmmph'] },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

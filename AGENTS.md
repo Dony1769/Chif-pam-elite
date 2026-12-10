@@ -7,3 +7,38 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# CSFMMPH — troisième plateforme
+
+- Entrée : `/csfmmph`, plus une troisième carte dans `src/app/page.tsx` (portail).
+- Authentification indépendante de ChifPam (Option A : même projet Supabase, données strictement séparées).
+  Le routeur d'inscription est dans `supabase/migrations/20261210120500_csfmmph_auth_router.sql` :
+  le trigger ChifPam est conservé et exclu des comptes `app = "csfmmph"` via `WHEN`.
+- `noindex, nofollow` sur toutes les pages CSFMMPH au lancement, et `Disallow: /csfmmph` dans `robots.ts`.
+- Runbook : `supabase/CSFMMPH_DEPLOY.md`. Ne pas appliquer les migrations en production sans validation.
+- Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
+- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql`.
+
+## Invariants métier
+
+- Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.
+- Le logo d'une participation vit dans `csf_participation_assets` et n'est jamais copié sur le profil.
+- Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
+- La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
+- Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
+- Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
+  Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.
+- La sélection des participants est synchronisée par `csf_sync_participants` (la liste cochée devient la liste exacte).
+- Toute opération sensible passe par une RPC `security definer` qui vérifie `auth.uid()` côté serveur.
+- La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur.
+
+## Commandes
+
+- `npm run typecheck`
+- `npx eslint src/app/csfmmph src/components/csfmmph src/server/csfmmph src/lib/csfmmph src/app/api/csfmmph`
+- `npm run build`
+
+## Next.js 16
+
+- Le fichier proxy est `src/proxy.ts` (pas `middleware.ts`).
+- `params` et `searchParams` sont asynchrones dans les pages.

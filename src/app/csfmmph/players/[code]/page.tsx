@@ -1,0 +1,235 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
+import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
+import { getMemberByCode } from '@/server/csfmmph/data';
+import { csfPublicClient } from '@/server/csfmmph/client';
+
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  const member = await getMemberByCode(code);
+  return { title: member ? `${member.nickname} — palmarès et histoire` : 'Player' };
+}
+
+export default async function PlayerPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  const member = await getMemberByCode(code);
+  if (!member) notFound();
+
+  const db = csfPublicClient();
+  if (!db) notFound();
+
+  const [{ data: participations }, { data: awards }, { data: events }, { data: records }, { data: hof }] = await Promise.all([
+    db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
+    db.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', member.id).order('awarded_at', { ascending: false }),
+    db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
+    db.from('csf_records').select('*').eq('holder_member_id', member.id),
+    db.from('csf_hall_of_fame').select('*').eq('member_id', member.id),
+  ]);
+
+  const seasonIds = (participations ?? []).map((p) => p.season_id);
+  const { data: seasons } = seasonIds.length
+    ? await db.from('csf_seasons').select('*').in('id', seasonIds)
+    : { data: [] as CsfSeason[] };
+  const seasonMap = new Map(((seasons ?? []) as CsfSeason[]).map((s) => [s.id, s]));
+
+  const championshipIds = Array.from(new Set(((seasons ?? []) as CsfSeason[]).map((s) => s.championship_id)));
+  const { data: championships } = championshipIds.length
+    ? await db.from('csf_championships').select('id, name, slug').in('id', championshipIds)
+    : { data: [] as Pick<CsfChampionship, 'id' | 'name' | 'slug'>[] };
+  const championshipMap = new Map((championships ?? []).map((c) => [c.id, c]));
+
+  const participationIds = (participations ?? []).map((p) => p.id);
+  const [{ data: liveStats }, { data: finalStats }] = await Promise.all([
+    participationIds.length
+      ? db.from('csf_participation_stats').select('*').in('participation_id', participationIds)
+      : Promise.resolve({ data: [] }),
+    participationIds.length
+      ? db.from('csf_season_stats').select('*').in('participation_id', participationIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const totals = (liveStats ?? []).reduce(
+    (acc, row) => ({
+      played: acc.played + Number(row.played ?? 0),
+      wins: acc.wins + Number(row.wins ?? 0),
+      draws: acc.draws + Number(row.draws ?? 0),
+      losses: acc.losses + Number(row.losses ?? 0),
+      goals: acc.goals + Number(row.goals_for ?? 0),
+    }),
+    { played: 0, wins: 0, draws: 0, losses: 0, goals: 0 },
+  );
+  const winRate = totals.played > 0 ? Math.round((totals.wins / totals.played) * 100) : 0;
+  const titles = (awards ?? []).filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length;
+  const finals = (awards ?? []).filter((a) => {
+    const category = (a.csf_trophies as { category?: string } | null)?.category;
+    return category === 'title' || category === 'runner_up';
+  }).length;
+
+  return (
+    <>
+      <section className="csf-hero csf-hero--compact">
+        <div className="csf-hero-champion">
+          <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
+          <div>
+            <div className="csf-kicker">Player CSFMMPH</div>
+            <h1 className="csf-h1">{member.nickname}</h1>
+            <p className="csf-small csf-muted">
+              {member.community_code} · Membre depuis {formatDate(member.joined_at)}
+            </p>
+            {member.full_name ? <p className="csf-small csf-muted">{member.full_name}</p> : null}
+            {member.bio ? <p className="csf-lead">{member.bio}</p> : null}
+          </div>
+        </div>
+        <div className="csf-stats">
+          <div className="csf-stat"><b>{participations?.length ?? 0}</b><span>Championnats</span></div>
+          <div className="csf-stat"><b>{totals.played}</b><span>Matchs</span></div>
+          <div className="csf-stat"><b>{totals.wins}</b><span>Victoires</span></div>
+          <div className="csf-stat"><b>{winRate}%</b><span>Taux de victoire</span></div>
+          <div className="csf-stat"><b>{totals.goals}</b><span>Buts</span></div>
+          <div className="csf-stat"><b>{titles}</b><span>Titres</span></div>
+          <div className="csf-stat"><b>{finals}</b><span>Finales</span></div>
+        </div>
+      </section>
+
+      <section className="csf-section">
+        <SectionHead kicker="Palmarès" title="Trophées et distinctions" />
+        {!awards || awards.length === 0 ? (
+          <Empty>Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
+        ) : (
+          <div className="csf-trophy-grid">
+            {awards.map((award) => {
+              const trophy = award.csf_trophies as { name?: string; category?: string } | null;
+              const season = award.csf_seasons as { label?: string } | null;
+              return (
+                <div key={award.id} className="csf-trophy">
+                  <span className="csf-trophy-code">{trophy?.category ?? 'distinction'}</span>
+                  <span className="csf-trophy-name">{trophy?.name ?? 'Trophée'}</span>
+                  <span className="csf-trophy-meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <div className="csf-grid csf-grid--2">
+        <section className="csf-section">
+          <SectionHead kicker="Statistiques" title="Bilan sportif" />
+          <div className="csf-stats">
+            <div className="csf-stat"><b>{totals.played}</b><span>Joués</span></div>
+            <div className="csf-stat"><b>{totals.wins}</b><span>Victoires</span></div>
+            <div className="csf-stat"><b>{totals.draws}</b><span>Nuls</span></div>
+            <div className="csf-stat"><b>{totals.losses}</b><span>Défaites</span></div>
+            <div className="csf-stat"><b>{totals.goals}</b><span>Buts marqués</span></div>
+            <div className="csf-stat"><b>{winRate}%</b><span>Réussite</span></div>
+          </div>
+          {hof && hof.length > 0 ? (
+            <div className="csf-card csf-card--gold">
+              <div className="csf-crown">Hall of Fame</div>
+              <div className="csf-card-title">Membre intronisé</div>
+              {hof.map((entry) => (
+                <p key={entry.id} className="csf-card-text">
+                  {entry.category} · {entry.induction_year} — {entry.justification}
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        <section className="csf-section">
+          <SectionHead kicker="Records" title="Records détenus" />
+          {!records || records.length === 0 ? (
+            <Empty>Aucun record détenu actuellement.</Empty>
+          ) : (
+            <div className="csf-section">
+              {records.map((record) => (
+                <div key={record.id} className="csf-card">
+                  <div className="csf-card-head">
+                    <span className="csf-card-title">{record.label}</span>
+                    <span className="csf-badge csf-badge--gold">{Number(record.value)} {record.unit ?? ''}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="csf-section">
+        <SectionHead kicker="Historique" title="Participations" />
+        {!participations || participations.length === 0 ? (
+          <Empty>Aucune participation enregistrée.</Empty>
+        ) : (
+          <div className="csf-table-wrap">
+            <table className="csf-table">
+              <thead>
+                <tr>
+                  <th scope="col">Saison</th>
+                  <th scope="col">Championnat</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col" className="num">Position</th>
+                  <th scope="col" className="num">J</th>
+                  <th scope="col" className="num">V</th>
+                  <th scope="col" className="num">N</th>
+                  <th scope="col" className="num">D</th>
+                  <th scope="col" className="num">Buts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {participations.map((participation) => {
+                  const season = seasonMap.get(participation.season_id);
+                  const championship = season ? championshipMap.get(season.championship_id) : null;
+                  const final = (finalStats ?? []).find((row) => row.participation_id === participation.id);
+                  const live = (liveStats ?? []).find((row) => row.participation_id === participation.id);
+                  return (
+                    <tr key={participation.id}>
+                      <td className="csf-cell-team">
+                        <Link className="csf-team" href={`/csfmmph/seasons/${participation.season_id}`}>
+                          <span className="csf-team-name">{season?.label ?? '—'}</span>
+                        </Link>
+                      </td>
+                      <td data-label="Championnat">
+                        {championship ? (
+                          <Link href={`/csfmmph/championships/${championship.slug}`} className="csf-gold csf-small">
+                            {championship.name}
+                          </Link>
+                        ) : '—'}
+                      </td>
+                      <td data-label="Statut"><StatusBadge status={season?.status ?? 'active'} /></td>
+                      <td className="num" data-label="Position">{final?.position ?? '—'}</td>
+                      <td className="num" data-label="Joués">{live?.played ?? final?.played ?? 0}</td>
+                      <td className="num" data-label="Victoires">{live?.wins ?? final?.wins ?? 0}</td>
+                      <td className="num" data-label="Nuls">{live?.draws ?? final?.draws ?? 0}</td>
+                      <td className="num" data-label="Défaites">{live?.losses ?? final?.losses ?? 0}</td>
+                      <td className="num" data-label="Buts">{live?.goals_for ?? final?.goals_for ?? 0}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="csf-section">
+        <SectionHead kicker="Évolution" title="Chronologie de la carrière" />
+        {!events || events.length === 0 ? (
+          <Empty>Aucun événement enregistré.</Empty>
+        ) : (
+          <ul className="csf-timeline">
+            {events.map((event) => (
+              <li key={event.id}>
+                <div className="csf-timeline-date">{formatDate(event.occurred_at)}</div>
+                <div className="csf-timeline-title">{event.label}</div>
+                {event.description ? <div className="csf-small csf-muted">{event.description}</div> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}

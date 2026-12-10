@@ -287,6 +287,16 @@ function LoginFormContent() {
         );
       }
 
+      if (!profile) {
+        await supabase.auth.signOut();
+
+        setErrorMessage(
+          "Ce compte n’est pas un compte ChifPam. Utilisez votre espace CSFMMPH."
+        );
+
+        return;
+      }
+
       /* -------------------------------------------------------------- */
       /* Account suspension                                             */
       /* -------------------------------------------------------------- */
