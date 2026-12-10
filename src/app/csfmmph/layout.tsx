@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
+import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
@@ -28,6 +29,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
 
   return (
     <div className={`csf ${fontVars}`}>
+      <CsfScrollProgress />
       <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
       <div className="csf-top-scrim" aria-hidden />
 

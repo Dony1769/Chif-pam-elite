@@ -92,7 +92,7 @@ export function SectionHead({
   id?: string;
 }) {
   return (
-    <div className="csf-section-head" id={id}>
+    <div className="csf-section-head" id={id} data-reveal="fade">
       <div>
         {kicker ? <div className="csf-kicker">{kicker}</div> : null}
         <h2 className="csf-h2">{renderTitle(title)}</h2>
@@ -112,7 +112,7 @@ export function Empty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="csf-empty">
+    <div className="csf-empty" data-reveal="scale">
       <span className="csf-empty__seal" aria-hidden>CSF</span>
       {title ? <p className="csf-empty__title">{title}</p> : null}
       {children ? <p className="csf-empty__text">{children}</p> : null}
@@ -126,7 +126,7 @@ export function StandingsTable({ rows }: { rows: CsfStandingRow[] }) {
     return <Empty>Aucun classement disponible pour le moment.</Empty>;
   }
   return (
-    <div className="csf-table-wrap">
+    <div className="csf-table-wrap" data-reveal="fade">
       <table className="csf-table csf-table--ranked">
         <thead>
           <tr>

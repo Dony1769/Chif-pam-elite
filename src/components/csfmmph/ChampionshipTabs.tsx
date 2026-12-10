@@ -12,7 +12,7 @@ export function ChampionshipTabs({ slug }: { slug: string }) {
   ];
 
   return (
-    <nav className="csf-tabs" aria-label="Sections du championnat">
+    <nav className="csf-tabs" aria-label="Sections du championnat" data-reveal="fade">
       {tabs.map((tab) => {
         const active = pathname === tab.href;
         return (

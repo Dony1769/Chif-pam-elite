@@ -41,7 +41,8 @@ export default async function CsfHomePage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--home">
+      <section className="csf-hero csf-hero--home" data-parallax-root>
+        <span className="csf-hero__beam" aria-hidden="true" data-parallax="strong" />
         <div className="csf-hero__grid">
           <div className="csf-hero__copy">
             <div className="csf-eyebrow">
@@ -69,7 +70,7 @@ export default async function CsfHomePage() {
             </ul>
           </div>
 
-          <aside className="csf-spotlight">
+          <aside className="csf-spotlight" data-spotlight data-parallax="soft">
             <div className="csf-spotlight__seal" aria-hidden>
               <CsfEmblem size={86} />
             </div>
@@ -81,8 +82,8 @@ export default async function CsfHomePage() {
             </p>
             <div className="csf-spotlight__line" aria-hidden />
             <div className="csf-spotlight__facts">
-              <div><b>{stats.members}</b><span>players inscrits</span></div>
-              <div><b>{stats.championships}</b><span>championnats</span></div>
+              <div><b data-count data-count-to={stats.members}>{stats.members}</b><span>players inscrits</span></div>
+              <div><b data-count data-count-to={stats.championships}>{stats.championships}</b><span>championnats</span></div>
             </div>
             <Link href="/csfmmph/championships" className="csf-spotlight__cta">
               Ouvrir le livre d’histoire <span aria-hidden>→</span>
@@ -91,14 +92,14 @@ export default async function CsfHomePage() {
         </div>
 
         <div className="csf-hero__stats">
-          <div className="csf-stat"><b>{stats.members}</b><span>Players inscrits</span></div>
-          <div className="csf-stat"><b>{stats.championships}</b><span>Championnats</span></div>
-          <div className="csf-stat"><b>{stats.matches}</b><span>Matchs validés</span></div>
-          <div className="csf-stat"><b>{stats.seasons}</b><span>Saisons archivées</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.members}>{stats.members}</b><span>Players inscrits</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.championships}>{stats.championships}</b><span>Championnats</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.matches}>{stats.matches}</b><span>Matchs validés</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.seasons}>{stats.seasons}</b><span>Saisons archivées</span></div>
         </div>
       </section>
 
-      <div className="csf-marquee" aria-hidden="true">
+      <div className="csf-marquee" aria-hidden="true" data-reveal="fade">
         <div className="csf-marquee__track">
           {[0, 1].map((copy) => (
             <span key={copy} className="csf-marquee__group">

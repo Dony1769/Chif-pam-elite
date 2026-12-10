@@ -46,7 +46,7 @@ export function PageHero({
   variant?: 'default' | 'archive' | 'auth';
 }) {
   return (
-    <section className={`csf-page-hero csf-page-hero--${variant}`}>
+    <section className={`csf-page-hero csf-page-hero--${variant}`} data-reveal="up">
       <div className="csf-page-hero__aura" aria-hidden />
       {emblem ? (
         <div className="csf-page-hero__emblem" aria-hidden>
