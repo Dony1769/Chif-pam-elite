@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChifPamMark } from "@/components/portal/ChifPamMark";
 import { FcEmblem } from "@/components/portal/FcEmblem";
+import { CsfEmblem } from "@/components/csfmmph/CsfEmblem";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { fontVars } from "./fc-career/manager/_ui/fonts";
 import "./portal.css";
 
 export const metadata: Metadata = {
-  title: { absolute: "ChifPam : jeux en ligne, défis, marché P2P et FC Career 27" },
+  title: { absolute: "ChifPam : jeux en ligne, FC Career 27 et CSFMMPH" },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
 };
@@ -18,6 +19,10 @@ const jsonLd = {
   "@graph": [
     { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/icons/icon-192.png`, email: SUPPORT_EMAIL },
     { "@type": "WebSite", "@id": `${SITE_URL}/#site`, name: SITE_NAME, url: SITE_URL, inLanguage: "fr", publisher: { "@id": `${SITE_URL}/#org` }, description: SITE_DESCRIPTION },
+    {
+      "@type": "SportsOrganization", "@id": `${SITE_URL}/csfmmph#org`, name: "CSFMMPH", url: `${SITE_URL}/csfmmph`, inLanguage: "fr", sport: "FC Mobile",
+      description: "Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti : championnats, classements, trophées et archives historiques.",
+    },
     {
       "@type": "VideoGame", name: "FC Career 27", url: `${SITE_URL}/fc-career`, inLanguage: "fr", genre: ["Sport", "Simulation", "Football"],
       gamePlatform: "Navigateur web", applicationCategory: "Game", operatingSystem: "Web", publisher: { "@id": `${SITE_URL}/#org` },
@@ -40,9 +45,15 @@ const DOORS = [
     points: ["Carrière Joueur et Carrière Manager", "Matchs en direct et moments clés à jouer", "Mercato, contrats et sélection nationale"],
     meta: "Gratuit · sans installation · code d'accès", cta: "Lancer FC Career 27",
   },
+  {
+    href: "/csfmmph", key: "csf", mark: <CsfEmblem size={56} />, kicker: "Communauté FC Mobile", title: "CSFMMPH",
+    lead: "La fédération numérique du football compétitif FC Mobile en Haïti : championnats, classements, trophées et mémoire sportive.",
+    points: ["Championnats permanents et archives historiques", "Profils de players et palmarès individuels", "Trois niveaux d'administration sécurisés"],
+    meta: "Inscription indépendante · 100 % FC Mobile", cta: "Entrer sur CSFMMPH",
+  },
 ] as const;
 
-/** Portail d'entrée : deux univers, ChifPam et FC Career 27. */
+/** Portail d'entrée : trois univers indépendants — ChifPam, FC Career 27 et CSFMMPH. */
 export default function PortalPage() {
   return (
     <div className={`portal ${fontVars}`}>
@@ -59,8 +70,8 @@ export default function PortalPage() {
 
       <main className="portal__main">
         <section className="portal__hero">
-          <h1>Deux univers, une seule adresse.</h1>
-          <p>ChifPam rassemble une plateforme de jeux et d&apos;échanges entre membres, et FC Career 27, un jeu de carrière de football gratuit. Choisis par où commencer.</p>
+          <h1>Trois univers, une seule adresse.</h1>
+          <p>ChifPam rassemble une plateforme de jeux et d&apos;échanges entre membres, FC Career 27, un jeu de carrière de football gratuit, et CSFMMPH, la fédération numérique du football compétitif FC Mobile en Haïti. Choisis ton univers.</p>
         </section>
 
         <div className="portal__doors">

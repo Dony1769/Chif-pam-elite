@@ -1,0 +1,65 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CsfLogo, Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
+import { getSeasonStandings, listSeasons } from '@/server/csfmmph/data';
+
+export const metadata: Metadata = { title: 'Classements' };
+
+export default async function RankingsPage() {
+  const seasons = (await listSeasons()).filter((season) => season.status !== 'draft').slice(0, 8);
+  const standings = await Promise.all(seasons.map((season) => getSeasonStandings(season.id)));
+
+  return (
+    <>
+      <section className="csf-hero csf-hero--compact">
+        <div className="csf-kicker">Compétition</div>
+        <h1 className="csf-h1">Classements officiels.</h1>
+        <p className="csf-lead">
+          Les classements sont calculés uniquement à partir des résultats validés par les ADM.
+          Aucune statistique n’est inventée.
+        </p>
+      </section>
+
+      <section className="csf-section">
+        <SectionHead kicker="Saisons" title="Podiums récents" />
+        {seasons.length === 0 ? (
+          <Empty>Aucun classement publié pour le moment.</Empty>
+        ) : (
+          <div className="csf-grid">
+            {seasons.map((season, index) => {
+              const rows = standings[index] ?? [];
+              return (
+                <div key={season.id} className="csf-card">
+                  <div className="csf-card-head">
+                    <Link href={`/csfmmph/seasons/${season.id}`} className="csf-card-title">Saison {season.label}</Link>
+                    <StatusBadge status={season.status} />
+                  </div>
+                  {rows.length === 0 ? (
+                    <p className="csf-card-text">Classement en attente de résultats validés.</p>
+                  ) : (
+                    <div className="csf-section">
+                      {rows.slice(0, 3).map((row) => (
+                        <div key={row.participation_id} className="csf-spread">
+                          <Link href={`/csfmmph/players/${row.community_code}`} className="csf-team">
+                            <span className="csf-badge csf-badge--gold">{row.position}</span>
+                            <CsfLogo path={row.logo_path} name={row.nickname} size="sm" />
+                            <span className="csf-team-name">{row.display_name || row.nickname}</span>
+                          </Link>
+                          <span className="csf-gold">{row.points} pts</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="csf-card-foot">
+                    <span className="csf-small csf-muted">{season.participant_count} participants</span>
+                    <Link href={`/csfmmph/seasons/${season.id}`} className="csf-small csf-gold">Classement complet ›</Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

@@ -5,7 +5,11 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isAdminRoute = pathname.startsWith('/admin-chif-pam');
   const isAgentRoute = pathname.startsWith('/agent');
-  if (!isAdminRoute && !isAgentRoute) return NextResponse.next();
+  const isCsfRoute = pathname.startsWith('/csfmmph');
+  if (!isAdminRoute && !isAgentRoute && !isCsfRoute) return NextResponse.next();
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return NextResponse.next();
+  }
 
   const response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -19,6 +23,8 @@ export async function proxy(request: NextRequest) {
     },
   );
   const { data: { user } } = await supabase.auth.getUser();
+  // CSFMMPH possède son propre parcours : on rafraîchit la session sans rediriger.
+  if (isCsfRoute) return response;
   if (!user) return NextResponse.redirect(new URL('/connexion', request.url));
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
@@ -29,5 +35,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin-chif-pam/:path*', '/agent/:path*'],
+  matcher: ['/admin-chif-pam/:path*', '/agent/:path*', '/csfmmph/:path*'],
 };

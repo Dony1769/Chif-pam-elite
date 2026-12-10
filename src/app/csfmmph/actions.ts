@@ -1,0 +1,428 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { buildFixtures, groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
+import { csfServerClient } from '@/server/csfmmph/client';
+import {
+  canManageChampionship,
+  getCsfSession,
+  requireCsfMember,
+  requireCsfPrincipal,
+  requireCsfStaff,
+} from '@/server/csfmmph/session';
+
+function back(path: string, key: 'ok' | 'error', message?: string): never {
+  const suffix = message ? `?${key}=${encodeURIComponent(message)}` : `?${key}=1`;
+  redirect(`${path}${suffix}`);
+}
+
+function errorMessage(error: { message?: string } | null, fallback: string) {
+  return error?.message?.replace(/^CSFMMPH:\s*/i, '') || fallback;
+}
+
+async function seasonAccess(seasonId: string) {
+  const session = await getCsfSession();
+  if (!session) redirect('/csfmmph/login');
+  const supabase = await csfServerClient();
+  const { data } = await supabase
+    .from('csf_seasons')
+    .select('id, championship_id')
+    .eq('id', seasonId)
+    .maybeSingle();
+  if (!data || !canManageChampionship(session, data.championship_id)) {
+    back('/csfmmph/dashboard', 'error', 'Droits insuffisants sur cette saison.');
+  }
+  return { session, supabase, championshipId: data.championship_id as string };
+}
+
+export async function createChampionshipAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_create_championship', {
+    p_slug: String(formData.get('slug') ?? ''),
+    p_name: String(formData.get('name') ?? ''),
+    p_description: String(formData.get('description') ?? '') || null,
+    p_short_name: String(formData.get('shortName') ?? '') || null,
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Création impossible.'));
+  revalidatePath('/csfmmph/admin');
+  revalidatePath('/csfmmph/championships');
+  back('/csfmmph/admin', 'ok', 'Championnat créé.');
+}
+
+export async function createFormatAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const kind = String(formData.get('kind') ?? 'league_single');
+  const settings: Record<string, unknown> = {
+    points_win: Number(formData.get('pointsWin') ?? 3),
+    points_draw: Number(formData.get('pointsDraw') ?? 1),
+    points_loss: Number(formData.get('pointsLoss') ?? 0),
+    forfeit_score: Number(formData.get('forfeitScore') ?? 3),
+    tiebreakers: ['points', 'h2h', 'goal_diff', 'goals_for', 'wins'],
+  };
+  if (kind === 'knockout_single') settings.allow_byes = formData.get('allowByes') === 'on';
+  if (kind === 'groups' || kind === 'groups_knockout') {
+    settings.groups = Number(formData.get('groups') ?? 2);
+    settings.qualifiers_per_group = Number(formData.get('qualifiers') ?? 2);
+  }
+
+  const { error } = await supabase.rpc('csf_create_format', {
+    p_name: String(formData.get('name') ?? ''),
+    p_kind: kind,
+    p_settings: settings,
+    p_description: String(formData.get('description') ?? '') || null,
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Création du format impossible.'));
+  revalidatePath('/csfmmph/admin');
+  back('/csfmmph/admin', 'ok', 'Format créé.');
+}
+
+export async function createSeasonAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_create_season', {
+    p_championship_id: String(formData.get('championshipId') ?? ''),
+    p_label: String(formData.get('label') ?? ''),
+    p_format_version_id: String(formData.get('formatVersionId') ?? ''),
+    p_start_date: String(formData.get('startDate') ?? '') || null,
+    p_end_date: String(formData.get('endDate') ?? '') || null,
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Création de la saison impossible.'));
+  revalidatePath('/csfmmph/admin');
+  back('/csfmmph/admin', 'ok', 'Saison créée.');
+}
+
+export async function openRegistrationAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_open_season_registration', { p_season_id: seasonId });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Ouverture impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Inscriptions ouvertes.');
+}
+
+export async function setParticipantsAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const memberIds = formData.getAll('memberIds').map(String).filter(Boolean);
+  const { error } = await supabase.rpc('csf_sync_participants', {
+    p_season_id: seasonId,
+    p_member_ids: memberIds,
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Ajout impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', `${memberIds.length} participant(s) dans la sélection.`);
+}
+
+export async function generateFixturesAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+
+  const [{ data: season }, { data: participations }] = await Promise.all([
+    supabase.from('csf_seasons').select('settings_snapshot').eq('id', seasonId).maybeSingle(),
+    supabase.from('csf_participations').select('id').eq('season_id', seasonId).eq('status', 'active'),
+  ]);
+
+  if (!season || !participations || participations.length < 2) {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Au moins deux participants sont requis.');
+  }
+
+  const settings = (season.settings_snapshot ?? {}) as Record<string, unknown>;
+  const kind = String(settings.kind ?? 'league_single');
+  const ids = participations.map((p) => p.id as string).sort();
+
+  let fixtures;
+  try {
+    fixtures = buildFixtures(kind, ids, settings);
+  } catch (error) {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', error instanceof Error ? error.message : 'Format invalide.');
+  }
+
+  const { error } = await supabase.rpc('csf_replace_fixtures', {
+    p_season_id: seasonId,
+    p_fixtures: fixtures,
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Génération impossible.'));
+
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', `${fixtures.length} match(s) généré(s).`);
+}
+
+export async function submitResultAction(formData: FormData) {
+  const matchId = String(formData.get('matchId') ?? '');
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_submit_result', {
+    p_match_id: matchId,
+    p_home_score: Number(formData.get('homeScore') ?? 0),
+    p_away_score: Number(formData.get('awayScore') ?? 0),
+    p_home_penalties: formData.get('homePenalties') ? Number(formData.get('homePenalties')) : null,
+    p_away_penalties: formData.get('awayPenalties') ? Number(formData.get('awayPenalties')) : null,
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Saisie impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat soumis, en attente de validation.');
+}
+
+export async function validateResultAction(formData: FormData) {
+  const matchId = String(formData.get('matchId') ?? '');
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_validate_result', { p_match_id: matchId });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Validation impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat validé et classement actualisé.');
+}
+
+export async function declareForfeitAction(formData: FormData) {
+  const matchId = String(formData.get('matchId') ?? '');
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_declare_forfeit', {
+    p_match_id: matchId,
+    p_winner_participation_id: String(formData.get('winnerId') ?? ''),
+    p_reason: String(formData.get('reason') ?? ''),
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Forfait impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Forfait enregistré.');
+}
+
+export async function closeSeasonAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_close_season', { p_season_id: seasonId });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Clôture impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  revalidatePath('/csfmmph/records');
+  revalidatePath('/csfmmph/hall-of-fame');
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Saison clôturée, archive et trophées générés.');
+}
+
+export async function grantRoleAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const role = String(formData.get('role') ?? 'council');
+  const { error } = await supabase.rpc('csf_grant_role', {
+    p_member_id: String(formData.get('memberId') ?? ''),
+    p_role: role,
+    p_championship_id: role === 'championship' ? String(formData.get('championshipId') ?? '') : null,
+    p_note: String(formData.get('note') ?? '') || null,
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Nomination impossible.'));
+  revalidatePath('/csfmmph/admin');
+  back('/csfmmph/admin', 'ok', 'Nomination enregistrée.');
+}
+
+export async function revokeRoleAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_revoke_role', {
+    p_assignment_id: String(formData.get('assignmentId') ?? ''),
+    p_reason: String(formData.get('reason') ?? ''),
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Révocation impossible.'));
+  revalidatePath('/csfmmph/admin');
+  back('/csfmmph/admin', 'ok', 'Nomination révoquée.');
+}
+
+export async function saveAnnouncementAction(formData: FormData) {
+  await requireCsfStaff();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_save_announcement', {
+    p_id: String(formData.get('id') ?? '') || null,
+    p_slug: String(formData.get('slug') ?? ''),
+    p_title: String(formData.get('title') ?? ''),
+    p_excerpt: String(formData.get('excerpt') ?? '') || null,
+    p_body: String(formData.get('body') ?? ''),
+    p_category: String(formData.get('category') ?? 'official'),
+    p_status: String(formData.get('status') ?? 'draft'),
+    p_image_path: null,
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Publication impossible.'));
+  revalidatePath('/csfmmph/news');
+  back('/csfmmph/admin', 'ok', 'Publication enregistrée.');
+}
+
+export async function inductHallOfFameAction(formData: FormData) {
+  await requireCsfPrincipal();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_induct_hall_of_fame', {
+    p_member_id: String(formData.get('memberId') ?? ''),
+    p_category: String(formData.get('category') ?? 'Legende'),
+    p_induction_year: Number(formData.get('year') ?? new Date().getFullYear()),
+    p_justification: String(formData.get('justification') ?? ''),
+  });
+  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Intronisation impossible.'));
+  revalidatePath('/csfmmph/hall-of-fame');
+  back('/csfmmph/admin', 'ok', 'Membre intronisé au Hall of Fame.');
+}
+
+export async function updateProfileAction(formData: FormData) {
+  await requireCsfMember();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_update_profile', {
+    p_full_name: String(formData.get('fullName') ?? ''),
+    p_bio: String(formData.get('bio') ?? ''),
+  });
+  if (error) back('/csfmmph/profile', 'error', errorMessage(error, 'Mise à jour impossible.'));
+  revalidatePath('/csfmmph/profile');
+  back('/csfmmph/profile', 'ok', 'Profil mis à jour.');
+}
+
+export async function changeNicknameAction(formData: FormData) {
+  await requireCsfMember();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_change_nickname', {
+    p_new_nickname: String(formData.get('nickname') ?? ''),
+    p_reason: String(formData.get('reason') ?? ''),
+  });
+  if (error) back('/csfmmph/profile', 'error', errorMessage(error, 'Changement impossible.'));
+  revalidatePath('/csfmmph/profile');
+  back('/csfmmph/profile', 'ok', 'Pseudonyme modifié. L’ancien est conservé dans l’historique.');
+}
+
+export async function setAvatarAction(formData: FormData) {
+  await requireCsfMember();
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_set_avatar', {
+    p_path: String(formData.get('path') ?? ''),
+  });
+  if (error) back('/csfmmph/profile', 'error', errorMessage(error, 'Photo non enregistrée.'));
+  revalidatePath('/csfmmph/profile');
+  back('/csfmmph/profile', 'ok', 'Photo de profil mise à jour.');
+}
+
+export async function openDisputeAction(formData: FormData) {
+  await requireCsfMember();
+  const matchId = String(formData.get('matchId') ?? '');
+  const supabase = await csfServerClient();
+  const { error } = await supabase.rpc('csf_open_dispute', {
+    p_match_id: matchId,
+    p_reason: String(formData.get('reason') ?? ''),
+  });
+  if (error) back(`/csfmmph/matches/${matchId}`, 'error', errorMessage(error, 'Contestation impossible.'));
+  revalidatePath(`/csfmmph/matches/${matchId}`);
+  back(`/csfmmph/matches/${matchId}`, 'ok', 'Contestation ouverte.');
+}
+
+export async function markNotificationReadAction(formData: FormData) {
+  await requireCsfMember();
+  const supabase = await csfServerClient();
+  await supabase.rpc('csf_mark_notification_read', {
+    p_id: String(formData.get('notificationId') ?? ''),
+  });
+  revalidatePath('/csfmmph/dashboard');
+  redirect('/csfmmph/dashboard');
+}
+
+export async function correctResultAction(formData: FormData) {
+  const matchId = String(formData.get('matchId') ?? '');
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_correct_result', {
+    p_match_id: matchId,
+    p_home_score: Number(formData.get('homeScore') ?? 0),
+    p_away_score: Number(formData.get('awayScore') ?? 0),
+    p_reason: String(formData.get('reason') ?? ''),
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Correction impossible.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat corrigé et journalisé.');
+}
+
+export async function attachParticipationLogoAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+  const { error } = await supabase.rpc('csf_attach_participation_logo', {
+    p_participation_id: String(formData.get('participationId') ?? ''),
+    p_storage_path: String(formData.get('path') ?? ''),
+    p_mime_type: String(formData.get('mimeType') ?? '') || null,
+    p_byte_size: formData.get('byteSize') ? Number(formData.get('byteSize')) : null,
+  });
+  if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Logo non enregistré.'));
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Logo de participation enregistré.');
+}
+
+
+export async function seedKnockoutAction(formData: FormData) {
+  const seasonId = String(formData.get('seasonId') ?? '');
+  const { supabase, championshipId } = await seasonAccess(seasonId);
+
+  const [{ data: season }, { data: matchRows }] = await Promise.all([
+    supabase.from('csf_seasons').select('settings_snapshot, status').eq('id', seasonId).maybeSingle(),
+    supabase.from('csf_matches').select('*').eq('season_id', seasonId).eq('stage', 'group'),
+  ]);
+
+  const settings = (season?.settings_snapshot ?? {}) as Record<string, unknown>;
+  if (settings.kind !== 'groups_knockout') {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Ce format ne comporte pas de phase finale.');
+  }
+
+  const groupMatches = matchRows ?? [];
+  if (groupMatches.length === 0) {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Aucun match de groupe à qualifier.');
+  }
+
+  const pending = groupMatches.filter((match) => !['validated', 'forfeit'].includes(String(match.status)));
+  if (pending.length > 0) {
+    back(
+      `/csfmmph/admin/championships/${championshipId}`,
+      'error',
+      `${pending.length} match(s) de groupe restent à valider.`,
+    );
+  }
+
+  const matchIds = groupMatches.map((match) => match.id as string);
+  const { data: resultRows } = await supabase
+    .from('csf_match_results')
+    .select('match_id, home_score, away_score')
+    .in('match_id', matchIds)
+    .eq('is_current', true);
+  const resultMap = new Map((resultRows ?? []).map((row) => [row.match_id as string, row]));
+
+  const inputs: GroupResultInput[] = [];
+  for (const match of groupMatches) {
+    const result = resultMap.get(match.id as string);
+    if (!result || !match.group_name || !match.home_participation_id || !match.away_participation_id) continue;
+    inputs.push({
+      group_name: match.group_name as string,
+      home_participation_id: match.home_participation_id as string,
+      away_participation_id: match.away_participation_id as string,
+      home_score: Number(result.home_score),
+      away_score: Number(result.away_score),
+    });
+  }
+  if (inputs.length !== groupMatches.length) {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Résultats de groupe incomplets.');
+  }
+
+  let fixtures;
+  try {
+    fixtures = groupKnockoutFixtures(inputs, Number(settings.qualifiers_per_group ?? 2), {
+      win: Number(settings.points_win ?? 3),
+      draw: Number(settings.points_draw ?? 1),
+      loss: Number(settings.points_loss ?? 0),
+    });
+  } catch (error) {
+    back(
+      `/csfmmph/admin/championships/${championshipId}`,
+      'error',
+      error instanceof Error ? error.message : 'Tableau final invalide.',
+    );
+  }
+
+  const { error } = await supabase.rpc('csf_add_knockout_fixtures', {
+    p_season_id: seasonId,
+    p_fixtures: fixtures,
+  });
+  if (error) {
+    back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Génération du tableau impossible.'));
+  }
+
+  revalidatePath(`/csfmmph/seasons/${seasonId}`);
+  back(`/csfmmph/admin/championships/${championshipId}`, 'ok', `${fixtures.length} match(s) de phase finale généré(s).`);
+}

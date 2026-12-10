@@ -19,7 +19,7 @@ export function isSafeInternalPath(path: string): boolean {
 export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get('origin');
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  const proto = request.headers.get('x-forwarded-proto') ?? 'https';
+  const proto = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol.slice(0, -1);
 
   if (!origin || !host) return false;
 
