@@ -3,6 +3,10 @@
 > État : code et migrations prêts, **non appliqués à la base Supabase de production**.
 > Toute migration doit être validée par le propriétaire avant exécution.
 
+> Pour appliquer les migrations à un staging **depuis un téléphone et sans SQL Editor**,
+> suivre `docs/CSFMMPH_STAGING_MOBILE.md` (workflow GitHub Actions + préflight + registre
+> de migrations). Le présent runbook reste la référence de déploiement production.
+
 ## 1. Préflight obligatoire
 
 Exécuter d'abord `supabase/introspection/csfmmph_preflight.sql` dans le SQL Editor Supabase.

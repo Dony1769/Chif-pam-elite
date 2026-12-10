@@ -17,6 +17,7 @@ import {
   submitResultAction,
   validateResultAction,
 } from '../../../actions';
+import { generatePhaseAction, placePendingQualificationsAction, setParticipationClubAction } from '../../../competition-actions';
 
 export const metadata: Metadata = { title: 'Gestion du championnat' };
 
@@ -35,11 +36,13 @@ export default async function ChampionshipAdminPage({
   }
 
   const supabase = await csfServerClient();
-  const [{ data: championship }, { data: seasons }, { data: members }] = await Promise.all([
+  const [{ data: championship }, { data: seasons }, { data: members }, { data: clubs }] = await Promise.all([
     supabase.from('csf_championships').select('*').eq('id', id).maybeSingle(),
     supabase.from('csf_seasons').select('*').eq('championship_id', id).order('label', { ascending: false }),
     supabase.from('csf_members').select('*').eq('status', 'active').order('nickname'),
+    supabase.from('csf_clubs').select('*').eq('active', true).order('name'),
   ]);
+  const clubList = clubs ?? [];
 
   if (!championship) notFound();
   const championshipRow = championship as CsfChampionship;
@@ -51,13 +54,16 @@ export default async function ChampionshipAdminPage({
   let results = new Map<string, { home_score: number; away_score: number }>();
   let standings: CsfStandingRow[] = [];
   let assets = new Map<string, string>();
+  let phases: Array<Record<string, unknown>> = [];
 
   if (selectedSeason) {
-    const [{ data: parts }, { data: matchRows }, { data: standingsRows }] = await Promise.all([
+    const [{ data: parts }, { data: matchRows }, { data: standingsRows }, { data: phaseRows }] = await Promise.all([
       supabase.from('csf_participations').select('*, csf_members(nickname, community_code)').eq('season_id', selectedSeason.id),
       supabase.from('csf_matches').select('*').eq('season_id', selectedSeason.id).order('matchday', { ascending: true, nullsFirst: false }),
       supabase.rpc('csf_season_standings', { p_season_id: selectedSeason.id }),
+      supabase.from('csf_season_phases').select('*').eq('season_id', selectedSeason.id).order('ordinal'),
     ]);
+    phases = phaseRows ?? [];
     participations = parts ?? [];
     matches = matchRows ?? [];
     standings = (standingsRows ?? []) as CsfStandingRow[];
@@ -185,6 +191,41 @@ export default async function ChampionshipAdminPage({
             </div>
           </section>
 
+          {phases.length > 0 ? (
+            <section className="csf-section">
+              <SectionHead kicker="Architecture" title="Phases et calendriers" />
+              <div className="csf-grid">
+                {phases.map((phase) => {
+                  const phaseMatches = matches.filter((match) => match.phase_id === phase.id);
+                  const done = phaseMatches.filter((match) => ['validated', 'forfeit', 'cancelled'].includes(String(match.status))).length;
+                  return (
+                    <div key={phase.id as string} className="csf-card">
+                      <div className="csf-card-head">
+                        <div>
+                          <div className="csf-kicker">Phase {String(phase.ordinal)} · {String(phase.phase_type)}</div>
+                          <h3 className="csf-card-title">{String(phase.name)}</h3>
+                        </div>
+                        <StatusBadge status={String(phase.status)} />
+                      </div>
+                      <p className="csf-small csf-muted">{done} / {phaseMatches.length} match(s) traité(s)</p>
+                      <form action={generatePhaseAction}>
+                        <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                        <input type="hidden" name="phaseId" value={phase.id as string} />
+                        <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">
+                          {phaseMatches.length > 0 ? 'Régénérer la phase' : 'Générer la phase'}
+                        </button>
+                      </form>
+                    </div>
+                  );
+                })}
+              </div>
+              <form action={placePendingQualificationsAction} style={{ marginTop: 12 }}>
+                <input type="hidden" name="targetSeasonId" value={selectedSeason.id} />
+                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Placer les qualifications en attente</button>
+              </form>
+            </section>
+          ) : null}
+
           <div className="csf-grid csf-grid--2">
             <section className="csf-section">
               <SectionHead kicker="Participants" title="Sélection des players" />
@@ -219,6 +260,15 @@ export default async function ChampionshipAdminPage({
                             seasonId={selectedSeason.id}
                             name={member?.nickname ?? 'Player'}
                           />
+                          <form className="csf-row" action={setParticipationClubAction} style={{ marginTop: 6 }}>
+                            <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                            <input type="hidden" name="participationId" value={participation.id as string} />
+                            <select className="csf-select" name="clubId" defaultValue={String(participation.club_id ?? '')} style={{ maxWidth: 220 }}>
+                              <option value="">Sans club</option>
+                              {clubList.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}
+                            </select>
+                            <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Affecter</button>
+                          </form>
                         </div>
                       </div>
                     );
@@ -273,6 +323,8 @@ export default async function ChampionshipAdminPage({
                           <input type="hidden" name="seasonId" value={selectedSeason.id} />
                           <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="homeScore" placeholder="Dom." required />
                           <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="awayScore" placeholder="Ext." required />
+                          <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="homePenalties" placeholder="Tab. D" />
+                          <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="awayPenalties" placeholder="Tab. E" />
                           <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Soumettre</button>
                         </form>
                       ) : null}
@@ -306,6 +358,8 @@ export default async function ChampionshipAdminPage({
                             <input type="hidden" name="seasonId" value={selectedSeason.id} />
                             <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="homeScore" required />
                             <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="awayScore" required />
+                            <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="homePenalties" placeholder="Tab. D" />
+                            <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="awayPenalties" placeholder="Tab. E" />
                             <input className="csf-input" name="reason" placeholder="Justification obligatoire" required />
                             <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Corriger</button>
                           </form>
