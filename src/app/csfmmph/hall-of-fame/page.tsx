@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { listHallOfFame } from '@/server/csfmmph/data';
@@ -11,19 +12,19 @@ export default async function HallOfFamePage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Mémoire de la communauté</div>
-        <h1 className="csf-h1">CSFMMPH Hall of Fame.</h1>
-        <p className="csf-lead">
-          Les players qui ont marqué l’histoire de la communauté. Chaque intronisation est validée
-          par les ADM principaux selon des critères explicites.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Mémoire de la communauté"
+        title="CSFMMPH Hall of Fame."
+        description="Les players qui ont marqué l’histoire de la communauté. Chaque intronisation est validée par les ADM principaux selon des critères explicites."
+        breadcrumbs={[{ label: 'Hall of Fame' }]}
+        actions={<Link href="/csfmmph/records" className="csf-btn csf-btn--ghost">Livre des records</Link>}
+        variant="archive"
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Légendes" title={`${entries.length} membre(s) intronisé(s)`} />
         {entries.length === 0 ? (
-          <Empty>Le Hall of Fame s’ouvrira après les premières saisons officielles.</Empty>
+          <Empty title="Le Hall of Fame s’ouvrira avec les premières légendes.">Les intronisations seront prononcées après les premières saisons officielles.</Empty>
         ) : (
           <div className="csf-grid">
             {entries.map((entry) => {

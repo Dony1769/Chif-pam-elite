@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { listAnnouncements } from '@/server/csfmmph/data';
 
@@ -10,18 +11,17 @@ export default async function NewsPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Communiqués</div>
-        <h1 className="csf-h1">Actualités de la CSFMMPH.</h1>
-        <p className="csf-lead">
-          Ouvertures d’inscriptions, calendriers, résultats majeurs, champions et décisions de la direction.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Communiqués"
+        title="Actualités de la CSFMMPH."
+        description="Ouvertures d’inscriptions, calendriers, résultats majeurs, champions et décisions de la direction."
+        breadcrumbs={[{ label: 'Actualités' }]}
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Publications officielles" title={`${news.length} publication(s)`} />
         {news.length === 0 ? (
-          <Empty>Aucune publication pour le moment.</Empty>
+          <Empty title="Aucune publication pour le moment.">Les communiqués officiels de la direction apparaîtront ici.</Empty>
         ) : (
           <div className="csf-grid">
             {news.map((item) => (

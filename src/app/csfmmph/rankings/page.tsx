@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { getSeasonStandings, listSeasons } from '@/server/csfmmph/data';
 
@@ -11,19 +12,18 @@ export default async function RankingsPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Compétition</div>
-        <h1 className="csf-h1">Classements officiels.</h1>
-        <p className="csf-lead">
-          Les classements sont calculés uniquement à partir des résultats validés par les ADM.
-          Aucune statistique n’est inventée.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Compétition"
+        title="Classements officiels."
+        description="Les classements sont calculés uniquement à partir des résultats validés par les ADM. Aucune statistique n’est inventée."
+        breadcrumbs={[{ label: 'Classements' }]}
+        actions={<Link href="/csfmmph/championships" className="csf-btn csf-btn--ghost">Voir les championnats</Link>}
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Saisons" title="Podiums récents" />
         {seasons.length === 0 ? (
-          <Empty>Aucun classement publié pour le moment.</Empty>
+          <Empty title="Aucun classement publié." action={<Link href="/csfmmph/championships" className="csf-text-link">Découvrir les compétitions <span aria-hidden>→</span></Link>}>Les classements apparaîtront dès les premiers résultats validés.</Empty>
         ) : (
           <div className="csf-grid">
             {seasons.map((season, index) => {
@@ -31,7 +31,7 @@ export default async function RankingsPage() {
               return (
                 <div key={season.id} className="csf-card">
                   <div className="csf-card-head">
-                    <Link href={`/csfmmph/seasons/${season.id}`} className="csf-card-title">Saison {season.label}</Link>
+                    <Link href={`/csfmmph/seasons/${season.id}`} className="csf-card-title">Saison <span className="csf-figure">{season.label}</span></Link>
                     <StatusBadge status={season.status} />
                   </div>
                   {rows.length === 0 ? (

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { csfPublicClient } from '@/server/csfmmph/client';
 
@@ -17,19 +18,19 @@ export default async function TrophiesPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Distinctions</div>
-        <h1 className="csf-h1">Le palmarès de la communauté.</h1>
-        <p className="csf-lead">
-          Chaque trophée est attribué à la clôture officielle d’une saison, avec une trace
-          historique permanente.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Distinctions"
+        title="Le palmarès de la communauté."
+        description="Chaque trophée est attribué à la clôture officielle d’une saison, avec une trace historique permanente."
+        breadcrumbs={[{ label: 'Palmarès' }]}
+        actions={<Link href="/csfmmph/hall-of-fame" className="csf-btn csf-btn--ghost">Hall of Fame</Link>}
+        variant="archive"
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Galerie" title={`${awards?.length ?? 0} distinction(s)`} />
         {!awards || awards.length === 0 ? (
-          <Empty>Les trophées apparaîtront après la clôture des premières saisons.</Empty>
+          <Empty title="La vitrine attend ses premiers trophées.">Les distinctions apparaîtront après la clôture des premières saisons.</Empty>
         ) : (
           <div className="csf-trophy-grid">
             {awards.map((award) => {

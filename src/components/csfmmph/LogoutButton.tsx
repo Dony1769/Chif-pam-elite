@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-export function LogoutButton({ className = 'csf-btn csf-btn--ghost csf-btn--sm' }: { className?: string }) {
+export function LogoutButton({ className = 'csf-btn csf-btn--ghost csf-btn--sm', onDone }: { className?: string; onDone?: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -17,6 +17,7 @@ export function LogoutButton({ className = 'csf-btn csf-btn--ghost csf-btn--sm' 
         await fetch('/api/csfmmph/auth/logout', { method: 'POST' }).catch(() => undefined);
         router.push('/csfmmph');
         router.refresh();
+        onDone?.();
       }}
     >
       {busy ? 'Déconnexion…' : 'Déconnexion'}

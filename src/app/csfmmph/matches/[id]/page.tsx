@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CsfLogo, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { getMatch, getMatchResult, getSeason } from '@/server/csfmmph/data';
@@ -46,7 +47,12 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
+      <section className="csf-hero csf-hero--compact csf-match-hero">
+        <Breadcrumbs items={[
+          { href: '/csfmmph/championships', label: 'Championnats' },
+          ...(season ? [{ href: `/csfmmph/seasons/${season.id}`, label: `Saison ${season.label}` }] : []),
+          { label: 'Match' },
+        ]} />
         <div className="csf-kicker">{match.round_label || (match.matchday ? `Journée ${match.matchday}` : 'Match officiel')}</div>
         <div className="csf-spread">
           <div className="csf-match" style={{ flex: 1, border: 0, background: 'transparent', padding: 0 }}>

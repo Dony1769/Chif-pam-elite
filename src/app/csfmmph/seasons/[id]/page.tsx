@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import type { CsfChampionship } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
@@ -69,7 +70,12 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
+      <section className="csf-hero csf-hero--compact csf-season-hero">
+        <Breadcrumbs items={[
+          { href: '/csfmmph/championships', label: 'Championnats' },
+          ...(championship ? [{ href: `/csfmmph/championships/${championship.slug}`, label: championship.name }] : []),
+          { label: `Saison ${season.label}` },
+        ]} />
         <div className="csf-spread">
           <div>
             <div className="csf-kicker">
@@ -77,7 +83,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                 <Link href={`/csfmmph/championships/${championship.slug}`}>{championship.name}</Link>
               ) : 'Championnat'}
             </div>
-            <h1 className="csf-h1">Saison {season.label}</h1>
+            <h1 className="csf-h1">Saison <span className="csf-figure">{season.label}</span></h1>
             <div className="csf-row">
               <StatusBadge status={season.status} />
               <span className="csf-small csf-muted">{formatDate(season.start_date)} → {formatDate(season.end_date)}</span>
@@ -90,6 +96,12 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
       </section>
+
+      <nav className="csf-jump-nav" aria-label="Sections de la saison">
+        <a href="#classement">Classement</a>
+        <a href="#buteurs">Buteurs</a>
+        <a href="#calendrier">Calendrier</a>
+      </nav>
 
       {champion ? (
         <section className="csf-card csf-card--gold">
@@ -113,17 +125,17 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
       ) : null}
 
       <section className="csf-section">
-        <SectionHead kicker="Classement" title="Classement de la saison" />
+        <SectionHead kicker="Classement" title="Classement de la saison" id="classement" />
         <StandingsTable rows={standings} />
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Buteurs" title="Classement des buteurs" />
+        <SectionHead kicker="Buteurs" title="Classement des buteurs" id="buteurs" />
         {scorers.length === 0 ? (
-          <Empty>Aucun but enregistré pour le moment.</Empty>
+          <Empty title="Aucun but enregistré.">Le classement des buteurs apparaîtra avec les premiers résultats validés.</Empty>
         ) : (
           <div className="csf-table-wrap">
-            <table className="csf-table">
+            <table className="csf-table csf-table--ranked">
               <thead>
                 <tr>
                   <th scope="col">#</th>
@@ -155,9 +167,9 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Calendrier" title="Matchs et résultats" />
+        <SectionHead kicker="Calendrier" title="Matchs et résultats" id="calendrier" />
         {matches.length === 0 ? (
-          <Empty>Le calendrier n’a pas encore été généré.</Empty>
+          <Empty title="Le calendrier n’a pas encore été généré.">Les affiches apparaîtront dès que la direction aura publié le calendrier.</Empty>
         ) : (
           <div className="csf-section">
             {Array.from(grouped.entries()).map(([label, group]) => (
