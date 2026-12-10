@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import type { CsfMember } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
@@ -18,19 +19,18 @@ export default async function RecordsPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Livre des records</div>
-        <h1 className="csf-h1">Les limites de la communauté.</h1>
-        <p className="csf-lead">
-          Chaque record est recalculé à partir des résultats historiques validés. Il conserve son
-          détenteur, sa valeur et la saison de référence.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Livre des records"
+        title="Les limites de la communauté."
+        description="Chaque record est recalculé à partir des résultats historiques validés. Il conserve son détenteur, sa valeur et la saison de référence."
+        breadcrumbs={[{ label: 'Livre des records' }]}
+        actions={<Link href="/csfmmph/hall-of-fame" className="csf-btn csf-btn--ghost">Voir le Hall of Fame</Link>}
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Records officiels" title={`${records.length} record(s)`} />
         {records.length === 0 ? (
-          <Empty>Les records seront calculés à la clôture des premières saisons.</Empty>
+          <Empty title="Le livre des records attend son premier nom.">Les records seront calculés à la clôture des premières saisons.</Empty>
         ) : (
           <div className="csf-grid">
             {records.map((record) => {

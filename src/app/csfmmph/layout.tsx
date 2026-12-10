@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
+import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
+import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
@@ -15,57 +17,29 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const LINKS = [
-  { href: '/csfmmph/championships', label: 'Championnats' },
-  { href: '/csfmmph/players', label: 'Players' },
-  { href: '/csfmmph/rankings', label: 'Classements' },
-  { href: '/csfmmph/trophies', label: 'Palmarès' },
-  { href: '/csfmmph/hall-of-fame', label: 'Hall of Fame' },
-  { href: '/csfmmph/records', label: 'Records' },
-  { href: '/csfmmph/news', label: 'Actualités' },
-];
-
 export default async function CsfLayout({ children }: { children: React.ReactNode }) {
   const session = await getCsfSession();
+  const navSession: CsfNavSession = session
+    ? {
+        nickname: session.member.nickname,
+        isStaff: session.isStaff,
+        hasChampionship: session.championshipIds.length > 0,
+      }
+    : null;
 
   return (
     <div className={`csf ${fontVars}`}>
+      <CsfScrollProgress />
+      <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
+      <div className="csf-top-scrim" aria-hidden />
+
       <header className="csf-topbar">
         <Link href="/csfmmph" className="csf-brand" aria-label="CSFMMPH, accueil">
-          <CsfEmblem size={34} />
-          <span>CSF<b>MMPH</b></span>
+          <CsfEmblem size={36} />
+          <span className="csf-brand__word">CSF<b>MMPH</b></span>
         </Link>
 
-        <nav className="csf-nav" aria-label="Navigation CSFMMPH">
-          {LINKS.map((link) => (
-            <Link key={link.href} href={link.href}>{link.label}</Link>
-          ))}
-          {session ? <Link href="/csfmmph/dashboard">Mon espace</Link> : null}
-        </nav>
-
-        <details className="csf-menu">
-          <summary aria-label="Ouvrir le menu">Menu</summary>
-          <div className="csf-menu-panel">
-            {LINKS.map((link) => (
-              <Link key={link.href} href={link.href}>{link.label}</Link>
-            ))}
-            {session ? (
-              <>
-                <Link href="/csfmmph/dashboard">Mon espace</Link>
-                <Link href="/csfmmph/profile">Mon profil</Link>
-                {(session.isStaff || session.championshipIds.length > 0) ? (
-                  <Link href="/csfmmph/admin">Administration</Link>
-                ) : null}
-                <LogoutButton className="csf-btn csf-btn--ghost csf-btn--sm" />
-              </>
-            ) : (
-              <>
-                <Link href="/csfmmph/login">Se connecter</Link>
-                <Link href="/csfmmph/register">Créer un compte</Link>
-              </>
-            )}
-          </div>
-        </details>
+        <CsfDesktopNav session={navSession} />
 
         <div className="csf-account">
           {session ? (
@@ -83,19 +57,55 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
             </>
           )}
         </div>
+
+        <div className="csf-topbar__mobile">
+          {session ? (
+            <Link href="/csfmmph/dashboard" className="csf-btn csf-btn--ghost csf-btn--sm">Mon espace</Link>
+          ) : (
+            <Link href="/csfmmph/login" className="csf-btn csf-btn--gold csf-btn--sm">Entrer</Link>
+          )}
+        </div>
       </header>
 
-      <main className="csf-main">{children}</main>
+      <main className="csf-main" id="csf-contenu">{children}</main>
 
       <footer className="csf-footer">
-        <span>© {new Date().getFullYear()} CSFMMPH — Every player has a story. Every championship makes history.</span>
-        <nav aria-label="Informations">
-          <Link href="/csfmmph/championships">Compétitions</Link>
-          <Link href="/csfmmph/players">Communauté</Link>
-          <Link href="/csfmmph/news">Actualités</Link>
-          <Link href="/">ChifPam</Link>
-        </nav>
+        <div className="csf-footer__brand">
+          <CsfEmblem size={48} />
+          <div>
+            <div className="csf-footer__name">CSF<b>MMPH</b></div>
+            <p>Every player has a story. Every championship makes history.</p>
+          </div>
+        </div>
+
+        <div className="csf-footer__cols">
+          <div>
+            <span className="csf-footer__label">Plateforme</span>
+            <Link href="/csfmmph/championships">Championnats</Link>
+            <Link href="/csfmmph/rankings">Classements</Link>
+            <Link href="/csfmmph/trophies">Palmarès</Link>
+          </div>
+          <div>
+            <span className="csf-footer__label">Communauté</span>
+            <Link href="/csfmmph/players">Players</Link>
+            <Link href="/csfmmph/hall-of-fame">Hall of Fame</Link>
+            <Link href="/csfmmph/records">Livre des records</Link>
+          </div>
+          <div>
+            <span className="csf-footer__label">Institution</span>
+            <Link href="/csfmmph/news">Actualités</Link>
+            <Link href="/csfmmph/register">Créer un profil</Link>
+            <Link href="/">Portail ChifPam</Link>
+          </div>
+        </div>
+
+        <div className="csf-footer__bottom">
+          <span>© {new Date().getFullYear()} CSFMMPH — Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti.</span>
+          <span className="csf-footer__motto">Fondée pour durer.</span>
+        </div>
       </footer>
+
+      <CsfMobileNav session={navSession} />
     </div>
   );
 }

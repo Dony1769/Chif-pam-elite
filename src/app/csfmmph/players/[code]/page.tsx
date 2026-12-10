@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
@@ -70,7 +71,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
+      <section className="csf-hero csf-hero--compact csf-player-hero">
+        <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />
         <div className="csf-hero-champion">
           <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
           <div>
@@ -95,9 +97,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Palmarès" title="Trophées et distinctions" />
+        <SectionHead kicker="Palmarès" title="Trophées et distinctions" id="palmares" />
         {!awards || awards.length === 0 ? (
-          <Empty>Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
+          <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
         ) : (
           <div className="csf-trophy-grid">
             {awards.map((award) => {
@@ -117,7 +119,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
       <div className="csf-grid csf-grid--2">
         <section className="csf-section">
-          <SectionHead kicker="Statistiques" title="Bilan sportif" />
+          <SectionHead kicker="Statistiques" title="Bilan sportif" id="statistiques" />
           <div className="csf-stats">
             <div className="csf-stat"><b>{totals.played}</b><span>Joués</span></div>
             <div className="csf-stat"><b>{totals.wins}</b><span>Victoires</span></div>
@@ -142,7 +144,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
         <section className="csf-section">
           <SectionHead kicker="Records" title="Records détenus" />
           {!records || records.length === 0 ? (
-            <Empty>Aucun record détenu actuellement.</Empty>
+            <Empty title="Aucun record détenu.">Les records personnels apparaîtront avec les résultats validés.</Empty>
           ) : (
             <div className="csf-section">
               {records.map((record) => (
@@ -159,9 +161,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
       </div>
 
       <section className="csf-section">
-        <SectionHead kicker="Historique" title="Participations" />
+        <SectionHead kicker="Historique" title="Participations" id="historique" />
         {!participations || participations.length === 0 ? (
-          <Empty>Aucune participation enregistrée.</Empty>
+          <Empty title="Aucune participation enregistrée.">Les championnats rejoints apparaîtront ici avec leurs statistiques.</Empty>
         ) : (
           <div className="csf-table-wrap">
             <table className="csf-table">
@@ -215,9 +217,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Évolution" title="Chronologie de la carrière" />
+        <SectionHead kicker="Évolution" title="Chronologie de la carrière" id="evolution" />
         {!events || events.length === 0 ? (
-          <Empty>Aucun événement enregistré.</Empty>
+          <Empty title="La chronologie est encore vide.">Chaque première inscription, victoire et distinction sera consignée ici.</Empty>
         ) : (
           <ul className="csf-timeline">
             {events.map((event) => (

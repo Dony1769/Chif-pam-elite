@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ChampionshipTabs } from '@/components/csfmmph/ChampionshipTabs';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import type { CsfSeason } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
@@ -49,21 +51,25 @@ export default async function ChampionshipHistoryPage({ params }: { params: Prom
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Patrimoine sportif</div>
-        <h1 className="csf-h1">Histoire — {championship.name}</h1>
-        <p className="csf-lead">
-          Toutes les éditions terminées, leurs champions, leurs classements et leurs archives.
-        </p>
-        <div className="csf-actions">
-          <Link href={`/csfmmph/championships/${championship.slug}`} className="csf-btn csf-btn--ghost">Retour au championnat</Link>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Patrimoine sportif"
+        title={`Histoire — ${championship.name}`}
+        description="Toutes les éditions terminées, leurs champions, leurs classements et leurs archives."
+        breadcrumbs={[
+          { href: '/csfmmph/championships', label: 'Championnats' },
+          { href: `/csfmmph/championships/${championship.slug}`, label: championship.name },
+          { label: 'Histoire' },
+        ]}
+        actions={<Link href={`/csfmmph/championships/${championship.slug}`} className="csf-btn csf-btn--ghost">Retour au championnat</Link>}
+        variant="archive"
+      />
+
+      <ChampionshipTabs slug={championship.slug} />
 
       <section className="csf-section">
         <SectionHead kicker="Archives" title={`${entries.length} édition(s) terminée(s)`} />
         {entries.length === 0 ? (
-          <Empty>Aucune saison terminée pour le moment. Les archives apparaîtront après la clôture officielle.</Empty>
+          <Empty title="Les archives s’ouvriront à la première clôture.">Aucune saison terminée pour le moment. Les archives apparaîtront après la clôture officielle.</Empty>
         ) : (
           <div className="csf-grid">
             {entries.map(({ season, nickname, code, logo }) => (

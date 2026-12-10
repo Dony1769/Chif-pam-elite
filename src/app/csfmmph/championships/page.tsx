@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listSeasons } from '@/server/csfmmph/data';
@@ -15,19 +16,18 @@ export default async function ChampionshipsPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-kicker">Institution sportive</div>
-        <h1 className="csf-h1">Championnats permanents.</h1>
-        <p className="csf-lead">
-          Chaque championnat traverse les saisons. Les éditions terminées sont archivées et restent
-          consultables pour toujours.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="Institution sportive"
+        title="Championnats permanents."
+        description="Chaque championnat traverse les saisons. Les éditions terminées sont archivées et restent consultables pour toujours."
+        breadcrumbs={[{ label: 'Championnats' }]}
+        actions={<Link href="/csfmmph/register" className="csf-btn csf-btn--ghost">Créer mon profil</Link>}
+      />
 
       <section className="csf-section">
         <SectionHead kicker="Compétitions officielles" title={`${championships.length} championnat(s)`} />
         {championships.length === 0 ? (
-          <Empty>Les championnats officiels seront créés par les ADM principaux.</Empty>
+          <Empty title="Les championnats officiels arrivent." action={<Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer mon profil</Link>}>Les championnats officiels seront créés par les ADM principaux.</Empty>
         ) : (
           <div className="csf-grid">
             {championships.map((championship) => {

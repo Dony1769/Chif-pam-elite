@@ -16,6 +16,15 @@ export const metadata: Metadata = {
   title: { absolute: 'CSFMMPH — Every player has a story. Every championship makes history.' },
 };
 
+const MARQUEE = [
+  'Mémoire',
+  'Prestige',
+  'Transparence',
+  'Communauté',
+  'Chaque saison laisse une trace',
+  'Chaque player a une histoire',
+];
+
 export default async function CsfHomePage() {
   const [stats, championships, upcoming, results, champions, records, news] = await Promise.all([
     getPlatformStats(),
@@ -32,34 +41,127 @@ export default async function CsfHomePage() {
 
   return (
     <>
-      <section className="csf-hero">
-        <div className="csf-kicker">Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti</div>
-        <h1 className="csf-hero-title">CSF<span>MMPH</span></h1>
-        <p className="csf-lead">
-          La fédération numérique du football compétitif FC Mobile en Haïti. Des championnats
-          permanents, des résultats vérifiés, des trophées, et la mémoire de chaque player.
-        </p>
-        <div className="csf-actions">
-          <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold">Découvrir les championnats</Link>
-          <Link href="/csfmmph/register" className="csf-btn csf-btn--ghost">Créer mon profil de player</Link>
-          <Link href="/csfmmph/hall-of-fame" className="csf-btn csf-btn--ghost">Hall of Fame</Link>
+      <section className="csf-hero csf-hero--home" data-parallax-root>
+        <span className="csf-hero__beam" aria-hidden="true" data-parallax="strong" />
+        <div className="csf-hero__grid">
+          <div className="csf-hero__copy">
+            <div className="csf-eyebrow">
+              <span className="csf-eyebrow__line" aria-hidden />
+              Fondée pour durer · Haïti
+            </div>
+            <h1 className="csf-hero-title">CSF<span>MMPH</span></h1>
+            <p className="csf-hero__tagline">
+              Every player has a story.<br />
+              <em>Every championship makes history.</em>
+            </p>
+            <p className="csf-lead">
+              La fédération numérique du football compétitif FC Mobile en Haïti. Des championnats
+              permanents, des résultats vérifiés, des trophées, et la mémoire de chaque player.
+            </p>
+            <div className="csf-actions">
+              <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold">Découvrir les championnats</Link>
+              <Link href="/csfmmph/register" className="csf-btn csf-btn--ghost">Créer mon profil de player</Link>
+            </div>
+            <ul className="csf-hero__values" aria-label="Valeurs de la CSFMMPH">
+              <li>Mémoire</li>
+              <li>Prestige</li>
+              <li>Transparence</li>
+              <li>Communauté</li>
+            </ul>
+          </div>
+
+          <aside className="csf-spotlight" data-spotlight data-parallax="soft">
+            <div className="csf-spotlight__seal" aria-hidden>
+              <CsfEmblem size={86} />
+            </div>
+            <div className="csf-spotlight__eyebrow">Saison fondatrice</div>
+            <p className="csf-spotlight__title">Le premier titre n’a pas encore de nom.</p>
+            <p className="csf-spotlight__text">
+              Chaque match validé, chaque trophée et chaque saison sera conservé ici. Le livre est
+              ouvert.
+            </p>
+            <div className="csf-spotlight__line" aria-hidden />
+            <div className="csf-spotlight__facts">
+              <div><b data-count data-count-to={stats.members}>{stats.members}</b><span>players inscrits</span></div>
+              <div><b data-count data-count-to={stats.championships}>{stats.championships}</b><span>championnats</span></div>
+            </div>
+            <Link href="/csfmmph/championships" className="csf-spotlight__cta">
+              Ouvrir le livre d’histoire <span aria-hidden>→</span>
+            </Link>
+          </aside>
         </div>
-        <div className="csf-stats">
-          <div className="csf-stat"><b>{stats.members}</b><span>Players inscrits</span></div>
-          <div className="csf-stat"><b>{stats.championships}</b><span>Championnats</span></div>
-          <div className="csf-stat"><b>{stats.matches}</b><span>Matchs validés</span></div>
-          <div className="csf-stat"><b>{stats.seasons}</b><span>Saisons archivées</span></div>
+
+        <div className="csf-hero__stats">
+          <div className="csf-stat"><b data-count data-count-to={stats.members}>{stats.members}</b><span>Players inscrits</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.championships}>{stats.championships}</b><span>Championnats</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.matches}>{stats.matches}</b><span>Matchs validés</span></div>
+          <div className="csf-stat"><b data-count data-count-to={stats.seasons}>{stats.seasons}</b><span>Saisons archivées</span></div>
         </div>
       </section>
 
+      <div className="csf-marquee" aria-hidden="true" data-reveal="fade">
+        <div className="csf-marquee__track">
+          {[0, 1].map((copy) => (
+            <span key={copy} className="csf-marquee__group">
+              {MARQUEE.map((item) => (
+                <span key={`${copy}-${item}`} className="csf-marquee__item">
+                  {item}
+                  <span className="csf-marquee__dot" />
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
+
       <section className="csf-section">
+        <SectionHead
+          kicker="L’institution"
+          title="Trois piliers. Une seule mémoire."
+          action={<Link href="/csfmmph/hall-of-fame" className="csf-text-link">Entrer dans l’histoire <span aria-hidden>→</span></Link>}
+        />
+        <div className="csf-pillar-grid">
+          <Link href="/csfmmph/championships" className="csf-pillar">
+            <span className="csf-pillar__index">01</span>
+            <div className="csf-pillar__body">
+              <h3>Compétitions</h3>
+              <p>Des championnats permanents, des formats vérifiés et des calendriers générés pour durer.</p>
+              <span className="csf-pillar__cta">Explorer les compétitions <span aria-hidden>→</span></span>
+            </div>
+          </Link>
+          <Link href="/csfmmph/players" className="csf-pillar">
+            <span className="csf-pillar__index">02</span>
+            <div className="csf-pillar__body">
+              <h3>Players</h3>
+              <p>Une identité permanente, un palmarès personnel et une carrière qui se raconte saison après saison.</p>
+              <span className="csf-pillar__cta">Découvrir les players <span aria-hidden>→</span></span>
+            </div>
+          </Link>
+          <Link href="/csfmmph/records" className="csf-pillar">
+            <span className="csf-pillar__index">03</span>
+            <div className="csf-pillar__body">
+              <h3>Mémoire</h3>
+              <p>Champions, records, trophées et archives : rien ne s’efface, tout devient patrimoine.</p>
+              <span className="csf-pillar__cta">Ouvrir le livre des records <span aria-hidden>→</span></span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      <section className="csf-section" id="championnats">
         <SectionHead
           kicker="Compétitions"
           title="Championnats actifs"
           action={<Link href="/csfmmph/championships" className="csf-btn csf-btn--ghost csf-btn--sm">Tous les championnats</Link>}
         />
         {highlighted.length === 0 ? (
-          <Empty>Les premiers championnats seront publiés par la direction de la CSFMMPH.</Empty>
+          <Empty
+            title="Le premier championnat s’écrit bientôt."
+            action={<Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer mon profil</Link>}
+          >
+            Les championnats officiels seront publiés par la direction de la CSFMMPH. Votre profil
+            de player peut déjà être créé.
+          </Empty>
         ) : (
           <div className="csf-grid">
             {highlighted.map((championship) => {
@@ -70,7 +172,7 @@ export default async function CsfHomePage() {
                     <div className="csf-team">
                       {logo ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img className="csf-logo csf-logo--lg" src={logo} alt="" />
+                        <img className="csf-logo csf-logo--lg" src={logo} alt="" width={52} height={52} loading="lazy" decoding="async" />
                       ) : (
                         <span className="csf-logo csf-logo--lg csf-logo--ph">CSF</span>
                       )}
@@ -83,7 +185,7 @@ export default async function CsfHomePage() {
                   </p>
                   <div className="csf-card-foot">
                     <span className="csf-small csf-muted">Saisons et archives</span>
-                    <span className="csf-gold">Ouvrir ›</span>
+                    <span className="csf-card__arrow">Ouvrir <span aria-hidden>→</span></span>
                   </div>
                 </Link>
               );
@@ -96,11 +198,16 @@ export default async function CsfHomePage() {
         <section className="csf-section">
           <SectionHead kicker="Calendrier" title="Prochains matchs" />
           {upcoming.length === 0 ? (
-            <Empty>Aucun match programmé pour le moment.</Empty>
+            <Empty
+              title="Le calendrier attend son premier coup d’envoi."
+              action={<Link href="/csfmmph/championships" className="csf-text-link">Voir les championnats <span aria-hidden>→</span></Link>}
+            >
+              Les prochaines affiches seront publiées dès l’ouverture des compétitions.
+            </Empty>
           ) : (
             <div className="csf-section">
               {upcoming.map((match) => (
-                <div key={match.id} className="csf-card">
+                <div key={match.id} className="csf-card csf-card--match">
                   <MatchRow match={match} />
                   <div className="csf-spread">
                     <MatchMeta match={match} />
@@ -115,11 +222,13 @@ export default async function CsfHomePage() {
         <section className="csf-section">
           <SectionHead kicker="Résultats" title="Derniers résultats validés" />
           {results.length === 0 ? (
-            <Empty>Les résultats validés apparaîtront ici.</Empty>
+            <Empty title="Aucun résultat validé pour l’instant.">
+              Les résultats apparaîtront ici après validation par les ADM de championnat.
+            </Empty>
           ) : (
             <div className="csf-section">
               {results.map((match) => (
-                <div key={match.id} className="csf-card">
+                <div key={match.id} className="csf-card csf-card--match">
                   <MatchRow match={match} />
                   <div className="csf-spread">
                     <MatchMeta match={match} />
@@ -132,14 +241,19 @@ export default async function CsfHomePage() {
         </section>
       </div>
 
-      <section className="csf-section">
+      <section className="csf-section" id="heritage">
         <SectionHead
           kicker="Héritage"
           title="Derniers champions"
           action={<Link href="/csfmmph/championships" className="csf-btn csf-btn--ghost csf-btn--sm">Explorer l’histoire</Link>}
         />
         {champions.length === 0 ? (
-          <Empty>Les premiers champions seront inscrits à la clôture de chaque saison.</Empty>
+          <Empty
+            title="Le premier nom reste à écrire."
+            action={<Link href="/csfmmph/championships" className="csf-btn csf-btn--gold csf-btn--sm">Ouvrir les archives</Link>}
+          >
+            Les premiers champions seront inscrits à la clôture officielle de chaque saison.
+          </Empty>
         ) : (
           <div className="csf-grid">
             {champions.map(({ season, member, logo, championshipName }) => (
@@ -154,7 +268,7 @@ export default async function CsfHomePage() {
                 </div>
                 <div className="csf-card-foot">
                   <span className="csf-small csf-muted">{season.participant_count} participants · {season.match_count} matchs</span>
-                  <span className="csf-gold">Palmarès ›</span>
+                  <span className="csf-card__arrow">Palmarès <span aria-hidden>→</span></span>
                 </div>
               </Link>
             ))}
@@ -166,11 +280,16 @@ export default async function CsfHomePage() {
         <section className="csf-section">
           <SectionHead
             kicker="Livre des records"
-            title="Players les plus remarquables"
+            title="Players remarquables"
             action={<Link href="/csfmmph/records" className="csf-btn csf-btn--ghost csf-btn--sm">Tous les records</Link>}
           />
           {records.length === 0 ? (
-            <Empty>Les records seront calculés à partir des résultats validés.</Empty>
+            <Empty
+              title="Le livre des records est ouvert."
+              action={<Link href="/csfmmph/records" className="csf-text-link">Voir le livre <span aria-hidden>→</span></Link>}
+            >
+              Les records seront calculés à partir des résultats validés.
+            </Empty>
           ) : (
             <div className="csf-section">
               {records.map(({ record, member }) => (
@@ -206,7 +325,9 @@ export default async function CsfHomePage() {
             action={<Link href="/csfmmph/news" className="csf-btn csf-btn--ghost csf-btn--sm">Toutes les actualités</Link>}
           />
           {news.length === 0 ? (
-            <Empty>Aucune publication officielle pour le moment.</Empty>
+            <Empty title="La direction prépare ses premiers communiqués.">
+              Les annonces officielles, calendriers et décisions seront publiés ici.
+            </Empty>
           ) : (
             <div className="csf-section">
               {news.map((item) => (
@@ -223,20 +344,52 @@ export default async function CsfHomePage() {
         </section>
       </div>
 
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-spread">
-          <div className="csf-hero-champion">
-            <CsfEmblem size={64} />
-            <div>
-              <div className="csf-kicker">Notre histoire</div>
-              <h2 className="csf-h2">Chaque saison laisse une trace.</h2>
-              <p className="csf-lead">
-                Les archives conservent les champions, les classements finaux et les résultats de chaque édition.
-              </p>
-            </div>
-          </div>
-          <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold">Consulter les archives</Link>
+      <section className="csf-manifesto">
+        <span className="csf-manifesto__quote" aria-hidden>“</span>
+        <blockquote>
+          Ici, aucun résultat ne s’efface. Chaque saison devient une archive.<br />
+          <em>Chaque player laisse une trace.</em>
+        </blockquote>
+        <div className="csf-manifesto__sign">— La direction CSFMMPH</div>
+      </section>
+
+      <section className="csf-section">
+        <SectionHead kicker="Le parcours" title="Comment entrer dans l’histoire" />
+        <ol className="csf-steps">
+          <li className="csf-step">
+            <span className="csf-step__num">01</span>
+            <h3>Créer son profil</h3>
+            <p>Un pseudonyme unique, une identité permanente et un identifiant communautaire.</p>
+            <Link href="/csfmmph/register" className="csf-text-link">Créer mon profil <span aria-hidden>→</span></Link>
+          </li>
+          <li className="csf-step">
+            <span className="csf-step__num">02</span>
+            <h3>Être sélectionné</h3>
+            <p>Les ADM composent les championnats à partir de la liste officielle des players.</p>
+            <Link href="/csfmmph/championships" className="csf-text-link">Voir les compétitions <span aria-hidden>→</span></Link>
+          </li>
+          <li className="csf-step">
+            <span className="csf-step__num">03</span>
+            <h3>Écrire sa légende</h3>
+            <p>Chaque résultat validé alimente votre palmarès, les classements et les archives.</p>
+            <Link href="/csfmmph/hall-of-fame" className="csf-text-link">Explorer le Hall of Fame <span aria-hidden>→</span></Link>
+          </li>
+        </ol>
+      </section>
+
+      <section className="csf-history-cta">
+        <div className="csf-history-cta__seal" aria-hidden>
+          <CsfEmblem size={84} />
         </div>
+        <div className="csf-history-cta__body">
+          <div className="csf-kicker">Notre histoire</div>
+          <h2 className="csf-h2">Chaque saison laisse une trace.</h2>
+          <p className="csf-lead">
+            Les archives conservent les champions, les classements finaux et les résultats de chaque
+            édition. Dans cinq, dix ou quinze ans, tout sera encore là.
+          </p>
+        </div>
+        <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold">Consulter les archives</Link>
       </section>
     </>
   );

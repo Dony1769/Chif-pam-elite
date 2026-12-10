@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ChampionshipTabs } from '@/components/csfmmph/ChampionshipTabs';
+import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { getChampionshipBySlug, listSeasons } from '@/server/csfmmph/data';
@@ -49,7 +51,8 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
+      <section className="csf-hero csf-hero--compact csf-detail-hero">
+        <Breadcrumbs items={[{ href: '/csfmmph/championships', label: 'Championnats' }, { label: championship.name }]} />
         <div className="csf-spread">
           <div className="csf-hero-champion">
             {logo ? (
@@ -83,6 +86,8 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
         </div>
       </section>
 
+      <ChampionshipTabs slug={championship.slug} />
+
       {champion && latestChampionSeason ? (
         <section className="csf-card csf-card--gold">
           <div className="csf-crown">Dernier champion · Saison {latestChampionSeason.label}</div>
@@ -100,9 +105,9 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
       ) : null}
 
       <section className="csf-section">
-        <SectionHead kicker="Éditions" title="Saisons du championnat" />
+        <SectionHead kicker="Éditions" title="Saisons du championnat" id="saisons" />
         {seasons.length === 0 ? (
-          <Empty>Aucune saison publiée pour ce championnat.</Empty>
+          <Empty title="La première saison de ce championnat reste à écrire.">Les saisons publiées apparaîtront ici avec leurs participants, leurs matchs et leur champion.</Empty>
         ) : (
           <div className="csf-table-wrap">
             <table className="csf-table">
