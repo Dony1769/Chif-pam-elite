@@ -143,6 +143,9 @@ Le script crée les comptes Auth avec `app: "csfmmph"`, laisse le routeur créer
 les profils `csf_members`, puis attribue le rôle `principal`. Il ne journalise
 aucun mot de passe.
 
+Pour créer un seul compte principal, ne renseigner que les secrets du principal 1.
+Le script ignore le principal 2 lorsque son email est vide.
+
 ## 8. Tests d’interface à faire ensuite
 
 Sur le preview de staging, connecté puis déconnecté :
