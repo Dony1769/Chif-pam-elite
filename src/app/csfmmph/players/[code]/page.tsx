@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
+import { CareerChart, type CareerChartPoint } from '@/components/csfmmph/CareerChart';
+import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { getMemberByCode } from '@/server/csfmmph/data';
@@ -11,7 +14,17 @@ import { csfPublicClient } from '@/server/csfmmph/client';
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
   const member = await getMemberByCode(code);
-  return { title: member ? `${member.nickname} — palmarès et histoire` : 'Player' };
+  const title = member ? `${member.nickname} — palmarès et histoire` : 'Player';
+  const description = member
+    ? `Palmarès, statistiques, trophées et chronologie de ${member.nickname} dans la CSFMMPH.`
+    : 'Profil public d’un player CSFMMPH.';
+  return {
+    title,
+    description,
+    alternates: { canonical: `/csfmmph/players/${code}` },
+    openGraph: { type: 'profile', title, description, url: `/csfmmph/players/${code}` },
+    twitter: { card: 'summary_large_image', title, description },
+  };
 }
 
 export default async function PlayerPage({ params }: { params: Promise<{ code: string }> }) {
@@ -69,6 +82,48 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
     return category === 'title' || category === 'runner_up';
   }).length;
 
+  const careerBySeason = new Map<string, CareerChartPoint>();
+  const seasonEntryCount = new Map<string, number>();
+  for (const participation of participations ?? []) {
+    const season = seasonMap.get(participation.season_id);
+    if (!season) continue;
+    const final = (finalStats ?? []).find((row) => row.participation_id === participation.id);
+    const live = (liveStats ?? []).find((row) => row.participation_id === participation.id);
+    const row = final ?? live;
+    if (!row) continue;
+    const count = (seasonEntryCount.get(season.id) ?? 0) + 1;
+    seasonEntryCount.set(season.id, count);
+    const existing = careerBySeason.get(season.id);
+    if (existing) {
+      existing.played += Number(row.played ?? 0);
+      existing.wins += Number(row.wins ?? 0);
+      existing.draws += Number(row.draws ?? 0);
+      existing.losses += Number(row.losses ?? 0);
+      existing.goalsFor += Number(row.goals_for ?? 0);
+      existing.goalsAgainst += Number(row.goals_against ?? 0);
+      existing.points += Number(row.points ?? 0);
+      existing.position = count === 1 ? final?.position ?? null : null;
+      continue;
+    }
+    careerBySeason.set(season.id, {
+      seasonId: season.id,
+      label: season.label,
+      played: Number(row.played ?? 0),
+      wins: Number(row.wins ?? 0),
+      draws: Number(row.draws ?? 0),
+      losses: Number(row.losses ?? 0),
+      goalsFor: Number(row.goals_for ?? 0),
+      goalsAgainst: Number(row.goals_against ?? 0),
+      points: Number(row.points ?? 0),
+      position: final?.position ?? null,
+    });
+  }
+  const careerPoints = [...careerBySeason.values()].sort((a, b) => {
+    const left = seasonMap.get(a.seasonId)?.start_date ?? '';
+    const right = seasonMap.get(b.seasonId)?.start_date ?? '';
+    return left.localeCompare(right);
+  });
+
   return (
     <>
       <section className="csf-hero csf-hero--compact csf-player-hero">
@@ -94,6 +149,14 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           <div className="csf-stat"><b>{titles}</b><span>Titres</span></div>
           <div className="csf-stat"><b>{finals}</b><span>Finales</span></div>
         </div>
+        <div className="csf-row" style={{ marginTop: 14 }}>
+          <ShareLinks
+            url={csfAbsoluteUrl(`/csfmmph/players/${member.community_code}`)}
+            title={`${member.nickname} — palmarès et histoire`}
+            text={`Découvrez la carrière de ${member.nickname} sur CSFMMPH.`}
+            label="Partager le profil"
+          />
+        </div>
       </section>
 
       <section className="csf-section">
@@ -116,6 +179,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           </div>
         )}
       </section>
+
+      {careerPoints.length > 0 ? (
+        <section className="csf-section">
+          <SectionHead kicker="Graphiques" title="Progression saison par saison" id="progression" />
+          <CareerChart points={careerPoints} />
+        </section>
+      ) : null}
 
       <div className="csf-grid csf-grid--2">
         <section className="csf-section">

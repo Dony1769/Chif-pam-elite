@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChampionshipTabs } from '@/components/csfmmph/ChampionshipTabs';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
+import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { getChampionshipBySlug, listSeasons } from '@/server/csfmmph/data';
 import { csfPublicClient } from '@/server/csfmmph/client';
@@ -11,7 +13,15 @@ import { csfPublicClient } from '@/server/csfmmph/client';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const championship = await getChampionshipBySlug(slug);
-  return { title: championship?.name ?? 'Championnat' };
+  const title = championship?.name ?? 'Championnat';
+  const description = championship?.description || 'Championnat officiel de la CSFMMPH.';
+  return {
+    title,
+    description,
+    alternates: { canonical: `/csfmmph/championships/${slug}` },
+    openGraph: { type: 'website', title, description, url: `/csfmmph/championships/${slug}` },
+    twitter: { card: 'summary_large_image', title, description },
+  };
 }
 
 export default async function ChampionshipPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -76,6 +86,12 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
             {activeSeason ? (
               <Link href={`/csfmmph/seasons/${activeSeason.id}`} className="csf-btn csf-btn--ghost">Saison en cours</Link>
             ) : null}
+            <ShareLinks
+              url={csfAbsoluteUrl(`/csfmmph/championships/${championship.slug}`)}
+              title={championship.name}
+              text={`Suivez ${championship.name} sur CSFMMPH.`}
+              label="Partager"
+            />
           </div>
         </div>
         <div className="csf-stats">

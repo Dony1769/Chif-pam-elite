@@ -7,7 +7,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { changeNicknameAction, updateProfileAction } from '../actions';
 
-export const metadata: Metadata = { title: 'Mon profil' };
+export const metadata: Metadata = { title: 'Mon profil', robots: { index: false, follow: false, nocache: true } };
 
 export default async function ProfilePage({
   searchParams,

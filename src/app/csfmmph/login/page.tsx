@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { LoginForm } from '@/components/csfmmph/AuthForms';
 
-export const metadata: Metadata = { title: 'Connexion' };
+export const metadata: Metadata = { title: 'Connexion', robots: { index: false, follow: false, nocache: true } };
 
 export default async function LoginPage({
   searchParams,

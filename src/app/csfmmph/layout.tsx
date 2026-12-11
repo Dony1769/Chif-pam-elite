@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/site';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
@@ -8,11 +9,28 @@ import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
 
+const CSF_DESCRIPTION =
+  'CSFMMPH : championnats, résultats, classements, trophées et mémoire sportive de la communauté FC Mobile haïtienne.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: 'CSFMMPH — Communauté Sakalakawèl de FC Mobile', template: '%s · CSFMMPH' },
-  description:
-    'CSFMMPH : championnats, résultats, classements, trophées et mémoire sportive de la communauté FC Mobile haïtienne.',
-  robots: { index: false, follow: false, nocache: true },
+  description: CSF_DESCRIPTION,
+  alternates: { canonical: '/csfmmph' },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: 'website',
+    siteName: 'CSFMMPH',
+    locale: 'fr_HT',
+    url: '/csfmmph',
+    title: 'CSFMMPH — Every player has a story.',
+    description: CSF_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CSFMMPH — Every player has a story.',
+    description: CSF_DESCRIPTION,
+  },
 };
 
 export const dynamic = 'force-dynamic';
@@ -90,6 +108,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
             <Link href="/csfmmph/players">Players</Link>
             <Link href="/csfmmph/hall-of-fame">Hall of Fame</Link>
             <Link href="/csfmmph/records">Livre des records</Link>
+            <Link href="/csfmmph/inviter">Inviter un player</Link>
           </div>
           <div>
             <span className="csf-footer__label">Institution</span>

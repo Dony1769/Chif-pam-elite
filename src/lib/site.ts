@@ -22,11 +22,21 @@ export const PUBLIC_ROUTES: { path: string; priority: number; freq: "daily" | "w
   { path: "/legal/conditions", priority: 0.3, freq: "yearly" },
   { path: "/legal/confidentialite", priority: 0.3, freq: "yearly" },
   { path: "/legal/mention-legales", priority: 0.3, freq: "yearly" },
+  { path: "/csfmmph", priority: 1, freq: "daily" },
+  { path: "/csfmmph/championships", priority: 0.9, freq: "daily" },
+  { path: "/csfmmph/players", priority: 0.8, freq: "daily" },
+  { path: "/csfmmph/rankings", priority: 0.8, freq: "daily" },
+  { path: "/csfmmph/hall-of-fame", priority: 0.7, freq: "weekly" },
+  { path: "/csfmmph/records", priority: 0.7, freq: "weekly" },
+  { path: "/csfmmph/trophies", priority: 0.7, freq: "weekly" },
+  { path: "/csfmmph/news", priority: 0.7, freq: "weekly" },
+  { path: "/csfmmph/competitions", priority: 0.8, freq: "daily" },
 ];
 
 /** Zones privées : jamais indexées. */
 export const PRIVATE_PREFIXES = ["/client", "/admin-chif-pam", "/agent", "/api", "/auth", "/live"];
 export const FC_PRIVATE = ["/fc-career/joueur", "/fc-career/manager", "/fc-career/modes", "/fc-career/reglages", "/fc-career/world", "/fc-career/legacy", "/fc-career/design-demo"];
+export const CSF_PRIVATE = ["/csfmmph/admin", "/csfmmph/dashboard", "/csfmmph/profile", "/csfmmph/login", "/csfmmph/register", "/csfmmph/auth", "/csfmmph/inviter"];
 
 /** Compte éditeur Google AdSense (même identifiant que ads.txt). */
 export const ADSENSE_CLIENT = "ca-pub-5900590603770169";

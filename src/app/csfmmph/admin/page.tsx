@@ -14,7 +14,7 @@ import {
 } from '../actions';
 import { createChampionshipV2Action, createSeasonV2Action } from '../competition-actions';
 
-export const metadata: Metadata = { title: 'Administration' };
+export const metadata: Metadata = { title: 'Administration', robots: { index: false, follow: false, nocache: true } };
 
 export default async function AdminPage({
   searchParams,
