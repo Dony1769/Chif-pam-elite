@@ -5,7 +5,8 @@ import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import {
-  getSeason, getSeasonRegistration, listChampionships, listMemberApplications, listSeasonClubs,
+  getSeason, getSeasonRegistration, listChampionships, listMemberApplications,
+  listSeasonAvailableClubs, listSeasonClubs,
 } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { submitApplicationAction, withdrawApplicationAction } from '../../competition-actions';
@@ -43,7 +44,8 @@ export default async function CompetitionApplicationPage({
   const currentApplication = applications.find(
     (application) => application.season_id === season.id && application.status !== 'withdrawn',
   );
-  const clubs = registration?.team_selection_enabled ? await listSeasonClubs(season.id) : [];
+  const publishedClubs = registration?.team_selection_enabled ? await listSeasonClubs(season.id) : [];
+  const clubs = registration?.team_selection_enabled ? await listSeasonAvailableClubs(season.id) : [];
   const champions = championship ? isChampionsLeague(championship) : false;
   const isOpen = season.status === 'registration' && !champions;
   const backHref = `/csfmmph/competitions/${season.id}`;
@@ -113,12 +115,21 @@ export default async function CompetitionApplicationPage({
             <p className="csf-card-text">Cette saison n’accepte plus de candidatures.</p>
             <Link href={`/csfmmph/seasons/${season.id}`} className="csf-btn csf-btn--ghost">Voir la saison</Link>
           </div>
-        ) : registration?.team_selection_enabled && clubs.length === 0 ? (
+        ) : registration?.team_selection_enabled && publishedClubs.length === 0 ? (
           <div className="csf-card">
             <h2 className="csf-h3">Clubs en préparation</h2>
             <p className="csf-card-text">
               La direction n’a pas encore publié la liste des clubs de cette saison. Réessayez bientôt.
             </p>
+          </div>
+        ) : registration?.team_selection_enabled && clubs.length === 0 ? (
+          <div className="csf-card">
+            <h2 className="csf-h3">Tous les clubs sont déjà attribués</h2>
+            <p className="csf-card-text">
+              Chaque club ne peut être choisi que par un seul joueur. Tous les clubs de cette saison ont trouvé
+              preneur : candidatez dans un autre championnat ou attendez une place libérée.
+            </p>
+            <Link href="/csfmmph/competitions" className="csf-btn csf-btn--ghost">Voir les autres compétitions</Link>
           </div>
         ) : !session ? (
           <div className="csf-card">
@@ -135,12 +146,19 @@ export default async function CompetitionApplicationPage({
             <h2 className="csf-h3">Votre candidature</h2>
             {clubs.length > 0 ? (
               <div className="csf-field">
-                <label className="csf-label" htmlFor="clubId">Club</label>
+                <label className="csf-label" htmlFor="clubId">
+                  Club · {clubs.length} disponible{clubs.length > 1 ? 's' : ''}
+                </label>
                 <select className="csf-select" id="clubId" name="clubId" required>
                   <option value="">Choisir un club</option>
                   {clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}
                 </select>
               </div>
+            ) : null}
+            {registration?.team_selection_enabled ? (
+              <p className="csf-hint">
+                Un club ne peut être choisi que par un seul joueur : la liste ne montre que les clubs encore libres.
+              </p>
             ) : null}
             <div className="csf-field">
               <label className="csf-label" htmlFor="message">Message (facultatif)</label>

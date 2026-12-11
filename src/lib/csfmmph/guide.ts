@@ -139,13 +139,6 @@ const PAGES: Record<string, CsfGuidePage> = {
       { selector: '[data-csf-tour="players-list"]', title: 'Découvrir un player', body: 'Chaque carte ouvre un profil public avec son palmarès, ses statistiques et ses participations.' },
     ],
   },
-  '/csfmmph/rankings': {
-    label: 'Classements',
-    intro: 'Les podiums et classements calculés à partir des résultats validés.',
-    steps: [
-      { selector: '[data-csf-tour="rankings-list"]', title: 'Lire les podiums', body: 'Les classements n’utilisent que les matchs validés. Les saisons en attente restent signalées.' },
-    ],
-  },
   '/csfmmph/trophies': {
     label: 'Palmarès',
     intro: 'La galerie des trophées et distinctions de la communauté.',

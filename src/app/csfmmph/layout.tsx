@@ -102,7 +102,6 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
           <div>
             <span className="csf-footer__label">Plateforme</span>
             <Link href="/csfmmph/championships">Championnats</Link>
-            <Link href="/csfmmph/rankings">Classements</Link>
             <Link href="/csfmmph/trophies">Palmarès</Link>
           </div>
           <div>
