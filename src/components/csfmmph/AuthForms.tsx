@@ -84,7 +84,7 @@ export function RegisterForm() {
   );
 }
 
-export function LoginForm({ initialError }: { initialError?: string }) {
+export function LoginForm({ initialError, next }: { initialError?: string; next?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
@@ -105,7 +105,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         setError(data.message ?? 'Connexion impossible.');
         return;
       }
-      router.push('/csfmmph/dashboard');
+      router.push(next && next.startsWith('/csfmmph/') ? next : '/csfmmph/dashboard');
       router.refresh();
     } catch {
       setError('Connexion au serveur impossible.');

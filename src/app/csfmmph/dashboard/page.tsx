@@ -19,7 +19,7 @@ export default async function DashboardPage() {
     supabase.from('csf_participations').select('*').eq('member_id', session.userId).order('joined_at', { ascending: false }),
     supabase.from('csf_notifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
     supabase.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', session.userId).order('awarded_at', { ascending: false }),
-    supabase.from('csf_season_applications').select('*, csf_seasons(label, status)').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    supabase.from('csf_season_applications').select('*, csf_seasons(label, status, csf_championships(name))').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
     supabase.from('csf_qualifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
   ]);
 
@@ -144,11 +144,13 @@ export default async function DashboardPage() {
           ) : (
             <div className="csf-section">
               {(applications as CsfSeasonApplication[]).map((application) => {
-                const season = application.csf_seasons as { label?: string; status?: string } | null;
+                const season = application.csf_seasons as { label?: string; status?: string; csf_championships?: { name?: string } | null } | null;
                 return (
                   <div key={application.id} className="csf-card">
                     <div className="csf-spread">
-                      <span className="csf-card-title">{season?.label ?? 'Saison'}</span>
+                      <span className="csf-card-title">
+                        {season?.csf_championships?.name ?? 'Compétition'} · {season?.label ?? 'Saison'}
+                      </span>
                       <StatusBadge status={application.status} />
                     </div>
                     <div className="csf-card-foot">

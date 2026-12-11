@@ -21,7 +21,7 @@ export default async function ApplicationsAdminPage({
 
   let query = supabase
     .from('csf_season_applications')
-    .select('*, csf_members(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id)')
+    .select('*, csf_members(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id, csf_championships(name))')
     .order('created_at', { ascending: false })
     .limit(200);
   if (statusFilter) query = query.eq('status', statusFilter);
@@ -31,7 +31,11 @@ export default async function ApplicationsAdminPage({
     supabase.from('csf_seasons').select('id, label, championship_id').order('created_at', { ascending: false }),
   ]);
 
-  const rows = (applications ?? []) as CsfSeasonApplication[];
+  const priority: Record<string, number> = { pending: 0, waitlisted: 1 };
+  const rows = ([...(applications ?? [])] as CsfSeasonApplication[]).sort(
+    (left, right) => (priority[left.status] ?? 2) - (priority[right.status] ?? 2),
+  );
+  const filterLabel = [statusFilter, seasonFilter ? 'saison filtrée' : null].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -50,31 +54,35 @@ export default async function ApplicationsAdminPage({
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
       <section className="csf-section" data-csf-tour="admin-filters">
-        <SectionHead kicker="Filtres" title="Affiner la liste" />
-        <form className="csf-card csf-form" method="get">
-          <div className="csf-form-row">
-            <div className="csf-field">
-              <label className="csf-label" htmlFor="status">Statut</label>
-              <select className="csf-select" id="status" name="status" defaultValue={statusFilter ?? ''}>
-                <option value="">Tous</option>
-                <option value="pending">En attente</option>
-                <option value="waitlisted">Liste d’attente</option>
-                <option value="accepted">Acceptées</option>
-                <option value="rejected">Rejetées</option>
-              </select>
-            </div>
-            <div className="csf-field">
-              <label className="csf-label" htmlFor="season">Saison</label>
-              <select className="csf-select" id="season" name="season" defaultValue={seasonFilter ?? ''}>
-                <option value="">Toutes</option>
-                {(seasons ?? []).filter((s) => session.isPrincipal || session.championshipIds.includes(s.championship_id as string)).map((season) => (
-                  <option key={season.id} value={season.id}>{season.label}</option>
-                ))}
-              </select>
-            </div>
+        <details className="csf-disclosure" open={Boolean(statusFilter || seasonFilter)}>
+          <summary>Filtres{filterLabel ? ` · ${filterLabel}` : ''}</summary>
+          <div className="csf-disclosure__body">
+            <form className="csf-form" method="get">
+              <div className="csf-form-row">
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="status">Statut</label>
+                  <select className="csf-select" id="status" name="status" defaultValue={statusFilter ?? ''}>
+                    <option value="">Tous</option>
+                    <option value="pending">En attente</option>
+                    <option value="waitlisted">Liste d’attente</option>
+                    <option value="accepted">Acceptées</option>
+                    <option value="rejected">Rejetées</option>
+                  </select>
+                </div>
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="season">Saison</label>
+                  <select className="csf-select" id="season" name="season" defaultValue={seasonFilter ?? ''}>
+                    <option value="">Toutes</option>
+                    {(seasons ?? []).filter((s) => session.isPrincipal || session.championshipIds.includes(s.championship_id as string)).map((season) => (
+                      <option key={season.id} value={season.id}>{season.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <button className="csf-btn csf-btn--ghost" type="submit">Filtrer</button>
+            </form>
           </div>
-          <button className="csf-btn csf-btn--ghost" type="submit">Filtrer</button>
-        </form>
+        </details>
       </section>
 
       <section className="csf-section" data-csf-tour="admin-list">
@@ -84,7 +92,7 @@ export default async function ApplicationsAdminPage({
         ) : (
           <div className="csf-section">
             {rows.map((application) => {
-              const season = application.csf_seasons as { label?: string; championship_id?: string } | null;
+              const season = application.csf_seasons as { label?: string; championship_id?: string; csf_championships?: { name?: string } | null } | null;
               const member = application.csf_members as { nickname?: string; community_code?: string } | null;
               const club = application.csf_clubs as { name?: string } | null;
               const canDecide = session.isPrincipal || (season?.championship_id ? session.championshipIds.includes(season.championship_id) : false);
@@ -94,7 +102,7 @@ export default async function ApplicationsAdminPage({
                     <div>
                       <div className="csf-card-title">{member?.nickname ?? application.member_id}</div>
                       <div className="csf-small csf-muted">
-                        {member?.community_code ?? ''} · {season?.label ?? 'Saison'} · {club?.name ?? 'Sans club'}
+                        {member?.community_code ?? ''} · {season?.csf_championships?.name ?? 'Compétition'} · Saison {season?.label ?? '—'} · {club?.name ?? 'Sans club'}
                       </div>
                     </div>
                     <StatusBadge status={application.status} />

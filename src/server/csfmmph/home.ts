@@ -12,8 +12,8 @@ export type MatchCard = {
   matchday: number | null;
   status: string;
   scheduledAt: string | null;
-  home: { name: string; logo: string | null } | null;
-  away: { name: string; logo: string | null } | null;
+  home: { name: string; club: string | null; logo: string | null } | null;
+  away: { name: string; club: string | null; logo: string | null } | null;
   homeScore: number | null;
   awayScore: number | null;
 };
@@ -43,7 +43,7 @@ async function hydrateMatches(db: SupabaseClient, rows: MatchRow[]): Promise<Mat
 
   const [{ data: participations }, { data: results }] = await Promise.all([
     db.from('csf_participations')
-      .select('id, member_id, logo_asset_id, csf_members(nickname)')
+      .select('id, member_id, logo_asset_id, club_name_snapshot, csf_members(nickname)')
       .in('id', participationIds.length ? participationIds : [empty]),
     db.from('csf_match_results')
       .select('match_id, home_score, away_score')
@@ -70,6 +70,7 @@ async function hydrateMatches(db: SupabaseClient, rows: MatchRow[]): Promise<Mat
     const member = participation.csf_members as { nickname?: string } | null;
     return {
       name: member?.nickname ?? 'Player',
+      club: (participation.club_name_snapshot as string | null) ?? null,
       logo: participation.logo_asset_id ? assetMap.get(participation.logo_asset_id) ?? null : null,
     };
   };

@@ -219,6 +219,27 @@ do $$ begin
   end;
 end $$;
 
+-- 12. La Champions League refuse les candidatures des players
+set role authenticated;
+set request.jwt.claim.sub = :'huiklom';
+select public.csf_create_championship('csfmmph-champions', 'CSFMMPH Champions League') as champ3 \gset
+select public.csf_create_season(:'champ3', '2026', :'fv') as season3 \gset
+select set_config('test.season3', :'season3', false);
+select public.csf_open_season_registration(:'season3');
+
+set request.jwt.claim.sub = :'dina';
+do $$
+declare
+  v_season3 uuid := current_setting('test.season3')::uuid;
+begin
+  begin
+    perform public.csf_submit_application(v_season3, null, 'Test Champions');
+    raise exception 'ECHEC: candidature Champions acceptee';
+  exception when check_violation then null;
+  end;
+end $$;
+
+
 reset role;
 reset request.jwt.claim.sub;
 select 'TOUS LES TESTS SONT PASSES' as resultat;

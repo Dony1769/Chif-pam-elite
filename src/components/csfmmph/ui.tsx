@@ -133,40 +133,43 @@ export function StandingsTable({ rows }: { rows: CsfStandingRow[] }) {
     return <Empty>Aucun classement disponible pour le moment.</Empty>;
   }
   return (
-    <div className="csf-table-wrap" data-reveal="fade">
-      <table className="csf-table csf-table--ranked">
+    <div className="csf-std" data-reveal="fade">
+      <table className="csf-std__table">
         <thead>
           <tr>
-            <th scope="col">#</th>
+            <th scope="col" className="csf-std__pos">#</th>
             <th scope="col">Player</th>
             <th scope="col" className="num">J</th>
-            <th scope="col" className="num">V</th>
-            <th scope="col" className="num">N</th>
-            <th scope="col" className="num">D</th>
-            <th scope="col" className="num">BP</th>
-            <th scope="col" className="num">BC</th>
+            <th scope="col" className="num csf-std__opt">V</th>
+            <th scope="col" className="num csf-std__opt">N</th>
+            <th scope="col" className="num csf-std__opt">D</th>
+            <th scope="col" className="num csf-std__opt">BP</th>
+            <th scope="col" className="num csf-std__opt">BC</th>
             <th scope="col" className="num">Diff</th>
-            <th scope="col" className="num">Pts</th>
+            <th scope="col" className="num csf-std__pts">Pts</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.participation_id}>
-              <td className="pos" data-label="Position">{row.position}</td>
-              <td className="csf-cell-team">
-                <Link className="csf-team" href={`/csfmmph/players/${row.community_code}`}>
-                  <CsfLogo path={row.logo_path} name={row.nickname} />
-                  <span className="csf-team-name">{row.display_name || row.nickname}</span>
+            <tr key={row.participation_id} className={row.position <= 3 ? `is-top is-top-${row.position}` : undefined}>
+              <td className="csf-std__pos">{row.position}</td>
+              <td className="csf-std__team">
+                <Link className="csf-std__link" href={`/csfmmph/players/${row.community_code}`}>
+                  <CsfLogo path={row.logo_path} name={row.nickname} size="sm" />
+                  <span className="csf-std__names">
+                    <span className="csf-std__player">{row.display_name || row.nickname}</span>
+                    {row.club_name ? <span className="csf-std__club">{row.club_name}</span> : null}
+                  </span>
                 </Link>
               </td>
-              <td className="num" data-label="Joués">{row.played}</td>
-              <td className="num" data-label="Victoires">{row.wins}</td>
-              <td className="num" data-label="Nuls">{row.draws}</td>
-              <td className="num" data-label="Défaites">{row.losses}</td>
-              <td className="num" data-label="Buts pour">{row.goals_for}</td>
-              <td className="num" data-label="Buts contre">{row.goals_against}</td>
-              <td className="num" data-label="Différence">{row.goal_diff > 0 ? `+${row.goal_diff}` : row.goal_diff}</td>
-              <td className="num" data-label="Points"><strong>{row.points}</strong></td>
+              <td className="num">{row.played}</td>
+              <td className="num csf-std__opt">{row.wins}</td>
+              <td className="num csf-std__opt">{row.draws}</td>
+              <td className="num csf-std__opt">{row.losses}</td>
+              <td className="num csf-std__opt">{row.goals_for}</td>
+              <td className="num csf-std__opt">{row.goals_against}</td>
+              <td className="num">{row.goal_diff > 0 ? `+${row.goal_diff}` : row.goal_diff}</td>
+              <td className="num csf-std__pts">{row.points}</td>
             </tr>
           ))}
         </tbody>
@@ -181,14 +184,20 @@ export function MatchRow({ match }: { match: MatchCard }) {
     <Link href={`/csfmmph/matches/${match.id}`} className="csf-match">
       <span className="csf-match-side">
         <CsfLogo path={match.home?.logo ?? null} name={match.home?.name ?? '?'} size="sm" />
-        <span className="csf-team-name">{match.home?.name ?? 'À déterminer'}</span>
+        <span className="csf-match-names">
+          <span className="csf-team-name">{match.home?.name ?? 'À déterminer'}</span>
+          {match.home?.club ? <span className="csf-match-club">{match.home.club}</span> : null}
+        </span>
       </span>
       <span className="csf-score">
         {played ? `${match.homeScore} – ${match.awayScore}` : <span className="csf-vs">vs</span>}
       </span>
       <span className="csf-match-side csf-match-side--away">
         <CsfLogo path={match.away?.logo ?? null} name={match.away?.name ?? '?'} size="sm" />
-        <span className="csf-team-name">{match.away?.name ?? 'À déterminer'}</span>
+        <span className="csf-match-names">
+          <span className="csf-team-name">{match.away?.name ?? 'À déterminer'}</span>
+          {match.away?.club ? <span className="csf-match-club">{match.away.club}</span> : null}
+        </span>
       </span>
     </Link>
   );

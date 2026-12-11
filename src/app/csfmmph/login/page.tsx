@@ -8,9 +8,10 @@ export const metadata: Metadata = { title: 'Connexion', robots: { index: false, 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
+  const redirectTo = next && next.startsWith('/csfmmph/') ? next : undefined;
   const initialError = error === 'confirmation'
     ? 'Le lien de confirmation est invalide ou expiré. Reconnectez-vous ou demandez un nouvel email.'
     : undefined;
@@ -43,7 +44,7 @@ export default async function LoginPage({
           <h2 className="csf-h2">Ouvrir mon espace</h2>
           <p className="csf-small csf-muted">Compte indépendant de ChifPam.</p>
         </div>
-        <LoginForm initialError={initialError} />
+        <LoginForm initialError={initialError} next={redirectTo} />
         <p className="csf-small csf-muted csf-auth-card__foot">
           Pas encore de profil ? <Link href="/csfmmph/register" className="csf-gold">Créer un compte</Link>
         </p>

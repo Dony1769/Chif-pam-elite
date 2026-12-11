@@ -597,18 +597,21 @@ export async function submitApplicationAction(formData: FormData) {
   const session = await getCsfSession();
   if (!session) redirect('/csfmmph/login');
   const seasonId = String(formData.get('seasonId') ?? '');
+  const requested = String(formData.get('next') ?? '');
+  const target = requested.startsWith('/csfmmph/') ? requested : `/csfmmph/seasons/${seasonId}`;
   const supabase = await csfServerClient();
   const conflict = await principalLeagueConflict(supabase, seasonId, session.member.id);
-  if (conflict) back(`/csfmmph/seasons/${seasonId}`, 'error', conflict);
+  if (conflict) back(target, 'error', conflict);
   const { error } = await supabase.rpc('csf_submit_application', {
     p_season_id: seasonId,
     p_club_id: String(formData.get('clubId') ?? '') || null,
     p_message: String(formData.get('message') ?? '') || null,
   });
-  if (error) back(`/csfmmph/seasons/${seasonId}`, 'error', message(error, 'Candidature impossible.'));
+  if (error) back(target, 'error', message(error, 'Candidature impossible.'));
   revalidatePath('/csfmmph/dashboard');
   revalidatePath(`/csfmmph/seasons/${seasonId}`);
-  back(`/csfmmph/seasons/${seasonId}`, 'ok', 'Candidature enregistrée.');
+  revalidatePath(target);
+  back(target, 'ok', 'Candidature enregistrée.');
 }
 
 export async function decideApplicationAction(formData: FormData) {
@@ -639,14 +642,17 @@ export async function decideApplicationAction(formData: FormData) {
 
 export async function withdrawApplicationAction(formData: FormData) {
   await getCsfSession();
+  const requested = String(formData.get('next') ?? '');
+  const target = requested.startsWith('/csfmmph/') ? requested : '/csfmmph/dashboard';
   const supabase = await csfServerClient();
   const { error } = await supabase.rpc('csf_withdraw_application', {
     p_application_id: String(formData.get('applicationId') ?? ''),
     p_reason: String(formData.get('reason') ?? '') || null,
   });
-  if (error) back('/csfmmph/dashboard', 'error', message(error, 'Retrait impossible.'));
+  if (error) back(target, 'error', message(error, 'Retrait impossible.'));
   revalidatePath('/csfmmph/dashboard');
-  back('/csfmmph/dashboard', 'ok', 'Candidature retirée.');
+  revalidatePath(target);
+  back(target, 'ok', 'Candidature retirée.');
 }
 
 export async function addParticipantAction(formData: FormData) {

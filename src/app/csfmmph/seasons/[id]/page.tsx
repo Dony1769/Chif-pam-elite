@@ -4,16 +4,16 @@ import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import type { CsfChampionship, CsfPhaseStandingRow, CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import {
   getPhaseStandings, getSeason, getSeasonFinalRanking, getSeasonRegistration, getSeasonStandings,
-  listClubs, listMemberApplications, listSeasonPhases,
+  listMemberApplications, listSeasonPhases,
 } from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
 import { getCsfSession } from '@/server/csfmmph/session';
-import { submitApplicationAction } from '../../competition-actions';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -37,12 +37,11 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   if (!season) notFound();
 
   const session = await getCsfSession();
-  const [standings, matches, phases, registration, clubs, applications, finalRanking] = await Promise.all([
+  const [standings, matches, phases, registration, applications, finalRanking] = await Promise.all([
     getSeasonStandings(id),
     listSeasonMatches(id),
     listSeasonPhases(id),
     getSeasonRegistration(id),
-    listClubs(),
     session ? listMemberApplications(session.member.id) : Promise.resolve([] as CsfSeasonApplication[]),
     getSeasonFinalRanking(id),
   ]);
@@ -51,6 +50,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
     rows: await getPhaseStandings(phase.id),
   })));
   const currentApplication = applications.find((application) => application.season_id === id && application.status !== 'withdrawn');
+  const standingsByParticipation = new Map(standings.map((row) => [row.participation_id, row]));
   const db = csfPublicClient();
 
   let championship: Pick<CsfChampionship, 'id' | 'name' | 'slug'> | null = null;
@@ -92,6 +92,9 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
     .slice(0, 10);
   const bestScorer = scorers[0];
   if (bestScorer) topScorer = { nickname: bestScorer.nickname, goals: bestScorer.goals_for };
+
+  const distinctPhases = phaseTables.length > 1
+    || phaseTables.some(({ rows }) => rows.some((row) => Boolean(row.group_name)));
 
   const grouped = new Map<string, typeof matches>();
   for (const match of matches) {
@@ -176,34 +179,22 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
             <p className="csf-small csf-muted">
               Places : {season.participant_count} / {registration.max_participants ?? 'illimité'} · Clôture : {formatDate(registration.registration_closes_at)}
             </p>
-            {!session ? (
-              <Link href="/csfmmph/login" className="csf-btn csf-btn--gold">Se connecter</Link>
+            {championship && isChampionsLeague(championship) ? (
+              <p className="csf-card-text">
+                La {championship.name} réunit les qualifiés de la saison. Les candidatures sont fermées.
+              </p>
             ) : currentApplication ? (
               <div className="csf-alert">Candidature : <StatusBadge status={currentApplication.status} /></div>
             ) : (
-              <form className="csf-form" action={submitApplicationAction}>
-                <input type="hidden" name="seasonId" value={season.id} />
-                {registration.team_selection_enabled ? (
-                  <div className="csf-field">
-                    <label className="csf-label" htmlFor="application-club">Club réel</label>
-                    <select className="csf-select" id="application-club" name="clubId" required>
-                      <option value="">Choisir un club</option>
-                      {clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}
-                    </select>
-                  </div>
-                ) : <input type="hidden" name="clubId" value="" />}
-                <div className="csf-field">
-                  <label className="csf-label" htmlFor="application-message">Message</label>
-                  <input className="csf-input" id="application-message" name="message" maxLength={300} />
-                </div>
-                <button className="csf-btn csf-btn--gold" type="submit">Déposer ma candidature</button>
-              </form>
+              <Link href={`/csfmmph/competitions/${season.id}`} className="csf-btn csf-btn--gold">
+                {session ? 'Déposer ma candidature' : 'Se connecter pour candidater'}
+              </Link>
             )}
           </div>
         </section>
       ) : null}
 
-      {phaseTables.length > 0 ? (
+      {distinctPhases ? (
         <section className="csf-section">
           <SectionHead kicker="Architecture sportive" title="Phases de la compétition" id="phases" />
           {phaseTables.map(({ phase, rows }) => {
@@ -262,7 +253,10 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                     <td className="csf-cell-team">
                       <Link className="csf-team" href={`/csfmmph/players/${row.community_code}`}>
                         <CsfLogo path={row.logo_path} name={row.nickname} size="sm" />
-                        <span className="csf-team-name">{row.display_name || row.nickname}</span>
+                        <span className="csf-std__names">
+                          <span className="csf-team-name">{row.display_name || row.nickname}</span>
+                          {row.club_name ? <span className="csf-std__club">{row.club_name}</span> : null}
+                        </span>
                       </Link>
                     </td>
                     <td className="num" data-label="Buts"><strong>{row.goals_for}</strong></td>
@@ -311,13 +305,26 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           <div className="csf-table-wrap">
             <table className="csf-table">
               <thead>
-                <tr><th>#</th><th>Participation</th><th className="num">J</th><th className="num">V</th><th className="num">N</th><th className="num">D</th><th className="num">BP</th><th className="num">BC</th><th className="num">Pts</th></tr>
+                <tr><th>#</th><th>Player</th><th className="num">J</th><th className="num">V</th><th className="num">N</th><th className="num">D</th><th className="num">BP</th><th className="num">BC</th><th className="num">Pts</th></tr>
               </thead>
               <tbody>
-                {finalRanking.map((row) => (
+                {finalRanking.map((row) => {
+                  const standing = standingsByParticipation.get(row.participation_id);
+                  return (
                   <tr key={row.participation_id}>
                     <td>{row.position}</td>
-                    <td>{row.group_name ? `${row.group_name} · ` : ''}{row.phase_reached ?? 'Participant'}</td>
+                    <td>
+                      {standing ? (
+                        <Link className="csf-team" href={`/csfmmph/players/${standing.community_code}`}>
+                          <CsfLogo path={standing.logo_path} name={standing.nickname} size="sm" />
+                          <span className="csf-std__names">
+                            <span className="csf-team-name">{standing.display_name || standing.nickname}</span>
+                            {standing.club_name ? <span className="csf-std__club">{standing.club_name}</span> : null}
+                          </span>
+                        </Link>
+                      ) : (row.phase_reached ?? 'Participant')}
+                      {row.group_name ? <span className="csf-small csf-muted"> · {row.group_name}</span> : null}
+                    </td>
                     <td className="num">{row.played}</td>
                     <td className="num">{row.wins}</td>
                     <td className="num">{row.draws}</td>
@@ -326,7 +333,8 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                     <td className="num">{row.goals_against}</td>
                     <td className="num">{row.points}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

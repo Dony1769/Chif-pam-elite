@@ -39,8 +39,17 @@ export async function getSeason(id: string): Promise<CsfSeason | null> {
 export async function getSeasonStandings(seasonId: string): Promise<CsfStandingRow[]> {
   const db = csfPublicClient();
   if (!db) return [];
-  const { data } = await db.rpc('csf_season_standings', { p_season_id: seasonId });
-  return (data ?? []) as CsfStandingRow[];
+  const [{ data }, { data: participations }] = await Promise.all([
+    db.rpc('csf_season_standings', { p_season_id: seasonId }),
+    db.from('csf_participations').select('id, club_name_snapshot').eq('season_id', seasonId),
+  ]);
+  const clubNames = new Map(
+    (participations ?? []).map((row) => [row.id as string, (row.club_name_snapshot as string | null) ?? null]),
+  );
+  return ((data ?? []) as CsfStandingRow[]).map((row) => ({
+    ...row,
+    club_name: clubNames.get(row.participation_id) ?? null,
+  }));
 }
 
 export async function listSeasonMatches(seasonId: string): Promise<CsfMatch[]> {
