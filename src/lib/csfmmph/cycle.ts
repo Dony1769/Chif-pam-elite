@@ -1,0 +1,80 @@
+export type CycleFormat = {
+  id: string;
+  label: string;
+  capacity: number;
+  matchdays: number;
+  note: string;
+};
+
+export const CYCLE_FORMATS: CycleFormat[] = [
+  { id: 'premier_league', label: 'Premier League', capacity: 20, matchdays: 38, note: '20 players · 38 journées' },
+  { id: 'la_liga', label: 'La Liga', capacity: 20, matchdays: 38, note: '20 players · 38 journées' },
+  { id: 'serie_a', label: 'Serie A', capacity: 20, matchdays: 38, note: '20 players · 38 journées' },
+  { id: 'bundesliga', label: 'Bundesliga', capacity: 18, matchdays: 34, note: '18 players · 34 journées' },
+  { id: 'ligue_1', label: 'Ligue 1', capacity: 18, matchdays: 34, note: '18 players · 34 journées' },
+];
+
+export function getCycleFormat(id: string | null | undefined): CycleFormat {
+  return CYCLE_FORMATS.find((format) => format.id === id) ?? CYCLE_FORMATS[0];
+}
+
+export function validateCycleConfig(input: {
+  capacity: number;
+  direct: number;
+  playoff: number;
+}): string | null {
+  const { capacity, direct, playoff } = input;
+  if (!Number.isInteger(capacity) || capacity < 2 || capacity > 128) {
+    return 'La capacité doit être un nombre entier entre 2 et 128.';
+  }
+  if (!Number.isInteger(direct) || direct < 0) {
+    return 'Le nombre de qualifiés directs est invalide.';
+  }
+  if (!Number.isInteger(playoff) || playoff < 0 || playoff > 2) {
+    return 'Le barrage accepte zéro, un ou deux players.';
+  }
+  if (direct + playoff < 1) {
+    return 'Prévoyez au moins une place de qualification.';
+  }
+  if (direct + playoff >= capacity) {
+    return 'Les qualifiés doivent être moins nombreux que les participants.';
+  }
+  return null;
+}
+
+export type CycleSeasonProgress = {
+  participants: number;
+  capacity: number | null;
+  matches: number;
+  closedMatches: number;
+};
+
+export function isSeasonFull(progress: CycleSeasonProgress) {
+  return progress.capacity !== null && progress.participants >= progress.capacity;
+}
+
+export function isSeasonFinished(progress: CycleSeasonProgress) {
+  return progress.matches > 0 && progress.closedMatches >= progress.matches;
+}
+
+export function cycleStage(
+  seasons: CycleSeasonProgress[],
+  archived: boolean,
+): 'empty' | 'registration' | 'ready' | 'running' | 'ready_to_close' | 'archived' {
+  if (seasons.length === 0) return 'empty';
+  if (archived) return 'archived';
+  if (seasons.every(isSeasonFinished)) return 'ready_to_close';
+  if (seasons.every((season) => season.matches === 0)) {
+    return seasons.every(isSeasonFull) ? 'ready' : 'registration';
+  }
+  return 'running';
+}
+
+export const CYCLE_STAGE_LABELS: Record<ReturnType<typeof cycleStage>, string> = {
+  empty: 'Aucune saison',
+  registration: 'Inscriptions',
+  ready: 'Prête à lancer',
+  running: 'En cours',
+  ready_to_close: 'Prête à clôturer',
+  archived: 'Terminée',
+};

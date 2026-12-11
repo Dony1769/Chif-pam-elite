@@ -69,19 +69,13 @@ const PAGES: Record<string, CsfGuidePage> = {
       { selector: '[data-csf-tour="admin-championship-form"]', title: 'Le formulaire essentiel', body: 'Renseignez le nom, le type et le niveau. Le niveau 1 correspond aux championnats principaux.' },
     ],
   },
-  '/csfmmph/admin/seasons/new': {
-    label: 'Nouvelle saison',
-    intro: 'Une saison garde ses propres participants, matchs et archives.',
+  '/csfmmph/admin/season': {
+    label: 'Saison',
+    intro: 'Un seul bouton renouvelle tous les championnats principaux.',
     steps: [
-      { selector: '[data-csf-tour="admin-season-form"]', title: 'Créer la saison', body: 'Choisissez le championnat et le format, puis les dates. Les paramètres sont figés dans la saison.' },
-    ],
-  },
-  '/csfmmph/admin/formats': {
-    label: 'Formats',
-    intro: 'Assemblez les phases d’une compétition.',
-    steps: [
-      { selector: '[data-csf-tour="format-builder"]', title: 'Constructeur', body: 'Ajoutez les phases, réglez les qualifiés et prévisualisez le plan avant de l’enregistrer.' },
-      { selector: '[data-csf-tour="format-library"]', title: 'Bibliothèque', body: 'Les formats enregistrés sont réutilisables pour toutes les saisons suivantes.' },
+      { selector: '[data-csf-tour="cycle-overview"]', title: 'Vue du cycle', body: 'Chaque carte montre les players inscrits et les matchs fermés. Les championnats avancent ensemble.' },
+      { selector: '[data-csf-tour="cycle-actions"]', title: 'Lancer ou clôturer', body: 'Quand tous les effectifs sont complets, lancez les calendriers. Quand tous les matchs sont fermés, clôturez la saison.' },
+      { selector: '[data-csf-tour="cycle-setup"]', title: 'Nouvelle saison', body: 'Choisissez un format européen, la capacité, les qualifiés directs et les barragistes. Tout est créé en une action.' },
     ],
   },
   '/csfmmph/admin/clubs': {
@@ -90,14 +84,6 @@ const PAGES: Record<string, CsfGuidePage> = {
     steps: [
       { selector: '[data-csf-tour="club-form"]', title: 'Ajouter un club', body: 'Le logo et les couleurs servent uniquement au catalogue. Le profil du player reste indépendant.' },
       { selector: '[data-csf-tour="club-library"]', title: 'Modifier un club', body: 'Ouvrez « Modifier » sur une carte pour mettre à jour ses informations.' },
-    ],
-  },
-  '/csfmmph/admin/qualifications': {
-    label: 'Qualifications',
-    intro: 'Les passerelles entre les compétitions.',
-    steps: [
-      { selector: '[data-csf-tour="qualification-form"]', title: 'Créer une règle', body: 'Une position finale peut ouvrir une place directe ou un barrage dans une autre compétition.' },
-      { selector: '[data-csf-tour="qualification-list"]', title: 'Vérifier les règles', body: 'Les règles actives sont appliquées automatiquement à la clôture des saisons.' },
     ],
   },
   '/csfmmph/admin/admins': {
