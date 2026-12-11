@@ -195,6 +195,7 @@ passer à **94**. Vérifier ensuite l'existence de `csf_season_podium`, `csf_syn
 `csf_season_final_ranking`.
 
 La première tentative après la remise à plat a échoué sur le préflight du routeur
-d'inscription : la production porte **quatre** déclencheurs sur `auth.users`, pas un.
-`20261210120500_csfmmph_auth_router.sql` cloisonne désormais chaque déclencheur ligne
-`INSERT`/`UPDATE` et sauvegarde sa définition d'origine. Le rollback restaure l'ensemble.
+d'inscription : la branche de prévisualisation signalait quatre déclencheurs sur
+`auth.users`, pas un. `20261210120500_csfmmph_auth_router.sql` cloisonne désormais chaque
+déclencheur ligne `INSERT`/`UPDATE` et sauvegarde sa définition d'origine. En production,
+trois déclencheurs ChifPam sont cloisonnés ; le rollback restaure l'ensemble.
