@@ -35,6 +35,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Toute opération sensible passe par une RPC `security definer` qui vérifie `auth.uid()` côté serveur.
 - La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur.
 
+## Déploiement et migrations
+
+- Toute mise à jour qui touche le schéma ajoute une migration dans `supabase/migrations/` avec une version unique supérieure au dernier fichier. Ne jamais modifier une migration déjà appliquée.
+- Si aucune migration n'est nécessaire, l'indiquer explicitement dans la PR.
+- Les migrations sont appliquées par l'intégration GitHub de Supabase sur `main` (pas GitHub Actions), puis Vercel déploie l'application.
+- Après chaque merge : vérifier les logs Supabase, le statut Vercel, les routes principales et les objets SQL créés.
+- `supabase/config.toml` est absent : l'intégration applique les migrations mais ne déploie pas les Edge Functions. Ne pas compter sur `send-push` sans configuration dédiée.
+- Ne jamais pousser sur `main` sans vérifier `supabase_migrations.schema_migrations` : l'intégration rejoue tout fichier dont la version n'est pas enregistrée.
+- Les versions de migration doivent être uniques. Les deux fichiers `20260913` ont été renommés en `20260913000000` et `20260913000100`.
+
 ## Commandes
 
 - `npm run typecheck`
