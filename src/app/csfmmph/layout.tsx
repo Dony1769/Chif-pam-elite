@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
+import { CsfGuide } from '@/components/csfmmph/Guide';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
@@ -51,7 +52,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
       <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
       <div className="csf-top-scrim" aria-hidden />
 
-      <header className="csf-topbar">
+      <header className="csf-topbar" data-csf-tour="nav">
         <Link href="/csfmmph" className="csf-brand" aria-label="CSFMMPH, accueil">
           <CsfEmblem size={36} />
           <span className="csf-brand__word">CSF<b>MMPH</b></span>
@@ -63,6 +64,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
           {session ? (
             <>
               <Link href="/csfmmph/dashboard" className="csf-account-name">{session.member.nickname}</Link>
+              <Link href="/csfmmph/profile#guide" className="csf-account-settings">Paramètres</Link>
               {(session.isStaff || session.championshipIds.length > 0) ? (
                 <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost csf-btn--sm">Admin</Link>
               ) : null}
@@ -125,6 +127,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
       </footer>
 
       <CsfMobileNav session={navSession} />
+      <CsfGuide joinedAt={session?.member.joined_at ?? ''} />
     </div>
   );
 }

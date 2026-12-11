@@ -27,7 +27,7 @@ export default async function TrophiesPage() {
         variant="archive"
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="trophies-gallery">
         <SectionHead kicker="Galerie" title={`${awards?.length ?? 0} distinction(s)`} />
         {!awards || awards.length === 0 ? (
           <Empty title="La vitrine attend ses premiers trophées.">Les distinctions apparaîtront après la clôture des premières saisons.</Empty>

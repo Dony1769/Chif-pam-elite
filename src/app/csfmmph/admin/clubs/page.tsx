@@ -62,7 +62,7 @@ export default async function ClubsAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="club-form">
         <SectionHead kicker="Nouveau club" title="Ajouter un club" />
         <form className="csf-card csf-form" action={saveClubAction}>
           <ClubFields />
@@ -70,7 +70,7 @@ export default async function ClubsAdminPage({
         </form>
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="club-library">
         <SectionHead kicker="Bibliothèque" title={`${clubs?.length ?? 0} club(s)`} />
         {!clubs || clubs.length === 0 ? (
           <Empty>Ajoutez les clubs réels avant d’ouvrir les candidatures.</Empty>

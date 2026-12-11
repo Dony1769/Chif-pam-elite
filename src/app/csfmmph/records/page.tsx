@@ -43,7 +43,7 @@ export default async function RecordsPage() {
         )}
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="records-list">
         <SectionHead kicker="Records officiels" title={`${records.length} record(s)`} />
         {records.length === 0 ? (
           <Empty title="Le livre des records attend son premier nom.">Les records seront calculés à la clôture des premières saisons.</Empty>

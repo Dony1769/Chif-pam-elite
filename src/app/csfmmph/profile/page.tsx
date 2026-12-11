@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AvatarUploader } from '@/components/csfmmph/AvatarUploader';
+import { GuideSettings } from '@/components/csfmmph/GuideSettings';
 import { CsfLogo, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { csfServerClient } from '@/server/csfmmph/client';
@@ -49,7 +50,7 @@ export default async function ProfilePage({
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
       <div className="csf-grid csf-grid--2">
-        <section className="csf-section">
+        <section className="csf-section" data-csf-tour="profile-public">
           <SectionHead kicker="Profil" title="Informations publiques" />
           <form className="csf-card csf-form" action={updateProfileAction}>
             <AvatarUploader />
@@ -96,6 +97,11 @@ export default async function ProfilePage({
           )}
         </section>
       </div>
+
+      <section className="csf-section" id="guide" data-csf-tour="profile-guide">
+        <SectionHead kicker="Préférences" title="Guide de prise en main" />
+        <GuideSettings />
+      </section>
     </>
   );
 }

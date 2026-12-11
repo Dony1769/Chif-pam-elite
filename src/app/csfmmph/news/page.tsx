@@ -18,7 +18,7 @@ export default async function NewsPage() {
         breadcrumbs={[{ label: 'Actualités' }]}
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="news-list">
         <SectionHead kicker="Publications officielles" title={`${news.length} publication(s)`} />
         {news.length === 0 ? (
           <Empty title="Aucune publication pour le moment.">Les communiqués officiels de la direction apparaîtront ici.</Empty>

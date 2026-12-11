@@ -41,7 +41,7 @@ export default async function QualificationsAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="qualification-form">
         <SectionHead kicker="Nouvelle règle" title="Créer une qualification" />
         <form className="csf-card csf-form" action={saveQualificationRuleAction}>
           <div className="csf-form-row">
@@ -80,7 +80,7 @@ export default async function QualificationsAdminPage({
         </form>
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="qualification-list">
         <SectionHead kicker="Règles" title={`${rules?.length ?? 0} règle(s)`} />
         {!rules || rules.length === 0 ? (
           <Empty>Aucune règle de qualification.</Empty>

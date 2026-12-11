@@ -28,7 +28,7 @@ export default async function HallOfFamePage() {
         variant="archive"
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="hall-criteria">
         <SectionHead kicker="Critères publics" title="Comment une légende est reconnue." />
         <div className="csf-criteria-grid">
           <div className="csf-criteria">
@@ -54,7 +54,7 @@ export default async function HallOfFamePage() {
         </div>
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="hall-inductees">
         <SectionHead kicker="Légendes" title={`${entries.length} membre(s) intronisé(s)`} />
         {entries.length === 0 ? (
           <Empty title="Le Hall of Fame s’ouvrira avec les premières légendes.">Les intronisations seront prononcées après les premières saisons officielles.</Empty>

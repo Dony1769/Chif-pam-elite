@@ -33,7 +33,7 @@ export default async function CompetitionsPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="competitions-list">
         <SectionHead kicker="Saisons" title={`${openSeasons.length} inscription(s)`} />
         {openSeasons.length === 0 ? <Empty>Aucune inscription ouverte actuellement.</Empty> : (
           <div className="csf-grid">

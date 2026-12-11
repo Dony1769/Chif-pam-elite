@@ -120,7 +120,8 @@ export default async function ChampionshipAdminPage({
             </div>
           </div>
           <div className="csf-actions">
-            <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost">Administration</Link>
+            <Link href="/csfmmph/admin/championships" className="csf-btn csf-btn--ghost">Championnats</Link>
+            {session.isPrincipal ? <Link href="/csfmmph/admin/seasons/new" className="csf-btn csf-btn--gold">Nouvelle saison</Link> : null}
             <Link href={`/csfmmph/championships/${championshipRow.slug}`} className="csf-btn csf-btn--ghost">Vue publique</Link>
           </div>
         </div>
@@ -129,7 +130,7 @@ export default async function ChampionshipAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok === '1' ? 'Opération enregistrée.' : ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="season-panel">
         <SectionHead kicker="Saisons" title="Choisir une saison" />
         {seasonList.length === 0 ? (
           <Empty>Aucune saison. Créez-en une depuis l’administration principale.</Empty>

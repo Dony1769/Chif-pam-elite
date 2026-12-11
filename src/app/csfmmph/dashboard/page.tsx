@@ -47,7 +47,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
+      <section className="csf-hero csf-hero--compact" data-csf-tour="dashboard-identity">
         <div className="csf-spread">
           <div className="csf-hero-champion">
             <CsfLogo path={session.member.avatar_path} name={session.member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
               </p>
             </div>
           </div>
-          <div className="csf-actions">
+          <div className="csf-actions" data-csf-tour="dashboard-actions">
             <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--ghost">Profil public</Link>
             <Link href="/csfmmph/profile" className="csf-btn csf-btn--ghost">Modifier mon profil</Link>
             {!session.isPrincipal && isBootstrapEmail(session.email) ? (
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
       </section>
 
       <div className="csf-grid csf-grid--2">
-        <section className="csf-section">
+        <section className="csf-section" data-csf-tour="dashboard-notifications">
           <SectionHead kicker="Notifications" title="Activité récente" />
           {!notifications || notifications.length === 0 ? (
             <Empty>Aucune notification pour le moment.</Empty>
@@ -190,7 +190,7 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="dashboard-participations">
         <SectionHead kicker="Carrière" title="Mes participations" />
         {!participations || participations.length === 0 ? (
           <Empty>
