@@ -2,13 +2,28 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
+import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { getMatch, getMatchResult, getSeason } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { openDisputeAction } from '../../actions';
 
-export const metadata: Metadata = { title: 'Match' };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const match = await getMatch(id);
+  const season = match ? await getSeason(match.season_id) : null;
+  const title = season ? `Match · Saison ${season.label}` : 'Match';
+  const description = 'Feuille de match officielle de la CSFMMPH.';
+  return {
+    title,
+    description,
+    alternates: { canonical: `/csfmmph/matches/${id}` },
+    openGraph: { type: 'website', title, description, url: `/csfmmph/matches/${id}` },
+    twitter: { card: 'summary_large_image', title, description },
+  };
+}
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -82,6 +97,12 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             {season ? (
               <Link href={`/csfmmph/seasons/${season.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">Saison {season.label}</Link>
             ) : null}
+            <ShareLinks
+              url={csfAbsoluteUrl(`/csfmmph/matches/${match.id}`)}
+              title={`${home?.nickname ?? 'Match'} — ${away?.nickname ?? 'Match'}`}
+              text={`${home?.nickname ?? 'Match'} vs ${away?.nickname ?? 'Match'} · CSFMMPH`}
+              label="Partager"
+            />
           </div>
         </div>
         <div className="csf-stats">

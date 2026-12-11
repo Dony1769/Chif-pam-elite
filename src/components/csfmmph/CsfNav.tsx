@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trophy,
+  UserPlus,
   UserRound,
   Users,
   X,
@@ -60,6 +61,7 @@ const SECONDARY: NavItem[] = [
   { href: '/csfmmph/hall-of-fame', label: 'Hall of Fame', description: 'Les légendes intronisées', icon: Sparkles },
   { href: '/csfmmph/records', label: 'Livre des records', description: 'Les limites historiques', icon: BookOpen },
   { href: '/csfmmph/news', label: 'Actualités', description: 'Les communiqués officiels', icon: Newspaper },
+  { href: '/csfmmph/inviter', label: 'Inviter un player', description: 'Partager un lien d’inscription', icon: UserPlus },
 ];
 
 function isActive(pathname: string, href: string) {

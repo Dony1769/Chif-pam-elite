@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
+import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
+import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { listHallOfFame } from '@/server/csfmmph/data';
 
@@ -17,9 +19,40 @@ export default async function HallOfFamePage() {
         title="CSFMMPH Hall of Fame."
         description="Les players qui ont marqué l’histoire de la communauté. Chaque intronisation est validée par les ADM principaux selon des critères explicites."
         breadcrumbs={[{ label: 'Hall of Fame' }]}
-        actions={<Link href="/csfmmph/records" className="csf-btn csf-btn--ghost">Livre des records</Link>}
+        actions={(
+          <>
+            <Link href="/csfmmph/records" className="csf-btn csf-btn--ghost">Livre des records</Link>
+            <ShareLinks url={csfAbsoluteUrl('/csfmmph/hall-of-fame')} title="CSFMMPH Hall of Fame" text="Découvrez les légendes de la communauté CSFMMPH." label="Partager" />
+          </>
+        )}
         variant="archive"
       />
+
+      <section className="csf-section">
+        <SectionHead kicker="Critères publics" title="Comment une légende est reconnue." />
+        <div className="csf-criteria-grid">
+          <div className="csf-criteria">
+            <span className="csf-criteria__num">01</span>
+            <h3 className="csf-card-title">Palmarès vérifiable</h3>
+            <p className="csf-card-text">Titres, finales, podiums et records officiels issus de saisons clôturées et archivées.</p>
+          </div>
+          <div className="csf-criteria">
+            <span className="csf-criteria__num">02</span>
+            <h3 className="csf-card-title">Longévité et régularité</h3>
+            <p className="csf-card-text">Présence dans plusieurs saisons, constance des performances et capacité à durer.</p>
+          </div>
+          <div className="csf-criteria">
+            <span className="csf-criteria__num">03</span>
+            <h3 className="csf-card-title">Impact communautaire</h3>
+            <p className="csf-card-text">Contribution au développement de la communauté, au fair-play et à l’esprit CSFMMPH.</p>
+          </div>
+          <div className="csf-criteria">
+            <span className="csf-criteria__num">04</span>
+            <h3 className="csf-card-title">Validation collégiale</h3>
+            <p className="csf-card-text">Décision des ADM principaux, justification publique et aucune intronisation automatique.</p>
+          </div>
+        </div>
+      </section>
 
       <section className="csf-section">
         <SectionHead kicker="Légendes" title={`${entries.length} membre(s) intronisé(s)`} />

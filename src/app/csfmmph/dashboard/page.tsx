@@ -8,7 +8,7 @@ import { requireCsfMember } from '@/server/csfmmph/session';
 import { markNotificationReadAction } from '../actions';
 import { withdrawApplicationAction } from '../competition-actions';
 
-export const metadata: Metadata = { title: 'Mon espace' };
+export const metadata: Metadata = { title: 'Mon espace', robots: { index: false, follow: false, nocache: true } };
 
 export default async function DashboardPage() {
   const session = await requireCsfMember();

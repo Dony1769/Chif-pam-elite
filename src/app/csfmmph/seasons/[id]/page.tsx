@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
+import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import type { CsfChampionship, CsfPhaseStandingRow, CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import {
@@ -16,7 +18,17 @@ import { submitApplicationAction } from '../../competition-actions';
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const season = await getSeason(id);
-  return { title: season ? `Saison ${season.label}` : 'Saison' };
+  const title = season ? `Saison ${season.label}` : 'Saison';
+  const description = season
+    ? `Calendrier, classement, résultats et statistiques de la saison ${season.label}.`
+    : 'Saison officielle de la CSFMMPH.';
+  return {
+    title,
+    description,
+    alternates: { canonical: `/csfmmph/seasons/${id}` },
+    openGraph: { type: 'website', title, description, url: `/csfmmph/seasons/${id}` },
+    twitter: { card: 'summary_large_image', title, description },
+  };
 }
 
 export default async function SeasonPage({ params }: { params: Promise<{ id: string }> }) {
@@ -106,6 +118,18 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
             <div className="csf-row">
               <StatusBadge status={season.status} />
               <span className="csf-small csf-muted">{formatDate(season.start_date)} → {formatDate(season.end_date)}</span>
+            </div>
+            <div className="csf-row" style={{ marginTop: 12 }}>
+              <ShareLinks
+                url={csfAbsoluteUrl(`/csfmmph/seasons/${season.id}`)}
+                title={`Saison ${season.label}${championship ? ` — ${championship.name}` : ''}`}
+                text={`Suivez la saison ${season.label} sur CSFMMPH.`}
+              />
+              {season.status === 'archived' || season.status === 'completed' ? (
+                <Link href={`/csfmmph/seasons/${season.id}/ceremony`} className="csf-btn csf-btn--gold csf-btn--sm">
+                  Cérémonie de clôture
+                </Link>
+              ) : null}
             </div>
           </div>
           <div className="csf-stats" style={{ minWidth: 280 }}>

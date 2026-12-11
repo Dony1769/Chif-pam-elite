@@ -1365,3 +1365,146 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   .csf { background: #fff; color: #111; }
   .csf-card, .csf-hero, .csf-page-hero { box-shadow: none; border-color: #ccc; background: #fff; }
 }
+
+/* Partage, invitations et liens contextuels */
+.csf-share { position: relative; display: inline-block; }
+.csf-share > summary { list-style: none; cursor: pointer; }
+.csf-share > summary::-webkit-details-marker { display: none; }
+.csf-share > summary::marker { content: ""; }
+.csf-share__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(330px, calc(100vw - 40px));
+  padding: 14px;
+  border: 1px solid var(--csf-line);
+  border-radius: var(--csf-radius-sm);
+  background: var(--csf-panel-strong);
+  box-shadow: var(--csf-shadow);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+.csf-share--left .csf-share__panel { right: auto; left: 0; }
+.csf-share__hint { margin: 0 0 10px; color: var(--csf-muted); font-size: 0.78rem; line-height: 1.5; }
+.csf-share__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.csf-share__btn {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--csf-line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--csf-text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.csf-share__btn:hover { border-color: var(--csf-line-strong); background: var(--csf-gold-soft); color: var(--csf-gold-2); }
+.csf-share__status { min-height: 1.2em; margin: 8px 0 0; color: var(--csf-gold-2); font-size: 0.72rem; }
+.csf-share__url { margin-top: 6px; font-size: 0.72rem; }
+
+/* Graphique de carrière */
+.csf-chart {
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--csf-line);
+  border-radius: var(--csf-radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  box-shadow: var(--csf-shadow);
+}
+.csf-chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.csf-chart__legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--csf-muted); font-size: 0.72rem; }
+.csf-chart__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.csf-chart__dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.csf-chart__dot--gold { background: var(--csf-gold); box-shadow: 0 0 10px rgba(216, 180, 90, 0.65); }
+.csf-chart__dot--blue { background: var(--csf-blue); box-shadow: 0 0 10px rgba(91, 134, 255, 0.6); }
+.csf-chart__plot { display: flex; align-items: flex-end; gap: 10px; min-height: 220px; overflow-x: auto; padding-bottom: 4px; }
+.csf-chart__col { flex: 1 0 62px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 62px; }
+.csf-chart__bars { display: flex; align-items: flex-end; justify-content: center; gap: 5px; width: 100%; height: 165px; }
+.csf-chart__bar { width: 16px; min-height: 4px; border-radius: 6px 6px 2px 2px; transition: height 700ms var(--csf-ease-out); }
+.csf-chart__bar--points { background: linear-gradient(180deg, var(--csf-gold-2), var(--csf-gold-3)); box-shadow: 0 0 18px rgba(216, 180, 90, 0.25); }
+.csf-chart__bar--goals { background: linear-gradient(180deg, #8fb1ff, #375ecf); box-shadow: 0 0 18px rgba(91, 134, 255, 0.22); }
+.csf-chart__label { color: var(--csf-text); font-size: 0.75rem; font-weight: 700; }
+.csf-chart__meta { color: var(--csf-faint); font-size: 0.64rem; white-space: nowrap; }
+
+/* Cérémonie de clôture */
+.csf-ceremony-hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 34px;
+  padding: clamp(26px, 6vw, 64px);
+  border: 1px solid var(--csf-line-strong);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse 70% 80% at 50% -20%, rgba(246, 230, 182, 0.2), transparent 62%),
+    radial-gradient(ellipse 50% 60% at 0% 100%, rgba(91, 134, 255, 0.16), transparent 70%),
+    linear-gradient(140deg, rgba(12, 24, 45, 0.92), rgba(4, 9, 20, 0.96));
+  box-shadow: var(--csf-shadow);
+}
+.csf-ceremony-hero__lights {
+  position: absolute;
+  inset: -40% -10%;
+  pointer-events: none;
+  background: conic-gradient(from 220deg at 50% -10%, transparent 0 35%, rgba(246, 230, 182, 0.18) 43%, transparent 52%);
+  filter: blur(26px);
+  opacity: 0.8;
+}
+.csf-ceremony-hero__stage { position: relative; z-index: 1; text-align: center; max-width: 760px; margin: 0 auto; }
+.csf-ceremony-hero__seal {
+  width: 74px; height: 74px; margin: 12px auto 18px; display: grid; place-items: center;
+  border: 1px solid var(--csf-line-strong); border-radius: 50%;
+  color: var(--csf-gold-2); font-weight: 900; letter-spacing: 0.12em;
+  background: radial-gradient(circle at 35% 25%, rgba(246, 230, 182, 0.24), rgba(5, 11, 24, 0.8));
+  box-shadow: 0 0 46px rgba(216, 180, 90, 0.22);
+}
+.csf-ceremony-hero__title { margin: 8px 0 26px; font-family: var(--csf-display); font-size: clamp(2rem, 5vw, 4.2rem); line-height: 0.98; letter-spacing: -0.04em; }
+.csf-ceremony-champion {
+  display: inline-flex; align-items: center; gap: 18px; padding: 16px 22px;
+  border: 1px solid var(--csf-line-strong); border-radius: 18px;
+  background: rgba(255, 255, 255, 0.055); text-align: left;
+}
+.csf-ceremony-champion__label { color: var(--csf-gold); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.csf-ceremony-champion__name { font-family: var(--csf-display); font-size: clamp(1.5rem, 4vw, 2.8rem); line-height: 1.05; }
+.csf-ceremony-hero .csf-row { justify-content: center; }
+.csf-podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding: 20px 0 6px; }
+.csf-podium__step {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 18px 12px 22px; border: 1px solid var(--csf-line); border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+}
+.csf-podium__step--1 { border-color: var(--csf-line-strong); background: linear-gradient(180deg, rgba(216, 180, 90, 0.18), rgba(255, 255, 255, 0.02)); transform: translateY(-14px); }
+.csf-podium__rank { color: var(--csf-gold); font-family: var(--csf-display); font-size: 1.35rem; font-weight: 800; }
+.csf-podium__name { font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.csf-award-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.csf-award {
+  position: relative; overflow: hidden; padding: 18px;
+  border: 1px solid var(--csf-line); border-radius: var(--csf-radius-sm);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+}
+.csf-award--title, .csf-award--runner_up, .csf-award--third_place { border-color: var(--csf-line-strong); background: linear-gradient(150deg, rgba(216, 180, 90, 0.16), rgba(255, 255, 255, 0.02)); }
+.csf-award__eyebrow { color: var(--csf-gold); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.13em; text-transform: uppercase; }
+.csf-award__member { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.csf-award__name { font-weight: 800; font-size: 1.05rem; }
+.csf-award__trophy { color: var(--csf-gold-2); font-size: 0.82rem; font-weight: 700; }
+.csf-criteria-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.csf-criteria { padding: 18px; border: 1px solid var(--csf-line); border-radius: var(--csf-radius-sm); background: var(--csf-glass); }
+.csf-criteria__num { color: var(--csf-gold); font-family: var(--csf-display); font-size: 1.5rem; font-weight: 800; }
+.csf-record-evidence { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--csf-line); }
+.csf-record-evidence .csf-row { margin-top: 6px; }
+
+@media (max-width: 620px) {
+  .csf-share__panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; }
+  .csf-podium { align-items: stretch; }
+  .csf-podium__step--1 { transform: none; }
+  .csf-ceremony-champion { width: 100%; }
+  .csf-chart__head { flex-direction: column; }
+}
+
+/* Le panneau de partage doit sortir du cadre des héros sans casser le glassmorphism. */
+.csf-hero:has(.csf-share[open]),
+.csf-page-hero:has(.csf-share[open]),
+.csf-ceremony-hero:has(.csf-share[open]) {
+  overflow: visible;
+  z-index: 30;
+}
