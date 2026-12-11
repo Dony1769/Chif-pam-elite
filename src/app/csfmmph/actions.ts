@@ -366,34 +366,6 @@ export async function correctResultAction(formData: FormData) {
   back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat corrigé et journalisé.');
 }
 
-export async function attachParticipationLogoAction(formData: FormData) {
-  const seasonId = String(formData.get('seasonId') ?? '');
-  const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_attach_participation_logo', {
-    p_participation_id: String(formData.get('participationId') ?? ''),
-    p_storage_path: String(formData.get('path') ?? ''),
-    p_mime_type: String(formData.get('mimeType') ?? '') || null,
-    p_byte_size: formData.get('byteSize') ? Number(formData.get('byteSize')) : null,
-  });
-  const returnTo = `/csfmmph/admin/championships/${championshipId}?season=${seasonId}`;
-  if (error) back(returnTo, 'error', errorMessage(error, 'Logo non enregistré.'));
-  revalidatePath(`/csfmmph/seasons/${seasonId}`);
-  back(returnTo, 'ok', 'Logo de participation enregistré.');
-}
-
-export async function clearParticipationLogoAction(formData: FormData) {
-  const seasonId = String(formData.get('seasonId') ?? '');
-  const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_clear_participation_logo', {
-    p_participation_id: String(formData.get('participationId') ?? ''),
-  });
-  const returnTo = `/csfmmph/admin/championships/${championshipId}?season=${seasonId}`;
-  if (error) back(returnTo, 'error', errorMessage(error, 'Logo non retiré.'));
-  revalidatePath(`/csfmmph/seasons/${seasonId}`);
-  back(returnTo, 'ok', 'Logo de participation retiré.');
-}
-
-
 export async function seedKnockoutAction(formData: FormData) {
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);

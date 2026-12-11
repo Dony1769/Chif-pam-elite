@@ -350,6 +350,46 @@ begin
   end if;
 end $$;
 
+-- 16. Club hors saison : autorisation automatique et apercu admin
+set role authenticated;
+set request.jwt.claim.sub = :'huiklom';
+select public.csf_save_club(null, 'fc-nantes', 'FC Nantes', 'FCN', 'France', 'CSFMMPH La Liga') as club3 \gset
+select set_config('test.club3', :'club3', false);
+
+do $$
+declare
+  v_season uuid := current_setting('test.season5')::uuid;
+  v_club3 uuid := current_setting('test.club3')::uuid;
+  v_bob uuid;
+begin
+  select id into v_bob from public.csf_participations
+  where season_id = v_season and member_id = current_setting('test.bob')::uuid;
+
+  perform public.csf_set_participation_club(v_bob, v_club3);
+  if not exists (
+    select 1 from public.csf_season_clubs
+    where season_id = v_season and club_id = v_club3 and active
+  ) then
+    raise exception 'ECHEC: club hors saison non autorise automatiquement';
+  end if;
+
+  if not exists (
+    select 1 from public.csf_admin_participations(v_season) p
+    where p.participation_id = v_bob and p.club_id = v_club3
+  ) then
+    raise exception 'ECHEC: apercu admin sans club';
+  end if;
+
+  if not exists (
+    select 1 from public.csf_admin_season_clubs(v_season) c
+    where c.club_id = v_club3 and c.authorized and c.held_by = v_bob
+  ) then
+    raise exception 'ECHEC: catalogue admin incorrect';
+  end if;
+
+  perform public.csf_set_participation_club(v_bob, null);
+end $$;
+
 reset role;
 reset request.jwt.claim.sub;
 select 'TOUS LES TESTS SONT PASSES' as resultat;
