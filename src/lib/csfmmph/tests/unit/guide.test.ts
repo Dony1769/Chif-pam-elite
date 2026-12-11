@@ -19,6 +19,15 @@ describe('guideForPath', () => {
     expect(guide.steps.map((step) => step.selector)).toContain('#palmares');
   });
 
+  it('explains club and logo management on a championship admin page', () => {
+    const guide = guideForPath('/csfmmph/admin/championships/11111111-1111-1111-1111-111111111111');
+    const selectors = guide.steps.map((step) => step.selector);
+    expect(guide.label).toBe('Gestion du championnat');
+    expect(selectors).toContain('[data-csf-tour="admin-participant-club"]');
+    expect(selectors).toContain('[data-csf-tour="admin-participant-logo"]');
+    expect(selectors).toContain('[data-csf-tour="admin-season-clubs"]');
+  });
+
   it('always returns a fallback guide', () => {
     const guide = guideForPath('/csfmmph/unknown-page');
     expect(guide.steps.length).toBeGreaterThan(0);

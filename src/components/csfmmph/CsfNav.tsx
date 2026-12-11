@@ -7,6 +7,7 @@ import {
   BookOpen,
   ChevronRight,
   ClipboardList,
+  HelpCircle,
   Home,
   LogIn,
   Medal,
@@ -88,6 +89,14 @@ export function CsfDesktopNav({ session }: { session: CsfNavSession }) {
           Mon espace
         </Link>
       ) : null}
+      <button
+        type="button"
+        className="csf-nav__help"
+        title="Revoir le guide de cette page"
+        onClick={() => window.dispatchEvent(new Event('csf-guide-open'))}
+      >
+        Aide
+      </button>
     </nav>
   );
 }
@@ -225,6 +234,21 @@ export function CsfMobileNav({ session }: { session: CsfNavSession }) {
                   </Link>
                 ))}
               </div>
+              <button
+                type="button"
+                className="csf-sheet__link"
+                onClick={() => {
+                  close();
+                  window.dispatchEvent(new Event('csf-guide-open'));
+                }}
+              >
+                <HelpCircle size={19} strokeWidth={1.8} aria-hidden />
+                <span>
+                  <b>Aide de cette page</b>
+                  <small>Revoir le guide pas à pas</small>
+                </span>
+                <ChevronRight size={16} aria-hidden />
+              </button>
               {session ? (
                 <LogoutButton className="csf-btn csf-btn--ghost csf-btn--sm csf-sheet__logout" onDone={close} />
               ) : null}

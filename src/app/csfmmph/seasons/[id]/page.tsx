@@ -37,6 +37,9 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   if (!season) notFound();
 
   const session = await getCsfSession();
+  const canManage = Boolean(session && canManageChampionship(session, season.championship_id));
+  const manageHref = (row: { participation_id: string }) =>
+    `/csfmmph/admin/championships/${season.championship_id}?season=${season.id}#participant-${row.participation_id}`;
   const [standings, matches, phases, registration, applications, finalRanking] = await Promise.all([
     getSeasonStandings(id),
     listSeasonMatches(id),
@@ -133,7 +136,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                   Cérémonie de clôture
                 </Link>
               ) : null}
-              {session && canManageChampionship(session, season.championship_id) ? (
+              {canManage ? (
                 <Link
                   href={`/csfmmph/admin/championships/${season.championship_id}?season=${season.id}`}
                   className="csf-btn csf-btn--ghost csf-btn--sm"
@@ -222,10 +225,14 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                 ) : groups.length > 0 ? groups.map((group) => (
                   <div key={group} style={{ marginTop: 12 }}>
                     <h4 className="csf-h3">{group}</h4>
-                    <StandingsTable rows={typedRows.filter((row) => row.group_name === group)} />
+                    <StandingsTable
+                      rows={typedRows.filter((row) => row.group_name === group)}
+                      manageHref={canManage ? manageHref : undefined}
+                      manageLabel="Club / logo"
+                    />
                   </div>
                 )) : (
-                  <StandingsTable rows={typedRows} />
+                  <StandingsTable rows={typedRows} manageHref={canManage ? manageHref : undefined} manageLabel="Club / logo" />
                 )}
               </div>
             );
@@ -235,7 +242,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
 
       <section className="csf-section">
         <SectionHead kicker="Classement" title="Classement de la saison" id="classement" />
-        <StandingsTable rows={standings} />
+        <StandingsTable rows={standings} manageHref={canManage ? manageHref : undefined} manageLabel="Club / logo" />
       </section>
 
       <section className="csf-section">

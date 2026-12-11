@@ -10,6 +10,7 @@ import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { getChampionshipBySlug, getSeasonStandings, listSeasons } from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
 import { csfPublicClient } from '@/server/csfmmph/client';
+import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -31,6 +32,8 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
   if (!championship) notFound();
 
   const seasons = await listSeasons(championship.id);
+  const session = await getCsfSession();
+  const canManage = Boolean(session && canManageChampionship(session, championship.id));
   const db = csfPublicClient();
 
   const latestChampionSeason = seasons.find((season) => season.champion_participation_id);
@@ -107,6 +110,15 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
               text={`Suivez ${championship.name} sur CSFMMPH.`}
               label="Partager"
             />
+            {canManage && focusSeason ? (
+              <Link
+                href={`/csfmmph/admin/championships/${championship.id}?season=${focusSeason.id}`}
+                className="csf-btn csf-btn--ghost"
+                data-csf-tour="championship-manage"
+              >
+                Gérer clubs et logos
+              </Link>
+            ) : null}
           </div>
         </div>
         <div className="csf-stats">
@@ -147,7 +159,23 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
               </Link>
             }
           />
-          <StandingsTable rows={standings} />
+          <div data-csf-tour="championship-standings">
+            <StandingsTable
+              rows={standings}
+              manageHref={
+                canManage
+                  ? (row) => `/csfmmph/admin/championships/${championship.id}?season=${focusSeason.id}#participant-${row.participation_id}`
+                  : undefined
+              }
+              manageLabel="Club / logo"
+            />
+          </div>
+          {canManage ? (
+            <p className="csf-hint" data-csf-tour="standings-manage-hint">
+              Bouton « Club / logo » sur chaque ligne : affectez un club ou changez le logo du player
+              pour ce championnat.
+            </p>
+          ) : null}
         </section>
       ) : null}
 

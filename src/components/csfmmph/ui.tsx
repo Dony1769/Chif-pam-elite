@@ -128,7 +128,15 @@ export function Empty({
   );
 }
 
-export function StandingsTable({ rows }: { rows: CsfStandingRow[] }) {
+export function StandingsTable({
+  rows,
+  manageHref,
+  manageLabel = 'Gérer',
+}: {
+  rows: CsfStandingRow[];
+  manageHref?: (row: CsfStandingRow) => string | null;
+  manageLabel?: string;
+}) {
   if (rows.length === 0) {
     return <Empty>Aucun classement disponible pour le moment.</Empty>;
   }
@@ -147,6 +155,7 @@ export function StandingsTable({ rows }: { rows: CsfStandingRow[] }) {
             <th scope="col" className="num csf-std__opt">BC</th>
             <th scope="col" className="num">Diff</th>
             <th scope="col" className="num csf-std__pts">Pts</th>
+            {manageHref ? <th scope="col" className="csf-std__manage">Actions</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -170,6 +179,16 @@ export function StandingsTable({ rows }: { rows: CsfStandingRow[] }) {
               <td className="num csf-std__opt">{row.goals_against}</td>
               <td className="num">{row.goal_diff > 0 ? `+${row.goal_diff}` : row.goal_diff}</td>
               <td className="num csf-std__pts">{row.points}</td>
+              {manageHref ? (
+                <td className="csf-std__manage">
+                  {(() => {
+                    const href = manageHref(row);
+                    return href ? (
+                      <Link className="csf-btn csf-btn--ghost csf-btn--sm" href={href}>{manageLabel}</Link>
+                    ) : null;
+                  })()}
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>

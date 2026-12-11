@@ -13,197 +13,457 @@ export type CsfGuidePage = {
 
 const ADMIN_HOME: CsfGuidePage = {
   label: 'Administration',
-  intro: 'Votre cockpit. Tout ce qui sert souvent est en haut, le reste est rangé dans les pages dédiées.',
+  intro: 'Votre cockpit : les urgences en haut, les outils de gestion ensuite. Chaque action est un bouton explicite, jamais un geste caché.',
   steps: [
     {
       selector: '[data-csf-tour="admin-quick"]',
       title: 'Toutes les actions en un clic',
-      body: 'Les raccourcis sont classés par usage. Ouvrez une action directement, sans descendre la page.',
+      body: 'Les raccourcis sont classés par usage : candidatures, résultats, championnats, « Clubs et logos » et saison. Ouvrez une action directement, sans descendre la page.',
     },
     {
       selector: '[data-csf-tour="admin-priority"]',
       title: 'Ce qui demande votre attention',
-      body: 'Les candidatures et les résultats en attente sont regroupés ici. Traitez-les avant le reste.',
+      body: 'Les candidatures à traiter et les résultats en attente de validation sont regroupés ici. Traitez-les avant le reste : ils bloquent les joueurs.',
     },
     {
       selector: '[data-csf-tour="admin-championships"]',
       title: 'Vos championnats',
-      body: 'Chaque carte ouvre directement la gestion de la compétition, des saisons et des matchs.',
+      body: 'Chaque carte ouvre la gestion de la compétition : saisons, participants, clubs, logos, calendrier et résultats.',
+      cta: { label: 'Ouvrir les championnats', href: '/csfmmph/admin/championships' },
     },
     {
       selector: '[data-csf-tour="admin-nav"]',
       title: 'La navigation reste avec vous',
-      body: 'Ce bandeau reste visible pendant le défilement. Vous pouvez revenir à une autre partie de l’administration sans remonter.',
+      body: 'Ce bandeau reste visible pendant le défilement. Il donne accès à tous les outils sans remonter la page.',
+    },
+  ],
+};
+
+const ADMIN_CHAMPIONSHIP: CsfGuidePage = {
+  label: 'Gestion du championnat',
+  intro: 'Une fiche par player pour son club et son logo, le catalogue des clubs de la saison, puis le calendrier. Tout se fait avec des boutons visibles.',
+  steps: [
+    {
+      selector: '[data-csf-tour="admin-season-jump"]',
+      title: 'Le sommaire de la saison',
+      body: 'Ces liens vont directement aux sections : « Clubs et logos », « Clubs autorisés », « Classement » et « Matchs ».',
+    },
+    {
+      selector: '[data-csf-tour="admin-participants"]',
+      title: 'Club et logo de chaque player',
+      body: 'Pour chaque participant, une fiche affiche son club actuel et son logo. C’est ici que la direction choisit un club pour un player déjà inscrit et qu’elle change son logo.',
+    },
+    {
+      selector: '[data-csf-tour="admin-participant-club"]',
+      title: 'Choisir le club d’un player déjà inscrit',
+      body: 'Ouvrez la liste « Club de NOM », choisissez un club autorisé dans la saison, puis cliquez sur « Affecter ce club ». Les clubs déjà pris affichent le nom du joueur et ne sont pas sélectionnables. Le bouton « Retirer le club » détache le club sans supprimer le player.',
+    },
+    {
+      selector: '[data-csf-tour="admin-participant-logo"]',
+      title: 'Changer le logo du championnat',
+      body: 'Cliquez sur « Choisir une image » (JPEG, PNG ou WebP, 2 Mo maximum). L’image devient le logo du player dans ce championnat : elle apparaît dans le classement et les matchs pour toute la communauté, mais jamais sur son profil. « Retirer le logo » revient au logo par défaut.',
+    },
+    {
+      selector: '[data-csf-tour="admin-season-clubs"]',
+      title: 'Clubs autorisés dans la saison',
+      body: 'Cochez les clubs que cette saison accepte, puis enregistrez. Un club déjà attribué ne peut pas être retiré, et la liste reste modifiable tant que le calendrier n’est pas généré.',
+    },
+    {
+      selector: '#matchs',
+      title: 'Calendrier et résultats',
+      body: 'Plus bas, chaque match se programme, se saisit et se valide depuis sa carte. Le classement en direct se met à jour après chaque validation.',
     },
   ],
 };
 
 const PAGES: Record<string, CsfGuidePage> = {
-  '/csfmmph/admin': ADMIN_HOME,
-  '/csfmmph/admin/applications': {
-    label: 'Candidatures',
-    intro: 'Acceptez, refusez ou placez un player en liste d’attente.',
+  '/csfmmph': {
+    label: 'Accueil',
+    intro: 'La vitrine de la fédération : compétitions en cours, prochains matchs et patrimoine.',
     steps: [
-      { selector: '[data-csf-tour="admin-filters"]', title: 'Filtrer', body: 'Filtrez par statut ou par saison pour retrouver un dossier rapidement.' },
-      { selector: '[data-csf-tour="admin-list"]', title: 'Traiter les dossiers', body: 'Chaque carte montre le player, la saison et le club. Les décisions sont journalisées.' },
-    ],
-  },
-  '/csfmmph/admin/results': {
-    label: 'Résultats',
-    intro: 'Les matchs qui attendent une validation ou une décision.',
-    steps: [
-      { selector: '[data-csf-tour="admin-results-list"]', title: 'File de validation', body: 'Ouvrez un match pour vérifier le score, valider, corriger ou traiter une contestation.' },
-    ],
-  },
-  '/csfmmph/admin/championships': {
-    label: 'Championnats',
-    intro: 'Toutes les compétitions que vous pouvez gérer.',
-    steps: [
-      { selector: '[data-csf-tour="admin-championship-list"]', title: 'Ouvrir une compétition', body: 'Chaque carte donne accès aux saisons, participants, calendrier et classements.' },
-    ],
-  },
-  '/csfmmph/admin/championships/new': {
-    label: 'Nouveau championnat',
-    intro: 'Créez une compétition permanente. Les saisons seront ajoutées ensuite.',
-    steps: [
-      { selector: '[data-csf-tour="admin-championship-form"]', title: 'Le formulaire essentiel', body: 'Renseignez le nom, le type et le niveau. Le niveau 1 correspond aux championnats principaux.' },
-    ],
-  },
-  '/csfmmph/admin/season': {
-    label: 'Saison',
-    intro: 'Un seul bouton renouvelle tous les championnats principaux.',
-    steps: [
-      { selector: '[data-csf-tour="cycle-overview"]', title: 'Vue du cycle', body: 'Chaque carte montre les players inscrits et les matchs fermés. Les championnats avancent ensemble.' },
-      { selector: '[data-csf-tour="cycle-actions"]', title: 'Lancer ou clôturer', body: 'Quand tous les effectifs sont complets, lancez les calendriers. Quand tous les matchs sont fermés, clôturez la saison.' },
-      { selector: '[data-csf-tour="cycle-setup"]', title: 'Nouvelle saison', body: 'Choisissez un format européen, la capacité, les qualifiés directs et les barragistes. Tout est créé en une action.' },
-      { selector: '[data-csf-tour="cycle-championships"]', title: 'Championnats', body: 'Les ligues sont principales. La compétition avec « Champions » dans le nom reçoit les qualifiés.' },
-    ],
-  },
-  '/csfmmph/admin/clubs': {
-    label: 'Clubs',
-    intro: 'Le catalogue des équipes réelles proposées aux players.',
-    steps: [
-      { selector: '[data-csf-tour="club-form"]', title: 'Ajouter un club', body: 'Le logo et les couleurs servent uniquement au catalogue. Le profil du player reste indépendant.' },
-      { selector: '[data-csf-tour="club-library"]', title: 'Modifier un club', body: 'Ouvrez « Modifier » sur une carte pour mettre à jour ses informations.' },
-    ],
-  },
-  '/csfmmph/admin/admins': {
-    label: 'Administrateurs',
-    intro: 'Nommez et révoquez les rôles avec une trace complète.',
-    steps: [
-      { selector: '[data-csf-tour="admin-grant"]', title: 'Nommer', body: 'Choisissez le membre, le rôle et le périmètre. Un ADM de championnat ne voit que ses compétitions.' },
-      { selector: '[data-csf-tour="admin-assignments"]', title: 'Contrôler les accès', body: 'La liste montre les rôles actifs. Chaque révocation est conservée dans l’historique.' },
-    ],
-  },
-  '/csfmmph/admin/announcements': {
-    label: 'Actualités',
-    intro: 'Publiez les communiqués officiels de la communauté.',
-    steps: [
-      { selector: '[data-csf-tour="announcement-form"]', title: 'Rédiger', body: 'Enregistrez en brouillon ou publiez directement. Le contenu apparaît dans Actualités.' },
-      { selector: '[data-csf-tour="announcement-list"]', title: 'Suivre les publications', body: 'Les dernières publications et leur statut sont visibles juste en dessous.' },
-    ],
-  },
-  '/csfmmph/admin/hall-of-fame': {
-    label: 'Hall of Fame',
-    intro: 'Une intronisation doit rester exceptionnelle et justifiée.',
-    steps: [
-      { selector: '[data-csf-tour="hall-form"]', title: 'Introniser', body: 'Choisissez le membre, la catégorie et rédigez la justification. L’entrée devient publique.' },
-    ],
-  },
-  '/csfmmph/admin/audit': {
-    label: 'Journal d’audit',
-    intro: 'La trace de toutes les opérations sensibles.',
-    steps: [
-      { selector: '[data-csf-tour="audit-table"]', title: 'Lire les événements', body: 'Chaque ligne indique l’auteur, l’action, l’objet et la date. Le journal ne se modifie pas depuis l’interface.' },
-    ],
-  },
-  '/csfmmph/admin/players': {
-    label: 'Players',
-    intro: 'Retrouvez un membre et ouvrez son histoire sportive.',
-    steps: [
-      { selector: '[data-csf-tour="admin-player-search"]', title: 'Rechercher', body: 'Cherchez par pseudonyme ou par code communauté.' },
-      { selector: '[data-csf-tour="admin-player-list"]', title: 'Ouvrir un profil', body: 'Le profil public montre le palmarès, les statistiques et les participations.' },
+      {
+        selector: '[data-csf-tour="home-hero"]',
+        title: 'Le portail',
+        body: 'Le bandeau d’accueil présente la saison en cours. Les boutons mènent aux championnats, aux inscriptions et à votre espace personnel.',
+        cta: { label: 'Voir les inscriptions ouvertes', href: '/csfmmph/competitions' },
+      },
+      {
+        selector: '[data-csf-tour="home-championships"]',
+        title: 'Les championnats',
+        body: 'Chaque carte ouvre un championnat : classement de la saison, calendrier, résultats et historique des éditions.',
+      },
+      {
+        selector: '[data-csf-tour="home-heritage"]',
+        title: 'Le patrimoine',
+        body: 'Trophées, records et hall of fame sont calculés à partir des résultats validés. Ils ne sont jamais saisis à la main.',
+      },
     ],
   },
   '/csfmmph/championships': {
     label: 'Championnats',
-    intro: 'Les compétitions permanentes et leurs éditions.',
+    intro: 'Toutes les compétitions permanentes de la CSFMMPH.',
     steps: [
-      { selector: '[data-csf-tour="championships-list"]', title: 'Choisir un championnat', body: 'Ouvrez une compétition pour voir ses saisons, ses champions et son histoire.' },
+      {
+        selector: '[data-csf-tour="championships-list"]',
+        title: 'Choisir un championnat',
+        body: 'Une carte par compétition, avec son statut et ses éditions. Ouvrez-la pour voir le classement de la saison en cours et l’historique.',
+      },
+      {
+        selector: '#csf-contenu h1',
+        title: 'Compétitions permanentes',
+        body: 'Un championnat ne disparaît jamais : chaque saison ajoute une édition et conserve ses résultats.',
+      },
     ],
   },
-  '/csfmmph/players': {
-    label: 'Players',
-    intro: 'L’annuaire des identités permanentes de la communauté.',
+  '/csfmmph/competitions': {
+    label: 'Inscriptions',
+    intro: 'Les compétitions ouvertes et l’état de vos candidatures.',
     steps: [
-      { selector: '[data-csf-tour="players-list"]', title: 'Découvrir un player', body: 'Chaque carte ouvre un profil public avec son palmarès, ses statistiques et ses participations.' },
-    ],
-  },
-  '/csfmmph/trophies': {
-    label: 'Palmarès',
-    intro: 'La galerie des trophées et distinctions de la communauté.',
-    steps: [
-      { selector: '[data-csf-tour="trophies-gallery"]', title: 'Explorer les trophées', body: 'Chaque distinction indique son bénéficiaire, sa compétition et sa saison.' },
-    ],
-  },
-  '/csfmmph/hall-of-fame': {
-    label: 'Hall of Fame',
-    intro: 'Les légendes reconnues par des critères publics.',
-    steps: [
-      { selector: '[data-csf-tour="hall-criteria"]', title: 'Comprendre les critères', body: 'Palmarès vérifiable, longévité, impact communautaire et validation collégiale.' },
-      { selector: '[data-csf-tour="hall-inductees"]', title: 'Les intronisés', body: 'Retrouvez les membres dont l’histoire a marqué la CSFMMPH.' },
-    ],
-  },
-  '/csfmmph/records': {
-    label: 'Livre des records',
-    intro: 'Les limites historiques calculées à partir des données validées.',
-    steps: [
-      { selector: '[data-csf-tour="records-list"]', title: 'Consulter les records', body: 'Chaque record conserve son détenteur, sa valeur, sa date et la compétition concernée.' },
-    ],
-  },
-  '/csfmmph/news': {
-    label: 'Actualités',
-    intro: 'Les communiqués officiels de la direction.',
-    steps: [
-      { selector: '[data-csf-tour="news-list"]', title: 'Lire les publications', body: 'Les annonces, calendriers et décisions officielles sont conservés ici.' },
-    ],
-  },
-  '/csfmmph/inviter': {
-    label: 'Inviter un player',
-    intro: 'Partagez un lien d’inscription indépendant de ChifPam.',
-    steps: [
-      { selector: '[data-csf-tour="invite-panel"]', title: 'Partager le lien', body: 'Le lien ouvre directement l’inscription CSFMMPH. Aucun compte ChifPam n’est nécessaire.' },
+      {
+        selector: '[data-csf-tour="competitions-list"]',
+        title: 'Choisir une compétition',
+        body: 'Ouvrez une saison pour voir le format, les places restantes et les clubs encore disponibles, puis déposez votre candidature.',
+      },
+      {
+        selector: '#csf-contenu h1',
+        title: 'Suivre vos candidatures',
+        body: 'Vos dossiers en attente, acceptés ou refusés restent visibles ici. Une acceptation crée automatiquement votre participation.',
+      },
     ],
   },
   '/csfmmph/dashboard': {
     label: 'Mon espace',
     intro: 'Votre identité, vos compétitions et vos notifications au même endroit.',
     steps: [
-      { selector: '[data-csf-tour="dashboard-identity"]', title: 'Votre identité permanente', body: 'Votre pseudonyme et votre code communauté ne changent pas quand vous rejoignez une compétition.' },
-      { selector: '[data-csf-tour="dashboard-actions"]', title: 'Vos raccourcis', body: 'Modifiez votre profil, consultez votre page publique ou ouvrez l’administration si vous y avez droit.' },
-      { selector: '[data-csf-tour="dashboard-notifications"]', title: 'Vos notifications', body: 'Les invitations, validations et annonces importantes arrivent ici.' },
-      { selector: '[data-csf-tour="dashboard-participations"]', title: 'Votre carrière', body: 'Chaque participation garde son propre logo et ses statistiques.' },
-    ],
-  },
-  '/csfmmph/competitions': {
-    label: 'Inscriptions',
-    intro: 'Les compétitions ouvertes et vos candidatures.',
-    steps: [
-      { selector: '[data-csf-tour="competitions-list"]', title: 'Choisir une compétition', body: 'Ouvrez une saison pour voir le format, les places et déposer votre candidature.' },
+      {
+        selector: '[data-csf-tour="dashboard-identity"]',
+        title: 'Votre identité permanente',
+        body: 'Votre pseudonyme et votre code communauté ne changent pas quand vous rejoignez une compétition. Votre avatar reste votre photo personnelle.',
+      },
+      {
+        selector: '[data-csf-tour="dashboard-actions"]',
+        title: 'Vos raccourcis',
+        body: 'Modifiez votre profil, consultez votre page publique, invitez un player ou ouvrez l’administration si vous y avez droit.',
+      },
+      {
+        selector: '[data-csf-tour="dashboard-notifications"]',
+        title: 'Vos notifications',
+        body: 'Invitations, validations de résultats et annonces importantes arrivent ici. Un badge signale ce que vous n’avez pas encore lu.',
+      },
+      {
+        selector: '[data-csf-tour="dashboard-participations"]',
+        title: 'Votre carrière',
+        body: 'Chaque participation garde son propre logo et ses statistiques, saison par saison. Le club de la saison s’affiche sous votre nom dans le classement.',
+      },
     ],
   },
   '/csfmmph/profile': {
     label: 'Mon profil',
     intro: 'Votre identité publique et vos préférences.',
     steps: [
-      { selector: '[data-csf-tour="profile-public"]', title: 'Informations publiques', body: 'Photo, nom complet et biographie sont visibles sur votre profil public.' },
-      { selector: '[data-csf-tour="profile-guide"]', title: 'Guide de prise en main', body: 'Activez ou désactivez le guide automatique. Le bouton d’aide reste disponible sur chaque page.' },
+      {
+        selector: '[data-csf-tour="profile-public"]',
+        title: 'Informations publiques',
+        body: 'Photo, nom complet et biographie sont visibles sur votre profil public. Le pseudonyme et le code communauté, eux, ne changent jamais.',
+      },
+      {
+        selector: '[data-csf-tour="profile-guide"]',
+        title: 'Guide de prise en main',
+        body: 'Activez ou désactivez le guide automatique. Le bouton « Aide » reste disponible en bas de chaque page pour revoir ce guide quand vous voulez.',
+      },
+    ],
+  },
+  '/csfmmph/players': {
+    label: 'Players',
+    intro: 'L’annuaire des membres de la communauté.',
+    steps: [
+      {
+        selector: '[data-csf-tour="players-list"]',
+        title: 'Parcourir les players',
+        body: 'Chaque membre est permanent : une seule identité pour toutes ses compétitions. Ouvrez un profil pour voir son palmarès et ses statistiques.',
+      },
+    ],
+  },
+  '/csfmmph/trophies': {
+    label: 'Trophées',
+    intro: 'Les distinctions décernées saison par saison.',
+    steps: [
+      {
+        selector: '[data-csf-tour="trophies-gallery"]',
+        title: 'La galerie',
+        body: 'Chaque trophée conserve son détenteur, sa saison et son championnat. Les archives sont figées.',
+      },
+    ],
+  },
+  '/csfmmph/hall-of-fame': {
+    label: 'Hall of fame',
+    intro: 'Les légendes reconnues par la fédération.',
+    steps: [
+      {
+        selector: '[data-csf-tour="hall-criteria"]',
+        title: 'Comment une légende est reconnue',
+        body: 'Les critères sont publics : titres, régularité et impact. Ils sont calculés à partir des résultats validés, pas décidés au cas par cas.',
+      },
+      {
+        selector: '[data-csf-tour="hall-inductees"]',
+        title: 'Les intronisés',
+        body: 'Chaque fiche rappelle la saison, la date et le motif de l’intronisation.',
+      },
+    ],
+  },
+  '/csfmmph/records': {
+    label: 'Livre des records',
+    intro: 'Les limites historiques de la communauté.',
+    steps: [
+      {
+        selector: '[data-csf-tour="records-list"]',
+        title: 'Consulter les records',
+        body: 'Chaque record conserve son détenteur, sa valeur, sa date et la compétition concernée. Un record n’est jamais effacé, il est battu.',
+      },
+    ],
+  },
+  '/csfmmph/news': {
+    label: 'Actualités',
+    intro: 'Les communiqués officiels de la direction.',
+    steps: [
+      {
+        selector: '[data-csf-tour="news-list"]',
+        title: 'Lire les publications',
+        body: 'Annonces, calendriers et décisions officielles restent archivés ici, même après la fin de la saison.',
+      },
+    ],
+  },
+  '/csfmmph/inviter': {
+    label: 'Inviter un player',
+    intro: 'Partagez un lien d’inscription indépendant de ChifPam.',
+    steps: [
+      {
+        selector: '[data-csf-tour="invite-panel"]',
+        title: 'Partager le lien',
+        body: 'Le lien ouvre directement l’inscription CSFMMPH. Aucun compte ChifPam n’est nécessaire et les données restent séparées.',
+      },
+    ],
+  },
+  '/csfmmph/login': {
+    label: 'Connexion',
+    intro: 'Retrouvez votre espace CSFMMPH.',
+    steps: [
+      {
+        selector: '[data-csf-tour="auth-form"]',
+        title: 'Se connecter',
+        body: 'Utilisez votre e-mail et votre mot de passe CSFMMPH. Ce compte est indépendant de votre compte ChifPam.',
+      },
+    ],
+  },
+  '/csfmmph/register': {
+    label: 'Inscription',
+    intro: 'Créez votre identité de player.',
+    steps: [
+      {
+        selector: '[data-csf-tour="auth-form"]',
+        title: 'Créer un compte',
+        body: 'Choisissez un pseudonyme et un mot de passe solide. Votre code communauté est généré automatiquement et reste permanent.',
+      },
+    ],
+  },
+  '/csfmmph/admin': ADMIN_HOME,
+  '/csfmmph/admin/applications': {
+    label: 'Candidatures',
+    intro: 'Acceptez, refusez ou placez un player en liste d’attente.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-filters"]',
+        title: 'Filtrer',
+        body: 'Filtrez par statut ou par saison pour retrouver un dossier. Le club demandé est affiché : un club déjà pris est signalé.',
+      },
+      {
+        selector: '[data-csf-tour="admin-list"]',
+        title: 'Traiter les dossiers',
+        body: 'Chaque carte montre le player, la saison et le club. Acceptez pour créer la participation, ou refusez avec un motif. Chaque décision est journalisée.',
+      },
+    ],
+  },
+  '/csfmmph/admin/results': {
+    label: 'Résultats',
+    intro: 'Les matchs qui attendent une validation ou une décision.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-results-list"]',
+        title: 'File de validation',
+        body: 'Ouvrez un match pour vérifier le score, valider, corriger ou traiter une contestation. Seuls les résultats validés entrent dans le classement.',
+      },
+    ],
+  },
+  '/csfmmph/admin/championships': {
+    label: 'Championnats',
+    intro: 'Toutes les compétitions que vous pouvez gérer.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-championship-list"]',
+        title: 'Ouvrir un championnat',
+        body: 'Chaque ligne mène à la gestion : saisons, participants, clubs, logos et calendrier.',
+      },
+      {
+        selector: '[data-csf-tour="admin-championship-form"]',
+        title: 'Créer un championnat',
+        body: 'Nom, identifiant, format et niveau. Le championnat devient permanent dès sa création.',
+      },
+    ],
+  },
+  '/csfmmph/admin/championships/new': {
+    label: 'Nouveau championnat',
+    intro: 'Créez une compétition permanente.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-championship-form"]',
+        title: 'Le formulaire',
+        body: 'Renseignez le nom, l’identifiant public et le format. Vous pourrez ensuite créer les saisons et rattacher les clubs.',
+      },
+    ],
+  },
+  '/csfmmph/admin/clubs': {
+    label: 'Catalogue des clubs',
+    intro: 'Les équipes réelles que les players peuvent incarner.',
+    steps: [
+      {
+        selector: '[data-csf-tour="club-library"]',
+        title: 'Le catalogue',
+        body: 'Chaque club garde son nom, son pays et son logo. Un club inactif n’est plus proposé aux inscriptions.',
+      },
+      {
+        selector: '[data-csf-tour="club-form"]',
+        title: 'Créer ou modifier un club',
+        body: 'Ajoutez un club, importez son logo puis activez-le. Les logos restent historiques même si le club change de nom.',
+      },
+    ],
+  },
+  '/csfmmph/admin/season': {
+    label: 'Saison',
+    intro: 'Le cycle complet : création, lancement, clôture et intronisation.',
+    steps: [
+      {
+        selector: '[data-csf-tour="cycle-overview"]',
+        title: 'Où en est la saison',
+        body: 'Cet aperçu indique l’étape du cycle : inscriptions, compétition, phases finales ou clôture.',
+      },
+      {
+        selector: '[data-csf-tour="cycle-championships"]',
+        title: 'Les championnats du cycle',
+        body: 'Chaque championnat principal a sa saison. La compétition dont le nom contient « Champions » reçoit les qualifiés.',
+      },
+      {
+        selector: '[data-csf-tour="cycle-actions"]',
+        title: 'Lancer ou clôturer',
+        body: 'Les boutons du cycle créent les formats, ouvrent les inscriptions, génèrent les calendriers et clôturent la saison. La clôture est transactionnelle et idempotente.',
+      },
+      {
+        selector: '[data-csf-tour="cycle-setup"]',
+        title: 'Préparer une nouvelle saison',
+        body: 'Choisissez le libellé, le format et les participants. Les clubs autorisés se règlent ensuite dans la gestion du championnat.',
+      },
+    ],
+  },
+  '/csfmmph/admin/players': {
+    label: 'Players',
+    intro: 'Les membres permanents de la communauté.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-player-search"]',
+        title: 'Rechercher',
+        body: 'Cherchez par pseudonyme ou code communauté pour retrouver un membre en quelques secondes.',
+      },
+      {
+        selector: '[data-csf-tour="admin-player-list"]',
+        title: 'Gérer un player',
+        body: 'Un player est un membre permanent : son identité ne change pas d’une compétition à l’autre. Les logos de participation se règlent championnat par championnat.',
+      },
+    ],
+  },
+  '/csfmmph/admin/admins': {
+    label: 'Droits',
+    intro: 'Qui peut gérer quoi.',
+    steps: [
+      {
+        selector: '[data-csf-tour="admin-assignments"]',
+        title: 'Les rôles en place',
+        body: 'Un rôle principal gère tout, un rôle council aide à la décision, un rôle championnat est limité à une compétition.',
+      },
+      {
+        selector: '[data-csf-tour="admin-grant"]',
+        title: 'Accorder un rôle',
+        body: 'Choisissez le membre, le rôle et le championnat concerné. Une révocation est toujours tracée dans le journal.',
+      },
+    ],
+  },
+  '/csfmmph/admin/announcements': {
+    label: 'Annonces',
+    intro: 'Les communiqués visibles par toute la communauté.',
+    steps: [
+      {
+        selector: '[data-csf-tour="announcement-list"]',
+        title: 'Les publications',
+        body: 'Chaque annonce peut être épinglée et archivée. Elle reste consultable dans les actualités.',
+      },
+      {
+        selector: '[data-csf-tour="announcement-form"]',
+        title: 'Publier',
+        body: 'Rédigez le titre et le contenu, puis publiez. La publication est immédiate pour tous les players.',
+      },
+    ],
+  },
+  '/csfmmph/admin/audit': {
+    label: 'Journal',
+    intro: 'Chaque action sensible est enregistrée.',
+    steps: [
+      {
+        selector: '[data-csf-tour="audit-table"]',
+        title: 'Lire le journal',
+        body: 'Les changements de club, de logo, de résultat et de droits sont conservés avec leur auteur et leur date. Le journal est immuable.',
+      },
+    ],
+  },
+  '/csfmmph/admin/hall-of-fame': {
+    label: 'Hall of fame',
+    intro: 'Les intronisations décidées par la direction.',
+    steps: [
+      {
+        selector: '[data-csf-tour="hall-form"]',
+        title: 'Introniser une légende',
+        body: 'Sélectionnez le membre et la saison, puis rédigez le motif. L’intronisation est définitive et apparaît immédiatement sur la page publique.',
+      },
+      {
+        selector: '[data-csf-tour="admin-hall-list"]',
+        title: 'Les légendes',
+        body: 'Chaque fiche conserve la saison, la date et le motif de l’intronisation.',
+      },
+      {
+        selector: '#csf-contenu h1',
+        title: 'Les critères publics',
+        body: 'Les critères affichés sur la page publique rappellent la méthode : titres, régularité et impact, calculés depuis les résultats validés.',
+      },
+    ],
+  },
+  '/csfmmph/admin/bootstrap': {
+    label: 'Amorçage',
+    intro: 'Créer le premier compte principal.',
+    steps: [
+      {
+        selector: '#csf-contenu h1',
+        title: 'Premier administrateur',
+        body: 'Cet écran ne sert qu’au démarrage : il crée le compte principal quand aucun rôle n’existe encore.',
+      },
+      {
+        selector: '.csf-card',
+        title: 'Le formulaire',
+        body: 'Pseudonyme, e-mail et mot de passe. Une fois le compte créé, cette page ne peut plus être utilisée.',
+      },
     ],
   },
 };
 
 export function guideForPath(pathname: string): CsfGuidePage {
   if (PAGES[pathname]) return PAGES[pathname];
+
   if (pathname.startsWith('/csfmmph/players/')) {
     return {
       label: 'Profil du player',
@@ -211,75 +471,191 @@ export function guideForPath(pathname: string): CsfGuidePage {
       steps: [
         { selector: '#palmares', title: 'Le palmarès', body: 'Trophées, finales et distinctions remportés au fil des saisons.' },
         { selector: '#statistiques', title: 'Les statistiques', body: 'Matchs, victoires, buts et taux de réussite calculés à partir des résultats validés.' },
-        { selector: '#historique', title: 'L’historique', body: 'Chaque participation conserve son championnat, sa saison et son logo.' },
+        {
+          selector: '#historique',
+          title: 'L’historique',
+          body: 'Chaque participation conserve son championnat, sa saison, son club et son logo de championnat. Le logo de participation ne remplace jamais l’avatar personnel.',
+        },
       ],
     };
   }
+
+  if (pathname.startsWith('/csfmmph/championships/') && pathname.endsWith('/history')) {
+    return {
+      label: 'Histoire du championnat',
+      intro: 'Toutes les éditions terminées, dans l’ordre.',
+      steps: [
+        {
+          selector: '[data-csf-tour="championship-history"]',
+          title: 'Les archives',
+          body: 'Chaque édition conserve son champion, son podium et ses statistiques. Les archives sont figées : rien ne peut être réécrit après la clôture.',
+        },
+      ],
+    };
+  }
+
   if (pathname.startsWith('/csfmmph/championships/')) {
     return {
       label: 'Championnat',
-      intro: 'L’histoire et les éditions d’une compétition permanente.',
+      intro: 'L’histoire et l’édition en cours d’une compétition permanente.',
       steps: [
-        { selector: '#saisons', title: 'Les saisons', body: 'Chaque édition conserve ses participants, ses résultats et son champion.' },
-        { selector: '#csf-contenu h1', title: 'L’identité du championnat', body: 'Le nom, le format et les champions historiques restent consultables.' },
+        {
+          selector: '[data-csf-tour="championship-standings"]',
+          title: 'Le classement',
+          body: 'Seuls les résultats validés comptent. Le club du player s’affiche sous son pseudonyme, avec son logo de championnat.',
+        },
+        {
+          selector: '.csf-actions',
+          title: 'Les raccourcis',
+          body: 'Ouvrez l’historique ou la saison en cours. Si vous gérez ce championnat, le bouton « Gérer clubs et logos » apparaît ici.',
+          cta: { label: 'Voir les championnats', href: '/csfmmph/championships' },
+        },
+        {
+          selector: '#saisons',
+          title: 'Les éditions',
+          body: 'Chaque édition conserve ses participants, ses résultats et son champion, même après la clôture.',
+        },
       ],
     };
   }
+
+  if (pathname.startsWith('/csfmmph/seasons/') && pathname.endsWith('/ceremony')) {
+    return {
+      label: 'Cérémonie',
+      intro: 'Le palmarès officiel d’une saison clôturée.',
+      steps: [
+        {
+          selector: '[data-csf-tour="ceremony-podium"]',
+          title: 'Le podium officiel',
+          body: 'Le podium vient de la finale pour un format à élimination, sinon du classement final. Les distinctions sont figées à la clôture.',
+        },
+        {
+          selector: '#csf-contenu h1',
+          title: 'Partager',
+          body: 'Chaque page possède ses liens de partage. La cérémonie reste consultable après la saison.',
+        },
+      ],
+    };
+  }
+
   if (pathname.startsWith('/csfmmph/seasons/')) {
     return {
       label: 'Saison',
-      intro: 'Une édition complète : classement, calendrier et archives.',
+      intro: 'Une édition complète : classement, buteurs, calendrier et archives.',
       steps: [
-        { selector: '.csf-jump-nav', title: 'Naviguer dans la saison', body: 'Accédez directement au classement, aux buteurs, au calendrier et au classement final.' },
-        { selector: '#classement', title: 'Le classement', body: 'Le classement est calculé uniquement à partir des résultats validés.' },
-        { selector: '#calendrier', title: 'Le calendrier', body: 'Chaque match affiche son statut et son résultat officiel.' },
+        {
+          selector: '.csf-jump-nav',
+          title: 'Naviguer dans la saison',
+          body: 'Accédez directement aux phases, au classement, aux buteurs et au calendrier sans faire défiler la page.',
+        },
+        {
+          selector: '#classement',
+          title: 'Le classement',
+          body: 'Calculé uniquement à partir des résultats validés. Si vous gérez ce championnat, chaque ligne propose un bouton « Club / logo » pour affecter un club ou changer le logo du player.',
+        },
+        {
+          selector: '#calendrier',
+          title: 'Le calendrier',
+          body: 'Chaque match affiche son statut, son score officiel et son lien vers la feuille de match.',
+        },
+        {
+          selector: '.csf-hero',
+          title: 'La direction',
+          body: 'Le bouton « Clubs et logos » de l’en-tête ouvre la gestion complète du championnat : une fiche par player, club et logo.',
+        },
       ],
     };
   }
+
+  if (pathname.startsWith('/csfmmph/competitions/')) {
+    return {
+      label: 'Candidature',
+      intro: 'Déposer ou suivre votre candidature pour cette saison.',
+      steps: [
+        {
+          selector: '[data-csf-tour="application-form"]',
+          title: 'Choisir un club',
+          body: 'Les clubs encore libres sont proposés. Un club déjà réservé pour la saison n’est pas disponible : choisissez-en un autre ou attendez sa libération.',
+        },
+        {
+          selector: '#csf-contenu h1',
+          title: 'Suivre votre dossier',
+          body: 'Une candidature acceptée crée votre participation. Vous pouvez retirer votre candidature tant qu’elle n’est pas acceptée.',
+        },
+      ],
+    };
+  }
+
   if (pathname.startsWith('/csfmmph/matches/')) {
     return {
       label: 'Match',
       intro: 'La feuille de match et son statut de validation.',
       steps: [
-        { selector: '#csf-contenu h1', title: 'Le match', body: 'Vérifiez les deux players, le score et le statut avant de contester un résultat.' },
+        {
+          selector: '[data-csf-tour="match-sheet"]',
+          title: 'Le match',
+          body: 'Vérifiez les deux players, les clubs, le score et le statut. Le logo affiché est celui du championnat concerné.',
+        },
+        {
+          selector: '#csf-contenu h1',
+          title: 'Contester un résultat',
+          body: 'En cas d’erreur, ouvrez une contestation avec un motif. La direction tranche et corrige si nécessaire ; la correction est journalisée.',
+        },
       ],
     };
   }
+
   if (pathname.startsWith('/csfmmph/news/')) {
     return {
       label: 'Communiqué',
       intro: 'Une publication officielle de la CSFMMPH.',
       steps: [
-        { selector: '.csf-article', title: 'Lire le communiqué', body: 'Les annonces officielles restent consultables dans les archives.' },
+        {
+          selector: '.csf-article',
+          title: 'Lire le communiqué',
+          body: 'Les annonces officielles restent consultables dans les archives, même après la clôture de la saison.',
+        },
       ],
     };
   }
+
   if (pathname.startsWith('/csfmmph/admin/championships/') && pathname !== '/csfmmph/admin/championships/new') {
-    return {
-      label: 'Gestion du championnat',
-      intro: 'Les saisons, les participants et les matchs de cette compétition.',
-      steps: [
-        { selector: '#csf-contenu h1', title: 'Le championnat', body: 'Cette page rassemble les saisons et les outils de gestion de la compétition.' },
-        { selector: '[data-csf-tour="season-panel"]', title: 'La saison active', body: 'Choisissez une saison pour gérer ses participants, son calendrier et ses résultats.' },
-      ],
-    };
+    return ADMIN_CHAMPIONSHIP;
   }
+
   if (pathname.startsWith('/csfmmph/admin')) {
     return {
       label: 'Administration',
       intro: 'Utilisez le bandeau de navigation pour changer d’outil à tout moment.',
       steps: [
-        { selector: '[data-csf-tour="admin-nav"]', title: 'Navigation administration', body: 'Tous les outils sont accessibles depuis ce bandeau, sans revenir en haut de la page.' },
-        { selector: '#csf-contenu h1', title: 'Cette page', body: 'Le bouton d’aide reste disponible en bas à droite pour revoir ce guide.' },
+        {
+          selector: '[data-csf-tour="admin-nav"]',
+          title: 'Navigation administration',
+          body: 'Tous les outils sont accessibles depuis ce bandeau, sans revenir en haut de la page.',
+        },
+        {
+          selector: '#csf-contenu h1',
+          title: 'Cette page',
+          body: 'Le bouton « Aide » en bas de page rouvre ce guide à tout moment, même après la période d’accueil.',
+        },
       ],
     };
   }
+
   return {
     label: 'Cette page',
     intro: 'Retrouvez ici les repères essentiels de cette page.',
     steps: [
-      { selector: '#csf-contenu h1', title: 'Vous êtes ici', body: 'Le titre indique la page courante. Utilisez le menu pour changer de section.' },
-      { selector: '[data-csf-tour="guide-help"]', title: 'Besoin d’aide ?', body: 'Ce bouton ouvre le guide de la page courante, même après la période d’accueil.' },
+      {
+        selector: '#csf-contenu h1',
+        title: 'Vous êtes ici',
+        body: 'Le titre indique la page courante. Utilisez le menu pour changer de section.',
+      },
+      {
+        selector: '[data-csf-tour="guide-help"]',
+        title: 'Besoin d’aide ?',
+        body: 'Ce bouton ouvre le guide de la page courante, même après la période d’accueil.',
+      },
     ],
   };
 }

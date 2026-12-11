@@ -40,6 +40,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `/csfmmph/admin/championships/[id]?season=…` : `csf_set_participation_club` (null détache le club),
   `csf_attach_participation_logo`, `csf_clear_participation_logo` (l'asset reste historique).
 - `csf_set_season_clubs` refuse de retirer un club déjà attribué à un player actif.
+- Entrées explicites pour la direction : boutons « Club / logo » sur chaque ligne du classement
+  (championnat et saison), bouton « Gérer clubs et logos » dans l'en-tête, raccourci « Clubs et logos »
+  dans l'administration. Chaque carte participant (`id="participant-<id>"`) est ciblable par ancre.
 - Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
 - La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
@@ -64,6 +67,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `npm run typecheck`
 - `npx eslint src/app/csfmmph src/components/csfmmph src/server/csfmmph src/lib/csfmmph src/app/api/csfmmph`
 - `npm run build`
+
+## Guide intégré
+
+- Les étapes du guide vivent dans `src/lib/csfmmph/guide.ts` (`guideForPath`), rendues par `Guide.tsx`.
+- Chaque `selector` doit exister sur la page ciblée : ajouter un `data-csf-tour="..."` sur le bloc visé.
+- Le guide s'ouvre depuis le bouton flottant « Aide », l'entrée « Aide » de la navigation ou
+  `window.dispatchEvent(new Event('csf-guide-open'))`.
 
 ## Next.js 16
 
