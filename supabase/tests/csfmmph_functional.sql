@@ -277,6 +277,79 @@ begin
   end;
 end $$;
 
+-- 14. La direction affecte un club à un participant déjà inscrit
+set role authenticated;
+set request.jwt.claim.sub = :'huiklom';
+select set_config('test.dina', :'dina', false);
+select set_config('test.bob', :'bob', false);
+select public.csf_create_season(:'champ4', '2027', :'fv') as season5 \gset
+select set_config('test.season5', :'season5', false);
+select public.csf_save_club(null, 'fc-barcelone', 'FC Barcelone', 'Barça', 'Espagne', 'CSFMMPH La Liga') as club2 \gset
+select set_config('test.club2', :'club2', false);
+select public.csf_open_season_registration(:'season5');
+select public.csf_set_season_clubs(:'season5', array[:'club1', :'club2']::uuid[]);
+select public.csf_set_participants(:'season5', array[:'dina', :'bob']::uuid[]);
+
+do $$
+declare
+  v_season uuid := current_setting('test.season5')::uuid;
+  v_club1 uuid := current_setting('test.club1')::uuid;
+  v_club2 uuid := current_setting('test.club2')::uuid;
+  v_dina uuid;
+  v_bob uuid;
+begin
+  select id into v_dina from public.csf_participations
+  where season_id = v_season and member_id = current_setting('test.dina')::uuid;
+  select id into v_bob from public.csf_participations
+  where season_id = v_season and member_id = current_setting('test.bob')::uuid;
+  if v_dina is null or v_bob is null then
+    raise exception 'ECHEC: participations manquantes';
+  end if;
+
+  perform public.csf_set_participation_club(v_dina, v_club1);
+  if (select club_name_snapshot from public.csf_participations where id = v_dina) <> 'Real Madrid' then
+    raise exception 'ECHEC: club non attribue au participant';
+  end if;
+
+  begin
+    perform public.csf_set_participation_club(v_bob, v_club1);
+    raise exception 'ECHEC: club deja attribue accepte';
+  exception when unique_violation then null;
+  end;
+
+  perform public.csf_set_participation_club(v_bob, v_club2);
+  perform public.csf_set_participation_club(v_dina, null);
+  if (select club_id from public.csf_participations where id = v_dina) is not null then
+    raise exception 'ECHEC: club non retire du participant';
+  end if;
+
+  begin
+    perform public.csf_set_season_clubs(v_season, array[v_club1]);
+    raise exception 'ECHEC: club attribue retire du championnat';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- 15. La direction attache puis retire un logo de participation
+do $$
+declare
+  v_season uuid := current_setting('test.season5')::uuid;
+  v_bob uuid;
+begin
+  select id into v_bob from public.csf_participations
+  where season_id = v_season and member_id = current_setting('test.bob')::uuid;
+
+  perform public.csf_attach_participation_logo(v_bob, 'participations/test/bob.png', 'image/png', 1024);
+  if (select logo_asset_id from public.csf_participations where id = v_bob) is null then
+    raise exception 'ECHEC: logo de participation non attache';
+  end if;
+
+  perform public.csf_clear_participation_logo(v_bob);
+  if (select logo_asset_id from public.csf_participations where id = v_bob) is not null then
+    raise exception 'ECHEC: logo de participation non retire';
+  end if;
+end $$;
+
 reset role;
 reset request.jwt.claim.sub;
 select 'TOUS LES TESTS SONT PASSES' as resultat;

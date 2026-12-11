@@ -36,6 +36,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.
 - Le logo d'une participation vit dans `csf_participation_assets` et n'est jamais copié sur le profil.
+- La direction gère le club et le logo d'une participation depuis
+  `/csfmmph/admin/championships/[id]?season=…` : `csf_set_participation_club` (null détache le club),
+  `csf_attach_participation_logo`, `csf_clear_participation_logo` (l'asset reste historique).
+- `csf_set_season_clubs` refuse de retirer un club déjà attribué à un player actif.
 - Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
 - La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
