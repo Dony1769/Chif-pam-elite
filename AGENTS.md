@@ -13,7 +13,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Entrée : `/csfmmph`, plus une troisième carte dans `src/app/page.tsx` (portail).
 - Authentification indépendante de ChifPam (Option A : même projet Supabase, données strictement séparées).
   Le routeur d'inscription est dans `supabase/migrations/20261210120500_csfmmph_auth_router.sql` :
-  le trigger ChifPam est conservé et exclu des comptes `app = "csfmmph"` via `WHEN`.
+  chaque trigger ChifPam est conservé et exclu des comptes `app = "csfmmph"` via `WHEN`.
+  La production porte **quatre** déclencheurs sur `auth.users` ; la migration les cloisonne tous
+  et sauvegarde chaque définition dans `csf_auth_trigger_backup`. Le préflight exige au moins un
+  déclencheur ligne `INSERT`/`UPDATE`, pas exactement un.
 - `noindex, nofollow` sur toutes les pages CSFMMPH au lancement, et `Disallow: /csfmmph` dans `robots.ts`.
 - Runbook : `supabase/CSFMMPH_DEPLOY.md`. Ne pas appliquer les migrations en production sans validation.
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
