@@ -19,7 +19,11 @@ function back(path: string, key: 'ok' | 'error', message?: string): never {
 }
 
 function errorMessage(error: { message?: string } | null, fallback: string) {
-  return error?.message?.replace(/^CSFMMPH:\s*/i, '') || fallback;
+  const message = error?.message?.replace(/^CSFMMPH:\s*/i, '') ?? '';
+  if (/could not find the function|function .* does not exist/i.test(message)) {
+    return 'Base de données en retard : la migration CSFMMPH n’est pas appliquée.';
+  }
+  return message || fallback;
 }
 
 function adminReturnPath(formData: FormData) {

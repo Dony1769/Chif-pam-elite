@@ -156,8 +156,9 @@ export default async function ChampionshipAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok === '1' ? 'Opération enregistrée.' : ok}</div> : null}
       {loadError ? (
         <div className="csf-alert csf-alert--error">
-          Chargement incomplet de la saison : {loadError}. Rechargez la page ; si le problème persiste, vérifiez que
-          les migrations sont appliquées.
+          {/could not find (the )?function/i.test(loadError)
+            ? 'La base de données est en retard : la migration CSFMMPH n’est pas appliquée. Exécutez supabase/CATCHUP_20261211.sql dans le SQL Editor Supabase.'
+            : `Chargement incomplet de la saison : ${loadError}. Rechargez la page.`}
         </div>
       ) : null}
       <nav className="csf-jump-nav" aria-label="Sections de la gestion" data-csf-tour="admin-season-jump">

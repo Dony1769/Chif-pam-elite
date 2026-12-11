@@ -66,6 +66,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Après chaque merge : vérifier les logs Supabase, le statut Vercel, les routes principales et les objets SQL créés.
 - `supabase/config.toml` est absent : l'intégration applique les migrations mais ne déploie pas les Edge Functions. Ne pas compter sur `send-push` sans configuration dédiée.
 - Ne jamais pousser sur `main` sans vérifier `supabase_migrations.schema_migrations` : l'intégration rejoue tout fichier dont la version n'est pas enregistrée.
+- Vérifier après chaque merge qu'un déploiement `csfmmph-production` (GitHub Deployments) accompagne le commit. L'intégration a déjà cessé de déployer après le commit #33 ; dans ce cas, exécuter `supabase/CATCHUP_20261211.sql` dans le SQL Editor.
+- Les erreurs « could not find the function » remontées par l'application signifient une base en retard, pas un bug de code.
 - Les versions de migration doivent être uniques. Les deux fichiers `20260913` ont été renommés en `20260913000000` et `20260913000100`.
 
 ## Commandes
