@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryInput } from '@/lib/csfmmph/engine';
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
+import { principalLeagueConflict } from '@/server/csfmmph/eligibility';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 function back(path: string, key: 'ok' | 'error', message?: string): never {
@@ -182,6 +183,8 @@ export async function submitApplicationAction(formData: FormData) {
   if (!session) redirect('/csfmmph/login');
   const seasonId = String(formData.get('seasonId') ?? '');
   const supabase = await csfServerClient();
+  const conflict = await principalLeagueConflict(supabase, seasonId, session.member.id);
+  if (conflict) back(`/csfmmph/seasons/${seasonId}`, 'error', conflict);
   const { error } = await supabase.rpc('csf_submit_application', {
     p_season_id: seasonId,
     p_club_id: String(formData.get('clubId') ?? '') || null,
@@ -196,8 +199,20 @@ export async function submitApplicationAction(formData: FormData) {
 export async function decideApplicationAction(formData: FormData) {
   await seasonAccess(String(formData.get('seasonId') ?? ''));
   const supabase = await csfServerClient();
+  const applicationId = String(formData.get('applicationId') ?? '');
+  if (String(formData.get('decision') ?? '') === 'accepted') {
+    const { data: application } = await supabase
+      .from('csf_season_applications')
+      .select('member_id, season_id')
+      .eq('id', applicationId)
+      .maybeSingle();
+    if (application) {
+      const conflict = await principalLeagueConflict(supabase, application.season_id as string, application.member_id as string);
+      if (conflict) back('/csfmmph/admin/applications', 'error', conflict);
+    }
+  }
   const { error } = await supabase.rpc('csf_decide_application', {
-    p_application_id: String(formData.get('applicationId') ?? ''),
+    p_application_id: applicationId,
     p_decision: String(formData.get('decision') ?? ''),
     p_reason: String(formData.get('reason') ?? '') || null,
   });
@@ -222,6 +237,8 @@ export async function withdrawApplicationAction(formData: FormData) {
 export async function addParticipantAction(formData: FormData) {
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, season } = await seasonAccess(seasonId);
+  const conflict = await principalLeagueConflict(supabase, seasonId, String(formData.get('memberId') ?? ''));
+  if (conflict) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', conflict);
   const { error } = await supabase.rpc('csf_add_participant_manual', {
     p_season_id: seasonId,
     p_member_id: String(formData.get('memberId') ?? ''),

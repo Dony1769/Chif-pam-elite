@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { buildFixtures, groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { csfServerClient } from '@/server/csfmmph/client';
+import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import {
   canManageChampionship,
   getCsfSession,
@@ -107,6 +108,18 @@ export async function setParticipantsAction(formData: FormData) {
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
   const memberIds = formData.getAll('memberIds').map(String).filter(Boolean);
+  const { data: current } = await supabase
+    .from('csf_participations')
+    .select('member_id')
+    .eq('season_id', seasonId)
+    .eq('status', 'active');
+  const alreadyIn = new Set((current ?? []).map((row) => row.member_id as string));
+  const conflicts = await principalLeagueConflicts(
+    supabase,
+    seasonId,
+    memberIds.filter((memberId) => !alreadyIn.has(memberId)),
+  );
+  if (conflicts.size > 0) back(`/csfmmph/admin/championships/${championshipId}?season=${seasonId}`, 'error', [...conflicts.values()][0]);
   const { error } = await supabase.rpc('csf_sync_participants', {
     p_season_id: seasonId,
     p_member_ids: memberIds,
