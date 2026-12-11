@@ -15,7 +15,11 @@ function back(path: string, key: 'ok' | 'error', message?: string): never {
 }
 
 function message(error: { message?: string } | null, fallback: string) {
-  return error?.message?.replace(/^CSFMMPH:\s*/i, '') || fallback;
+  const text = error?.message?.replace(/^CSFMMPH:\s*/i, '') ?? '';
+  if (/could not find (the )?function|function .* does not exist/i.test(text)) {
+    return 'Base de données en retard : la migration CSFMMPH n’est pas appliquée.';
+  }
+  return text || fallback;
 }
 
 async function seasonAccess(seasonId: string) {
