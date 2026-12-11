@@ -4,6 +4,7 @@ import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { listMembers } from '@/server/csfmmph/data';
+import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = { title: 'Players' };
 
@@ -13,6 +14,7 @@ export default async function PlayersPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q } = await searchParams;
+  const session = await getCsfSession();
   const members = await listMembers(q?.trim() || undefined);
 
   return (
@@ -22,7 +24,7 @@ export default async function PlayersPage({
         title="Les players de la CSFMMPH."
         description="Chaque player possède une identité permanente, un identifiant communautaire et une histoire sportive qui se construit saison après saison."
         breadcrumbs={[{ label: 'Players' }]}
-        actions={<Link href="/csfmmph/register" className="csf-btn csf-btn--gold">Créer mon profil</Link>}
+        actions={<Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'} className="csf-btn csf-btn--gold">{session ? 'Mon espace' : 'Créer mon profil'}</Link>}
       >
         <form className="csf-row csf-search" method="get">
           <input
