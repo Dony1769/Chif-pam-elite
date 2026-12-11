@@ -140,7 +140,7 @@ export default async function CompetitionApplicationPage({
             </Link>
           </div>
         ) : (
-          <form className="csf-card csf-form" action={submitApplicationAction}>
+          <form className="csf-card csf-form" action={submitApplicationAction} data-csf-tour="application-form">
             <input type="hidden" name="seasonId" value={season.id} />
             <input type="hidden" name="next" value={backHref} />
             <h2 className="csf-h3">Votre candidature</h2>

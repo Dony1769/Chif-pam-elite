@@ -66,7 +66,7 @@ export default async function ChampionshipHistoryPage({ params }: { params: Prom
 
       <ChampionshipTabs slug={championship.slug} />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="championship-history">
         <SectionHead kicker="Archives" title={`${entries.length} édition(s) terminée(s)`} />
         {entries.length === 0 ? (
           <Empty title="Les archives s’ouvriront à la première clôture.">Aucune saison terminée pour le moment. Les archives apparaîtront après la clôture officielle.</Empty>

@@ -66,7 +66,7 @@ export default async function AdminHallOfFamePage({
         </form>
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="admin-hall-list">
         <SectionHead kicker="Mémoire" title={`${entries?.length ?? 0} intronisé(s)`} />
         {!entries || entries.length === 0 ? (
           <Empty>Aucune intronisation.</Empty>

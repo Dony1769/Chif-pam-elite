@@ -14,7 +14,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const inviter = ref ? await getMemberByCode(ref) : null;
 
   return (
-    <section className="csf-auth-shell">
+    <section className="csf-auth-shell" data-csf-tour="auth-form">
       <aside className="csf-auth-aside">
         <div className="csf-auth-aside__seal" aria-hidden>
           <CsfEmblem size={96} />

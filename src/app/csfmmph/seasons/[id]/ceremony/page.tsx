@@ -110,7 +110,7 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <section className="csf-ceremony-hero">
+      <section className="csf-ceremony-hero" data-csf-tour="ceremony-podium">
         <div className="csf-ceremony-hero__lights" aria-hidden />
         <Breadcrumbs items={[
           { href: '/csfmmph/championships', label: 'Championnats' },

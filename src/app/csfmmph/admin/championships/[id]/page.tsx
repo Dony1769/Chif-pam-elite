@@ -148,6 +148,12 @@ export default async function ChampionshipAdminPage({
       </section>
 
       {ok ? <div className="csf-alert csf-alert--success">{ok === '1' ? 'Opération enregistrée.' : ok}</div> : null}
+      <nav className="csf-jump-nav" aria-label="Sections de la gestion" data-csf-tour="admin-season-jump">
+        <a href="#participants">Clubs et logos</a>
+        <a href="#clubs">Clubs autorisés</a>
+        <a href="#classement">Classement</a>
+        <a href="#matchs">Matchs</a>
+      </nav>
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
       <section className="csf-section" data-csf-tour="season-panel">
@@ -247,7 +253,7 @@ export default async function ChampionshipAdminPage({
             </section>
           ) : null}
 
-          <div className="csf-grid csf-grid--2">
+          <div className="csf-grid">
             <section className="csf-section">
               <SectionHead kicker="Participants" title="Sélection des players" />
               <form className="csf-card csf-form" action={setParticipantsAction}>
@@ -264,8 +270,13 @@ export default async function ChampionshipAdminPage({
               </form>
             </section>
 
-            <section className="csf-section">
-              <SectionHead kicker="Identité de participation" title="Clubs et logos des players" id="participants" />
+            <section className="csf-section" data-csf-tour="admin-participants">
+              <SectionHead kicker="Étape 1 · Club et logo" title="Identité de chaque player" id="participants" />
+              <p className="csf-hint">
+                Choisissez le club du player dans la liste des clubs autorisés de cette saison, puis cliquez sur
+                « Affecter ce club ». Pour le logo, cliquez sur « Choisir une image » : elle ne s’affiche que dans
+                ce championnat.
+              </p>
               {participations.length === 0 ? (
                 <Empty>Ajoutez d’abord des participants.</Empty>
               ) : (
@@ -278,34 +289,72 @@ export default async function ChampionshipAdminPage({
                   ) : null}
                   {participations.map((participation) => {
                     const member = participation.csf_members as { nickname?: string } | null;
+                    const nickname = member?.nickname ?? 'Player';
                     const currentClubId = String(participation.club_id ?? '');
+                    const currentClub = seasonClubs.find((club) => club.id === currentClubId);
                     return (
-                      <div key={participation.id as string} className="csf-row" style={{ alignItems: 'flex-start' }}>
-                        <CsfLogo path={sideLogo(participation.id as string)} name={member?.nickname ?? 'Player'} />
-                        <div style={{ flex: 1 }}>
-                          <ParticipationLogoUploader
-                            participationId={participation.id as string}
-                            seasonId={selectedSeason.id}
-                            name={member?.nickname ?? 'Player'}
-                            currentPath={sideLogo(participation.id as string)}
-                          />
-                          <form className="csf-row" action={setParticipationClubAction} style={{ marginTop: 6 }}>
-                            <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                            <input type="hidden" name="participationId" value={participation.id as string} />
-                            <select className="csf-select" name="clubId" defaultValue={currentClubId} style={{ maxWidth: 260 }}>
-                              <option value="">Sans club</option>
-                              {seasonClubs.map((club) => {
-                                const holder = clubHolders.get(club.id);
-                                const mine = currentClubId === club.id;
-                                return (
-                                  <option key={club.id} value={club.id} disabled={Boolean(holder) && !mine}>
-                                    {club.name}{holder && !mine ? ` · déjà pris (${holder})` : ''}
-                                  </option>
-                                );
-                              })}
-                            </select>
-                            <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Affecter</button>
-                          </form>
+                      <div
+                        key={participation.id as string}
+                        id={`participant-${participation.id}`}
+                        className="csf-participant"
+                        data-csf-tour="admin-participant"
+                      >
+                        <div className="csf-participant__head">
+                          <CsfLogo path={sideLogo(participation.id as string)} name={nickname} size="lg" />
+                          <div>
+                            <div className="csf-participant__name">{nickname}</div>
+                            <div className="csf-small csf-muted">
+                              {currentClub ? `Club : ${currentClub.name}` : 'Aucun club affecté'}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="csf-participant__body">
+                          <div className="csf-participant__block" data-csf-tour="admin-participant-club">
+                            <div className="csf-kicker">Club du championnat</div>
+                            <form className="csf-row" action={setParticipationClubAction}>
+                              <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                              <input type="hidden" name="participationId" value={participation.id as string} />
+                              <label className="csf-label" htmlFor={`club-${participation.id}`}>
+                                Club de {nickname}
+                              </label>
+                              <select
+                                className="csf-select"
+                                id={`club-${participation.id}`}
+                                name="clubId"
+                                defaultValue={currentClubId}
+                                style={{ maxWidth: 260 }}
+                              >
+                                <option value="">Sans club</option>
+                                {seasonClubs.map((club) => {
+                                  const holder = clubHolders.get(club.id);
+                                  const mine = currentClubId === club.id;
+                                  return (
+                                    <option key={club.id} value={club.id} disabled={Boolean(holder) && !mine}>
+                                      {club.name}{holder && !mine ? ` · déjà pris (${holder})` : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                              <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Affecter ce club</button>
+                            </form>
+                            {currentClubId ? (
+                              <form action={setParticipationClubAction}>
+                                <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                                <input type="hidden" name="participationId" value={participation.id as string} />
+                                <input type="hidden" name="clubId" value="" />
+                                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Retirer le club</button>
+                              </form>
+                            ) : null}
+                          </div>
+                          <div className="csf-participant__block" data-csf-tour="admin-participant-logo">
+                            <div className="csf-kicker">Logo du championnat</div>
+                            <ParticipationLogoUploader
+                              participationId={participation.id as string}
+                              seasonId={selectedSeason.id}
+                              name={nickname}
+                              currentPath={sideLogo(participation.id as string)}
+                            />
+                          </div>
                         </div>
                       </div>
                     );
@@ -315,8 +364,8 @@ export default async function ChampionshipAdminPage({
             </section>
           </div>
 
-          <section className="csf-section">
-            <SectionHead kicker="Catalogue" title="Clubs autorisés dans cette saison" id="clubs" />
+          <section className="csf-section" data-csf-tour="admin-season-clubs">
+            <SectionHead kicker="Étape 2 · Catalogue" title="Clubs autorisés dans cette saison" id="clubs" />
             <form className="csf-card csf-form" action={setSeasonClubsAction}>
               <input type="hidden" name="seasonId" value={selectedSeason.id} />
               <p className="csf-hint">
@@ -340,12 +389,12 @@ export default async function ChampionshipAdminPage({
           </section>
 
           <section className="csf-section">
-            <SectionHead kicker="Classement" title="Classement en direct" />
+            <SectionHead kicker="Classement" title="Classement en direct" id="classement" />
             <StandingsTable rows={standings} />
           </section>
 
           <section className="csf-section">
-            <SectionHead kicker="Matchs" title={`${matches.length} match(s)`} />
+            <SectionHead kicker="Matchs" title={`${matches.length} match(s)`} id="matchs" />
             {matches.length === 0 ? (
               <Empty>Le calendrier n’a pas encore été généré.</Empty>
             ) : (

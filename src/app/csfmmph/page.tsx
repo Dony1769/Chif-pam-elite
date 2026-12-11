@@ -43,7 +43,7 @@ export default async function CsfHomePage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--home" data-parallax-root>
+      <section className="csf-hero csf-hero--home" data-parallax-root data-csf-tour="home-hero">
         <span className="csf-hero__beam" aria-hidden="true" data-parallax="strong" />
         <div className="csf-hero__grid">
           <div className="csf-hero__copy">
@@ -150,7 +150,7 @@ export default async function CsfHomePage() {
         </div>
       </section>
 
-      <section className="csf-section" id="championnats">
+      <section className="csf-section" id="championnats" data-csf-tour="home-championships">
         <SectionHead
           kicker="Compétitions"
           title="Championnats actifs"
@@ -243,7 +243,7 @@ export default async function CsfHomePage() {
         </section>
       </div>
 
-      <section className="csf-section" id="heritage">
+      <section className="csf-section" id="heritage" data-csf-tour="home-heritage">
         <SectionHead
           kicker="Héritage"
           title="Derniers champions"

@@ -74,31 +74,34 @@ export function ParticipationLogoUploader({
 
   return (
     <div className="csf-field">
-      <div className="csf-row" style={{ alignItems: 'center', gap: 10 }}>
-        <CsfLogo path={currentPath ?? null} name={name} />
-        <div style={{ flex: 1 }}>
-          <label className="csf-label" htmlFor={`logo-${participationId}`}>Logo de participation · {name}</label>
+      <div className="csf-row" style={{ alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <CsfLogo path={currentPath ?? null} name={name} size="lg" />
+        <div className="csf-row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <label className="csf-btn csf-btn--gold csf-btn--sm" htmlFor={`logo-${participationId}`}>
+            {currentPath ? 'Changer l’image' : 'Choisir une image'}
+          </label>
           <input
-            className="csf-input"
+            className="csf-sr-only"
             id={`logo-${participationId}`}
             type="file"
             accept="image/jpeg,image/png,image/webp"
+            aria-label={`Choisir le logo de ${name}`}
             onChange={onChange}
             disabled={pending}
           />
-          <span className="csf-hint">
-            Visible uniquement dans ce championnat, par tous les players de la communauté.
-          </span>
+          {currentPath ? (
+            <form action={clearParticipationLogoAction}>
+              <input type="hidden" name="participationId" value={participationId} />
+              <input type="hidden" name="seasonId" value={seasonId} />
+              <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit" disabled={pending}>
+                Retirer le logo
+              </button>
+            </form>
+          ) : null}
         </div>
-        {currentPath ? (
-          <form action={clearParticipationLogoAction}>
-            <input type="hidden" name="participationId" value={participationId} />
-            <input type="hidden" name="seasonId" value={seasonId} />
-            <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit" disabled={pending}>Retirer</button>
-          </form>
-        ) : null}
       </div>
-      {pending ? <span className="csf-hint">Envoi…</span> : null}
+      <span className="csf-hint">JPEG, PNG ou WebP · 2 Mo maximum · visible uniquement dans ce championnat.</span>
+      {pending ? <span className="csf-hint">Envoi de l’image…</span> : null}
       {error ? <span className="csf-small" style={{ color: 'var(--csf-danger)' }}>{error}</span> : null}
     </div>
   );

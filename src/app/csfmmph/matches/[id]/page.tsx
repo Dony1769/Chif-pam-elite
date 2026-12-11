@@ -67,7 +67,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact csf-match-hero">
+      <section className="csf-hero csf-hero--compact csf-match-hero" data-csf-tour="match-sheet">
         <Breadcrumbs items={[
           { href: '/csfmmph/championships', label: 'Championnats' },
           ...(season ? [{ href: `/csfmmph/seasons/${season.id}`, label: `Saison ${season.label}` }] : []),
