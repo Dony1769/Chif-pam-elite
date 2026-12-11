@@ -1,4 +1,14 @@
-import { CYCLE_FORMATS, cycleStage, isSeasonFinished, isSeasonFull, validateCycleConfig } from '../../cycle';
+import {
+  CYCLE_FORMATS,
+  cyclePlan,
+  cycleStage,
+  findCycleChampionships,
+  isChampionsLeague,
+  isMainChampionship,
+  isSeasonFinished,
+  isSeasonFull,
+  validateCycleConfig,
+} from '../../cycle';
 
 describe('cycle helpers', () => {
   it('exposes the five European formats with 18 or 20 players', () => {
@@ -22,6 +32,27 @@ describe('cycle helpers', () => {
     expect(isSeasonFull({ participants: 17, capacity: 18, matches: 0, closedMatches: 0 })).toBe(false);
     expect(isSeasonFinished({ participants: 18, capacity: 18, matches: 306, closedMatches: 306 })).toBe(true);
     expect(isSeasonFinished({ participants: 18, capacity: 18, matches: 306, closedMatches: 305 })).toBe(false);
+  });
+
+  it('detects main leagues and the Champions League without a database flag', () => {
+    const leagues = [
+      { id: '1', name: 'CSFMMPH Ligue 1', kind: 'league' },
+      { id: '2', name: 'CSFMMPH Ligue 2', kind: 'league' },
+      { id: '3', name: 'CSFMMPH Champions League', kind: 'cup' },
+      { id: '4', name: 'CSFMMPH Coupe Nationale', kind: 'cup' },
+      { id: '5', name: 'CSFMMPH Championnat National', kind: 'league' },
+    ];
+    expect(leagues.filter(isMainChampionship).map((row) => row.id)).toEqual(['1', '2', '5']);
+    expect(leagues.filter(isChampionsLeague).map((row) => row.id)).toEqual(['3']);
+    const detected = findCycleChampionships(leagues);
+    expect(detected.main).toHaveLength(3);
+    expect(detected.championsLeague?.id).toBe('3');
+  });
+
+  it('builds a league plan with the expected double round', () => {
+    expect(cyclePlan('league_double').phases[0].double_round).toBe(true);
+    expect(cyclePlan('league_single').phases[0].double_round).toBe(false);
+    expect(cyclePlan('league_double').cycle_kind).toBe('league_double');
   });
 
   it('describes the lifecycle stage', () => {

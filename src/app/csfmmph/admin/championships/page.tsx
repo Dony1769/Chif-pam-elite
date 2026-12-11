@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
+import { isChampionsLeague, isMainChampionship } from '@/lib/csfmmph/cycle';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
@@ -50,10 +51,10 @@ export default async function AdminChampionshipsPage() {
                     <b>{championship.name}</b>
                     <StatusBadge status={championship.status} />
                   </div>
-                  {championship.rules?.is_main === true || championship.rules?.is_main === 'true' || championship.rules?.is_champions_league === true || championship.rules?.is_champions_league === 'true' ? (
+                  {isMainChampionship(championship) || isChampionsLeague(championship) ? (
                     <div className="csf-row">
-                      {championship.rules?.is_main === true || championship.rules?.is_main === 'true' ? <span className="csf-cycle-pill">Principal</span> : null}
-                      {championship.rules?.is_champions_league === true || championship.rules?.is_champions_league === 'true' ? <span className="csf-cycle-pill">Ligue des Champions</span> : null}
+                      {isMainChampionship(championship) ? <span className="csf-cycle-pill">Principal</span> : null}
+                      {isChampionsLeague(championship) ? <span className="csf-cycle-pill">Ligue des Champions</span> : null}
                     </div>
                   ) : null}
                   <p className="csf-card-text">{championship.description || 'Compétition officielle CSFMMPH.'}</p>
