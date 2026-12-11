@@ -137,3 +137,60 @@ Le script restaure le déclencheur ChifPam d'origine depuis
 - Le changement de pseudonyme est journalisé et conserve l'ancien identifiant.
 - Les archives sont immuables pour les ADM ordinaires ; une correction exceptionnelle
   exige le rôle principal et produit une entrée d'audit.
+
+## 10. Historique des migrations normalisé (11 décembre 2026)
+
+Le premier baseline a enregistré les 62 versions locales sans retirer les 57 anciennes
+versions distantes, qui ne correspondaient à aucun fichier du dépôt. Supabase a donc
+refusé le déploiement :
+
+```text
+Remote migration versions not found in local migrations directory.
+```
+
+L'historique `supabase_migrations.schema_migrations` a été purgé puis réamorcé avec les
+62 migrations déjà appliquées. Contrôle attendu :
+
+```sql
+select count(*) from supabase_migrations.schema_migrations; -- 62
+```
+
+Restent à appliquer 32 migrations, dans cet ordre :
+
+1. `20261210120500_csfmmph_auth_router.sql`
+2. `20261210120600_csfmmph_storage.sql`
+3. `20261210120700_csfmmph_participant_sync.sql`
+4. `20261210120800_csfmmph_knockout_heap.sql`
+5. `20261210120900_csfmmph_close_knockout.sql`
+6. `20261211100000_csfmmph_competition_engine_schema.sql`
+7. `20261211101000_csfmmph_competition_engine_core.sql`
+8. `20261211101050_csfmmph_competition_engine_formats.sql`
+9. `20261211101100_csfmmph_competition_engine_seasons.sql`
+10. `20261211101150_csfmmph_competition_engine_clubs.sql`
+11. `20261211101200_csfmmph_competition_engine_applications.sql`
+12. `20261211101250_csfmmph_applications_decisions.sql`
+13. `20261211101260_csfmmph_participants_admin.sql`
+14. `20261211101300_csfmmph_competition_engine_phases.sql`
+15. `20261211101400_csfmmph_tie_advance.sql`
+16. `20261211101410_csfmmph_results_v2.sql`
+17. `20261211101420_csfmmph_results_corrections.sql`
+18. `20261211101500_csfmmph_phase_standings.sql`
+19. `20261211101600_csfmmph_podium_final_ranking.sql`
+20. `20261211101700_csfmmph_qualification_rules.sql`
+21. `20261211101710_csfmmph_qualification_placement.sql`
+22. `20261211101720_csfmmph_apply_qualifications.sql`
+23. `20261211101800_csfmmph_archive_payload.sql`
+24. `20261211101810_csfmmph_season_awards.sql`
+25. `20261211101820_csfmmph_close_season_v2.sql`
+26. `20261211101900_csfmmph_archive_lock_exception.sql`
+27. `20261211101950_csfmmph_phase_completion.sql`
+28. `20261211102000_csfmmph_close_season_ordering.sql`
+29. `20261211102010_csfmmph_tie_advance_side.sql`
+30. `20261211102020_csfmmph_placement_fixtures.sql`
+31. `20261211102030_csfmmph_podium_third_place.sql`
+32. `20261211102040_csfmmph_apply_qualifications_member.sql`
+
+Un push sur `main` déclenche l'intégration Supabase. Après application, le compteur doit
+passer à **94**. Vérifier ensuite l'existence de `csf_season_podium`, `csf_sync_participants`,
+`csf_add_knockout_fixtures`, `csf_create_season_v2`, `csf_close_season_v2` et
+`csf_season_final_ranking`.
