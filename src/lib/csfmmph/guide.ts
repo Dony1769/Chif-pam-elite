@@ -76,6 +76,7 @@ const PAGES: Record<string, CsfGuidePage> = {
       { selector: '[data-csf-tour="cycle-overview"]', title: 'Vue du cycle', body: 'Chaque carte montre les players inscrits et les matchs fermés. Les championnats avancent ensemble.' },
       { selector: '[data-csf-tour="cycle-actions"]', title: 'Lancer ou clôturer', body: 'Quand tous les effectifs sont complets, lancez les calendriers. Quand tous les matchs sont fermés, clôturez la saison.' },
       { selector: '[data-csf-tour="cycle-setup"]', title: 'Nouvelle saison', body: 'Choisissez un format européen, la capacité, les qualifiés directs et les barragistes. Tout est créé en une action.' },
+      { selector: '[data-csf-tour="cycle-championships"]', title: 'Championnats', body: 'Les ligues sont principales. La compétition avec « Champions » dans le nom reçoit les qualifiés.' },
     ],
   },
   '/csfmmph/admin/clubs': {
