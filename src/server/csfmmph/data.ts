@@ -281,6 +281,13 @@ export async function listApplications(seasonId?: string): Promise<CsfSeasonAppl
   return (data ?? []) as CsfSeasonApplication[];
 }
 
+export async function listSeasonAvailableClubs(seasonId: string): Promise<CsfClub[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.rpc('csf_season_available_clubs', { p_season_id: seasonId });
+  return (data ?? []) as CsfClub[];
+}
+
 export async function listMemberApplications(memberId: string): Promise<CsfSeasonApplication[]> {
   const db = csfPublicClient();
   if (!db) return [];

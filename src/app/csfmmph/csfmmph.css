@@ -2199,3 +2199,13 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 .csf-disclosure[open] > summary::after { content: "–"; }
 .csf-disclosure[open] > summary { border-bottom: 1px solid var(--csf-line); }
 .csf-disclosure__body { padding: 14px 0 18px; }
+
+.csf-match-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.csf-match-line > a { flex: 1; min-width: 0; }
+
+.csf-match-line + .csf-match-line { margin-top: 8px; }

@@ -239,6 +239,43 @@ begin
   end;
 end $$;
 
+-- 13. Un club ne peut être choisi que par un seul joueur par saison
+set role authenticated;
+set request.jwt.claim.sub = :'huiklom';
+select public.csf_create_championship('csfmmph-la-liga', 'CSFMMPH La Liga') as champ4 \gset
+select public.csf_create_season(:'champ4', '2026', :'fv') as season4 \gset
+select public.csf_save_club(null, 'real-madrid', 'Real Madrid', 'Real', 'Espagne', 'CSFMMPH La Liga') as club1 \gset
+select public.csf_open_season_registration(:'season4');
+select public.csf_set_season_clubs(:'season4', array[:'club1']::uuid[]);
+select set_config('test.season4', :'season4', false);
+select set_config('test.club1', :'club1', false);
+
+set request.jwt.claim.sub = :'dina';
+do $$
+declare
+  v_season uuid := current_setting('test.season4')::uuid;
+  v_club uuid := current_setting('test.club1')::uuid;
+begin
+  perform public.csf_submit_application(v_season, v_club, 'Je prends le Real Madrid');
+end $$;
+
+set request.jwt.claim.sub = :'bob';
+do $$
+declare
+  v_season uuid := current_setting('test.season4')::uuid;
+  v_club uuid := current_setting('test.club1')::uuid;
+  v_free int;
+begin
+  select count(*) into v_free from public.csf_season_available_clubs(v_season);
+  if v_free <> 0 then
+    raise exception 'ECHEC: un club deja reserve reste propose';
+  end if;
+  begin
+    perform public.csf_submit_application(v_season, v_club, 'Moi aussi je veux le Real');
+    raise exception 'ECHEC: club deja reserve accepte';
+  exception when unique_violation then null;
+  end;
+end $$;
 
 reset role;
 reset request.jwt.claim.sub;

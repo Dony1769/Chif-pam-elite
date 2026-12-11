@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation';
 import { ChampionshipTabs } from '@/components/csfmmph/ChampionshipTabs';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
-import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { CsfLogo, Empty, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
-import { getChampionshipBySlug, listSeasons } from '@/server/csfmmph/data';
+import { getChampionshipBySlug, getSeasonStandings, listSeasons } from '@/server/csfmmph/data';
+import { listSeasonMatches } from '@/server/csfmmph/home';
 import { csfPublicClient } from '@/server/csfmmph/client';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -58,6 +59,20 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
 
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const activeSeason = seasons.find((s) => s.status === 'running' || s.status === 'scheduled' || s.status === 'registration');
+  const focusSeason = activeSeason ?? seasons.find((s) => s.status !== 'draft') ?? null;
+  const [standings, matches] = focusSeason
+    ? await Promise.all([getSeasonStandings(focusSeason.id), listSeasonMatches(focusSeason.id)])
+    : [[], []];
+
+  const rounds = new Map<string, typeof matches>();
+  for (const match of matches) {
+    const key = match.roundLabel || (match.matchday ? `Journée ${match.matchday}` : 'Matchs');
+    rounds.set(key, [...(rounds.get(key) ?? []), match]);
+  }
+  const openRound = matches.find((match) => match.status !== 'validated' && match.status !== 'cancelled');
+  const openLabel = openRound
+    ? openRound.roundLabel || (openRound.matchday ? `Journée ${openRound.matchday}` : 'Matchs')
+    : null;
 
   return (
     <>
@@ -117,6 +132,55 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
             </Link>
             <Link href={`/csfmmph/seasons/${latestChampionSeason.id}`} className="csf-btn csf-btn--ghost">Voir l’archive</Link>
           </div>
+        </section>
+      ) : null}
+
+      {focusSeason ? (
+        <section className="csf-section">
+          <SectionHead
+            kicker={`Saison ${focusSeason.label}`}
+            title="Classement"
+            id="classement"
+            action={
+              <Link href={`/csfmmph/seasons/${focusSeason.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">
+                Voir la saison
+              </Link>
+            }
+          />
+          <StandingsTable rows={standings} />
+        </section>
+      ) : null}
+
+      {focusSeason ? (
+        <section className="csf-section">
+          <SectionHead
+            kicker={`Saison ${focusSeason.label}`}
+            title="Matchs et résultats"
+            id="calendrier"
+            action={<span className="csf-small csf-muted">{matches.length} match(s) généré(s)</span>}
+          />
+          {matches.length === 0 ? (
+            <Empty title="Le calendrier n’a pas encore été généré.">Les affiches apparaîtront dès que la direction aura publié le calendrier.</Empty>
+          ) : (
+            <div className="csf-section">
+              {Array.from(rounds.entries()).map(([label, group]) => (
+                <details key={label} className="csf-disclosure" open={label === openLabel}>
+                  <summary>
+                    {label}
+                    <span className="csf-small csf-muted"> · {group.length} match(s)</span>
+                  </summary>
+                  <div className="csf-disclosure__body">
+                    {group.map((match) => (
+                      <div key={match.id} className="csf-match-line">
+                        <MatchRow match={match} />
+                        <StatusBadge status={match.status} />
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ))}
+            </div>
+          )}
         </section>
       ) : null}
 

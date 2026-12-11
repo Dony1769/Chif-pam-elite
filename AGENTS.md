@@ -27,6 +27,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Détection sans drapeau : les championnats `kind = 'league'` sont principaux ; la compétition dont le nom contient `Champions` reçoit les qualifiés. Ne pas réintroduire de colonnes `is_main` / `is_champions_league`.
 - Parcours de candidature : `/csfmmph/competitions` liste les championnats ouverts ; le formulaire vit sur `/csfmmph/competitions/[seasonId]`. Une compétition dont le nom contient `Champion(s)` n'accepte aucune candidature (garde SQL `20261211120000` + `isChampionsLeague` de `cycle.ts`).
 - Les vues joueur affichent le club réel (`csf_participations.club_name_snapshot`) sous le nickname, jamais à la place.
+- Un club n'appartient qu'à un seul joueur par saison (`allow_duplicate_clubs = false`). `csf_season_available_clubs`
+  expose les clubs libres ; `csf_submit_application` refuse un club déjà réservé (verrou consultatif par saison + club).
+- Pas de page « Classements » séparée : le classement et tous les matchs générés vivent sur
+  `/csfmmph/championships/[slug]` (saison active), la page saison restant la vue détaillée.
 
 ## Invariants métier
 

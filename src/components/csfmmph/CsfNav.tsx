@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  BarChart3,
   BookOpen,
   ChevronRight,
   ClipboardList,
@@ -41,7 +40,6 @@ const PRIMARY: NavItem[] = [
   { href: '/csfmmph/championships', label: 'Championnats', icon: Trophy },
   { href: '/csfmmph/competitions', label: 'Inscriptions', icon: ClipboardList },
   { href: '/csfmmph/players', label: 'Players', icon: Users },
-  { href: '/csfmmph/rankings', label: 'Classements', icon: BarChart3 },
   { href: '/csfmmph/trophies', label: 'Palmarès', icon: Medal },
   { href: '/csfmmph/hall-of-fame', label: 'Hall of Fame', icon: Sparkles },
   { href: '/csfmmph/records', label: 'Records', icon: BookOpen },
@@ -53,7 +51,6 @@ const MOBILE: NavItem[] = [
   { href: '/csfmmph/championships', label: 'Ligues', icon: Trophy },
   { href: '/csfmmph/competitions', label: 'Inscrire', icon: ClipboardList },
   { href: '/csfmmph/players', label: 'Players', icon: Users },
-  { href: '/csfmmph/rankings', label: 'Classement', icon: BarChart3 },
 ];
 
 const SECONDARY: NavItem[] = [
