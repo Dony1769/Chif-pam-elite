@@ -39,12 +39,12 @@ export default async function FormatsAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="format-builder">
         <SectionHead kicker="Nouveau format" title="Assembler les phases" />
         <FormatBuilder action={createFormatPlanAction} />
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="format-library">
         <SectionHead kicker="Bibliothèque" title={`${formats?.length ?? 0} format(s)`} />
         {!formats || formats.length === 0 ? (
           <Empty>Aucun format officiel.</Empty>

@@ -49,7 +49,7 @@ export default async function ApplicationsAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="admin-filters">
         <SectionHead kicker="Filtres" title="Affiner la liste" />
         <form className="csf-card csf-form" method="get">
           <div className="csf-form-row">
@@ -77,7 +77,7 @@ export default async function ApplicationsAdminPage({
         </form>
       </section>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="admin-list">
         <SectionHead kicker="Dossiers" title={`${rows.length} candidature(s)`} />
         {rows.length === 0 ? (
           <Empty>Aucune candidature ne correspond aux filtres.</Empty>

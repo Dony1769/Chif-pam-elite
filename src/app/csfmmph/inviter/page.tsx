@@ -35,7 +35,7 @@ export default async function InvitePage() {
         )}
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="invite-panel">
         <SectionHead kicker="Lien d’inscription" title="Un lien, un nouveau destin." />
         <div className="csf-grid csf-grid--2">
           <div className="csf-card">

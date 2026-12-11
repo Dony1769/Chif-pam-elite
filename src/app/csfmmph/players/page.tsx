@@ -39,7 +39,7 @@ export default async function PlayersPage({
         </form>
       </PageHero>
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="players-list">
         <SectionHead kicker="Annuaire" title={`${members.length} player(s)`} />
         {members.length === 0 ? (
           <Empty title="Aucun player trouvé." action={<Link href="/csfmmph/players" className="csf-text-link">Réinitialiser la recherche <span aria-hidden>→</span></Link>}>Essayez un autre pseudonyme ou un autre identifiant communautaire.</Empty>

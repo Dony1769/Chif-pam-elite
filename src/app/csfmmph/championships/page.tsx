@@ -26,7 +26,7 @@ export default async function ChampionshipsPage() {
         actions={<Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--ghost">{session ? 'Voir les inscriptions' : 'Créer mon profil'}</Link>}
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="championships-list">
         <SectionHead kicker="Compétitions officielles" title={`${championships.length} championnat(s)`} />
         {championships.length === 0 ? (
           <Empty title="Les championnats officiels arrivent." action={<Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--gold csf-btn--sm">{session ? 'Voir les inscriptions' : 'Créer mon profil'}</Link>}>Les championnats officiels seront créés par les ADM principaux.</Empty>

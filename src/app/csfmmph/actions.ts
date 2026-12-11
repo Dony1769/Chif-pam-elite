@@ -22,6 +22,11 @@ function errorMessage(error: { message?: string } | null, fallback: string) {
   return error?.message?.replace(/^CSFMMPH:\s*/i, '') || fallback;
 }
 
+function adminReturnPath(formData: FormData) {
+  const value = String(formData.get('redirectTo') ?? '');
+  return value.startsWith('/csfmmph/admin') ? value : '/csfmmph/admin';
+}
+
 async function seasonAccess(seasonId: string) {
   const session = await getCsfSession();
   if (!session) redirect('/csfmmph/login');
@@ -221,6 +226,7 @@ export async function closeSeasonAction(formData: FormData) {
 
 export async function grantRoleAction(formData: FormData) {
   await requireCsfPrincipal();
+  const returnTo = adminReturnPath(formData);
   const supabase = await csfServerClient();
   const role = String(formData.get('role') ?? 'council');
   const { error } = await supabase.rpc('csf_grant_role', {
@@ -229,25 +235,29 @@ export async function grantRoleAction(formData: FormData) {
     p_championship_id: role === 'championship' ? String(formData.get('championshipId') ?? '') : null,
     p_note: String(formData.get('note') ?? '') || null,
   });
-  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Nomination impossible.'));
+  if (error) back(returnTo, 'error', errorMessage(error, 'Nomination impossible.'));
   revalidatePath('/csfmmph/admin');
-  back('/csfmmph/admin', 'ok', 'Nomination enregistrée.');
+  revalidatePath('/csfmmph/admin/admins');
+  back(returnTo, 'ok', 'Nomination enregistrée.');
 }
 
 export async function revokeRoleAction(formData: FormData) {
   await requireCsfPrincipal();
+  const returnTo = adminReturnPath(formData);
   const supabase = await csfServerClient();
   const { error } = await supabase.rpc('csf_revoke_role', {
     p_assignment_id: String(formData.get('assignmentId') ?? ''),
     p_reason: String(formData.get('reason') ?? ''),
   });
-  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Révocation impossible.'));
+  if (error) back(returnTo, 'error', errorMessage(error, 'Révocation impossible.'));
   revalidatePath('/csfmmph/admin');
-  back('/csfmmph/admin', 'ok', 'Nomination révoquée.');
+  revalidatePath('/csfmmph/admin/admins');
+  back(returnTo, 'ok', 'Nomination révoquée.');
 }
 
 export async function saveAnnouncementAction(formData: FormData) {
   await requireCsfStaff();
+  const returnTo = adminReturnPath(formData);
   const supabase = await csfServerClient();
   const { error } = await supabase.rpc('csf_save_announcement', {
     p_id: String(formData.get('id') ?? '') || null,
@@ -259,13 +269,15 @@ export async function saveAnnouncementAction(formData: FormData) {
     p_status: String(formData.get('status') ?? 'draft'),
     p_image_path: null,
   });
-  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Publication impossible.'));
+  if (error) back(returnTo, 'error', errorMessage(error, 'Publication impossible.'));
   revalidatePath('/csfmmph/news');
-  back('/csfmmph/admin', 'ok', 'Publication enregistrée.');
+  revalidatePath('/csfmmph/admin/announcements');
+  back(returnTo, 'ok', 'Publication enregistrée.');
 }
 
 export async function inductHallOfFameAction(formData: FormData) {
   await requireCsfPrincipal();
+  const returnTo = adminReturnPath(formData);
   const supabase = await csfServerClient();
   const { error } = await supabase.rpc('csf_induct_hall_of_fame', {
     p_member_id: String(formData.get('memberId') ?? ''),
@@ -273,9 +285,10 @@ export async function inductHallOfFameAction(formData: FormData) {
     p_induction_year: Number(formData.get('year') ?? new Date().getFullYear()),
     p_justification: String(formData.get('justification') ?? ''),
   });
-  if (error) back('/csfmmph/admin', 'error', errorMessage(error, 'Intronisation impossible.'));
+  if (error) back(returnTo, 'error', errorMessage(error, 'Intronisation impossible.'));
   revalidatePath('/csfmmph/hall-of-fame');
-  back('/csfmmph/admin', 'ok', 'Membre intronisé au Hall of Fame.');
+  revalidatePath('/csfmmph/admin/hall-of-fame');
+  back(returnTo, 'ok', 'Membre intronisé au Hall of Fame.');
 }
 
 export async function updateProfileAction(formData: FormData) {

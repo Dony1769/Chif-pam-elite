@@ -20,7 +20,7 @@ export default async function RankingsPage() {
         actions={<Link href="/csfmmph/championships" className="csf-btn csf-btn--ghost">Voir les championnats</Link>}
       />
 
-      <section className="csf-section">
+      <section className="csf-section" data-csf-tour="rankings-list">
         <SectionHead kicker="Saisons" title="Podiums récents" />
         {seasons.length === 0 ? (
           <Empty title="Aucun classement publié." action={<Link href="/csfmmph/championships" className="csf-text-link">Découvrir les compétitions <span aria-hidden>→</span></Link>}>Les classements apparaîtront dès les premiers résultats validés.</Empty>

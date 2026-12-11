@@ -126,6 +126,7 @@ export function CsfMobileNav({ session }: { session: CsfNavSession }) {
   const accountLinks: NavItem[] = session
     ? [
         { href: '/csfmmph/dashboard', label: 'Mon espace', description: 'Votre tableau de bord', icon: UserRound },
+        { href: '/csfmmph/profile#guide', label: 'Paramètres', description: 'Profil et guide de prise en main', icon: Sparkles },
         ...(session.isStaff || session.hasChampionship
           ? [{ href: '/csfmmph/admin', label: 'Administration', description: 'Gérer les compétitions', icon: ShieldCheck }]
           : []),
