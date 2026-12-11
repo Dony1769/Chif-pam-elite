@@ -81,7 +81,7 @@ jamais être mise dans une variable `NEXT_PUBLIC_*`.
 
 Le préflight vérifie notamment :
 
-- un seul déclencheur non interne sur `auth.users` ;
+- au moins un déclencheur ligne `INSERT`/`UPDATE` sur `auth.users` ;
 - la présence des objets ChifPam nécessaires ;
 - l’absence de tables `csf_*` avant la première migration.
 

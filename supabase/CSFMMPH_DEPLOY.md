@@ -16,13 +16,12 @@
 Exécuter d'abord `supabase/introspection/csfmmph_preflight.sql` dans le SQL Editor Supabase.
 Vérifier :
 
-- `auth.users` porte **un seul** déclencheur non interne ;
-- ce déclencheur est un déclencheur de ligne `INSERT` (`BEFORE` ou `AFTER`) ;
-- sa définition ne contient ni `WHEN`, ni `CONSTRAINT TRIGGER`.
+- `auth.users` porte au moins un déclencheur ligne `INSERT`/`UPDATE` non interne ;
+- chaque définition ne contient ni `WHEN`, ni `CONSTRAINT TRIGGER`.
 
 La migration `20261210120500_csfmmph_auth_router.sql` échoue volontairement si ces
-conditions ne sont pas réunies. Elle sauvegarde la définition d'origine dans
-`public.csf_auth_trigger_backup` avant toute modification.
+conditions ne sont pas réunies. Elle sauvegarde la définition d'origine de chaque
+déclencheur dans `public.csf_auth_trigger_backup` avant toute modification.
 
 ## 2. Ordre d'application
 
@@ -124,7 +123,7 @@ périmètre des ADM de championnat, protection des archives et RLS anonyme.
 psql -v ON_ERROR_STOP=1 -f supabase/scripts/csfmmph_rollback_auth_router.sql
 ```
 
-Le script restaure le déclencheur ChifPam d'origine depuis
+Le script restaure tous les déclencheurs ChifPam d'origine depuis
 `public.csf_auth_trigger_backup`, puis retire le déclencheur CSFMMPH.
 
 ## 9. Limites connues à ce stade
@@ -194,3 +193,8 @@ Un push sur `main` déclenche l'intégration Supabase. Après application, le co
 passer à **94**. Vérifier ensuite l'existence de `csf_season_podium`, `csf_sync_participants`,
 `csf_add_knockout_fixtures`, `csf_create_season_v2`, `csf_close_season_v2` et
 `csf_season_final_ranking`.
+
+La première tentative après la remise à plat a échoué sur le préflight du routeur
+d'inscription : la production porte **quatre** déclencheurs sur `auth.users`, pas un.
+`20261210120500_csfmmph_auth_router.sql` cloisonne désormais chaque déclencheur ligne
+`INSERT`/`UPDATE` et sauvegarde sa définition d'origine. Le rollback restaure l'ensemble.

@@ -43,7 +43,7 @@ Les valeurs ne doivent jamais être écrites dans le dépôt ni dans le chat.
 
 Le préflight doit confirmer :
 
-- un seul déclencheur non interne sur `auth.users` ;
+- au moins un déclencheur ligne `INSERT`/`UPDATE` sur `auth.users` ;
 - l'absence de tables `csf_*` ou un registre de migrations cohérent ;
 - l'accès à `public.profiles` et aux objets ChifPam nécessaires.
 

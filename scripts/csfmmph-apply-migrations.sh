@@ -44,18 +44,20 @@ if [[ "$LEDGER_EXISTS" == "t" ]]; then
 else
   echo "CSFMMPH · préflight en lecture seule"
   "${PSQL[@]}" -f "$PREFLIGHT_SQL" > "$REPORT"
-  TRIGGER_COUNT="$("${PSQL_VALUE[@]}" -c "
+  TRIGGER_ELIGIBLE="$("${PSQL_VALUE[@]}" -c "
     select count(*)
     from pg_trigger t
     where t.tgrelid = 'auth.users'::regclass
       and not t.tgisinternal
+      and (t.tgtype & 1) <> 0
+      and (t.tgtype & 20) <> 0
   ")"
-  if [[ "$TRIGGER_COUNT" != "1" ]]; then
-    echo "ERREUR : $TRIGGER_COUNT déclencheur(s) non interne(s) sur auth.users ; 1 attendu." >&2
+  if [[ -z "$TRIGGER_ELIGIBLE" || "$TRIGGER_ELIGIBLE" -lt 1 ]]; then
+    echo "ERREUR : aucun déclencheur ligne INSERT/UPDATE sur auth.users ; le cloisonnement d'inscription est impossible." >&2
     echo "Rapport : $REPORT" >&2
     exit 1
   fi
-  echo "Préflight OK · 1 déclencheur d'inscription sur auth.users"
+  echo "Préflight OK · $TRIGGER_ELIGIBLE déclencheur(s) ligne INSERT/UPDATE sur auth.users"
   echo "Rapport : $REPORT"
 fi
 
