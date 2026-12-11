@@ -47,6 +47,7 @@ export default async function AdminPage({
 
   const championshipList = (championships ?? []) as CsfChampionship[];
   const seasonList = (seasons ?? []) as CsfSeason[];
+  const activePrincipals = (assignments ?? []).filter((assignment) => assignment.role === 'principal').length;
   const visibleChampionships = session.isPrincipal
     ? championshipList
     : championshipList.filter((c) => session.championshipIds.includes(c.id));
@@ -66,6 +67,7 @@ export default async function AdminPage({
           <div className="csf-row">
             {session.isPrincipal || session.championshipIds.length > 0 ? <Link href="/csfmmph/admin/applications" className="csf-btn csf-btn--ghost csf-btn--sm">Candidatures</Link> : null}
             {session.isPrincipal ? <Link href="/csfmmph/admin/qualifications" className="csf-btn csf-btn--ghost csf-btn--sm">Qualifications</Link> : null}
+            {session.isPrincipal && activePrincipals < 2 ? <Link href="/csfmmph/admin/bootstrap" className="csf-btn csf-btn--ghost csf-btn--sm">2e ADM principal</Link> : null}
             {session.isPrincipal ? <Link href="/csfmmph/admin/formats" className="csf-btn csf-btn--ghost csf-btn--sm">Formats</Link> : null}
             <Link href="/csfmmph" className="csf-btn csf-btn--ghost">Retour au site</Link>
           </div>
@@ -249,6 +251,7 @@ export default async function AdminPage({
                 <select className="csf-select" id="role" name="role" defaultValue="council">
                   <option value="council">ADM du conseil</option>
                   <option value="championship">ADM de championnat</option>
+                  {activePrincipals < 2 ? <option value="principal">ADM principal</option> : null}
                 </select>
               </div>
               <div className="csf-field">

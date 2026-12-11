@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfQualification, CsfSeason, CsfSeasonApplication } from '@/lib/csfmmph/types';
+import { isBootstrapEmail } from '@/server/csfmmph/bootstrap';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { markNotificationReadAction } from '../actions';
@@ -62,6 +63,9 @@ export default async function DashboardPage() {
           <div className="csf-actions">
             <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--ghost">Profil public</Link>
             <Link href="/csfmmph/profile" className="csf-btn csf-btn--ghost">Modifier mon profil</Link>
+            {!session.isPrincipal && isBootstrapEmail(session.email) ? (
+              <Link href="/csfmmph/admin/bootstrap" className="csf-btn csf-btn--ghost">Activer la direction</Link>
+            ) : null}
             {(session.isStaff || session.championshipIds.length > 0) ? (
               <Link href="/csfmmph/admin" className="csf-btn csf-btn--gold">Administration</Link>
             ) : null}

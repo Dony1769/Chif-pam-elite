@@ -4,10 +4,12 @@ import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listSeasons } from '@/server/csfmmph/data';
+import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = { title: 'Championnats' };
 
 export default async function ChampionshipsPage() {
+  const session = await getCsfSession();
   const [championships, seasons] = await Promise.all([listChampionships(), listSeasons()]);
   const seasonCount = new Map<string, number>();
   for (const season of seasons) {
@@ -21,13 +23,13 @@ export default async function ChampionshipsPage() {
         title="Championnats permanents."
         description="Chaque championnat traverse les saisons. Les éditions terminées sont archivées et restent consultables pour toujours."
         breadcrumbs={[{ label: 'Championnats' }]}
-        actions={<Link href="/csfmmph/register" className="csf-btn csf-btn--ghost">Créer mon profil</Link>}
+        actions={<Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--ghost">{session ? 'Voir les inscriptions' : 'Créer mon profil'}</Link>}
       />
 
       <section className="csf-section">
         <SectionHead kicker="Compétitions officielles" title={`${championships.length} championnat(s)`} />
         {championships.length === 0 ? (
-          <Empty title="Les championnats officiels arrivent." action={<Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer mon profil</Link>}>Les championnats officiels seront créés par les ADM principaux.</Empty>
+          <Empty title="Les championnats officiels arrivent." action={<Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--gold csf-btn--sm">{session ? 'Voir les inscriptions' : 'Créer mon profil'}</Link>}>Les championnats officiels seront créés par les ADM principaux.</Empty>
         ) : (
           <div className="csf-grid">
             {championships.map((championship) => {

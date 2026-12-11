@@ -4,6 +4,7 @@ import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listAnnouncements } from '@/server/csfmmph/data';
+import { getCsfSession } from '@/server/csfmmph/session';
 import {
   getPlatformStats,
   listLatestChampions,
@@ -26,6 +27,7 @@ const MARQUEE = [
 ];
 
 export default async function CsfHomePage() {
+  const session = await getCsfSession();
   const [stats, championships, upcoming, results, champions, records, news] = await Promise.all([
     getPlatformStats(),
     listChampionships(),
@@ -60,7 +62,7 @@ export default async function CsfHomePage() {
             </p>
             <div className="csf-actions">
               <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold">Découvrir les championnats</Link>
-              <Link href="/csfmmph/register" className="csf-btn csf-btn--ghost">Créer mon profil de player</Link>
+              <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'} className="csf-btn csf-btn--ghost">{session ? 'Mon espace' : 'Créer mon profil de player'}</Link>
             </div>
             <ul className="csf-hero__values" aria-label="Valeurs de la CSFMMPH">
               <li>Mémoire</li>
@@ -157,7 +159,7 @@ export default async function CsfHomePage() {
         {highlighted.length === 0 ? (
           <Empty
             title="Le premier championnat s’écrit bientôt."
-            action={<Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer mon profil</Link>}
+            action={<Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--gold csf-btn--sm">{session ? 'Voir les inscriptions' : 'Créer mon profil'}</Link>}
           >
             Les championnats officiels seront publiés par la direction de la CSFMMPH. Votre profil
             de player peut déjà être créé.
@@ -360,7 +362,7 @@ export default async function CsfHomePage() {
             <span className="csf-step__num">01</span>
             <h3>Créer son profil</h3>
             <p>Un pseudonyme unique, une identité permanente et un identifiant communautaire.</p>
-            <Link href="/csfmmph/register" className="csf-text-link">Créer mon profil <span aria-hidden>→</span></Link>
+            <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'} className="csf-text-link">{session ? 'Ouvrir mon espace' : 'Créer mon profil'} <span aria-hidden>→</span></Link>
           </li>
           <li className="csf-step">
             <span className="csf-step__num">02</span>

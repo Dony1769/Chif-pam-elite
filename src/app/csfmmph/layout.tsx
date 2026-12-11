@@ -113,7 +113,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
           <div>
             <span className="csf-footer__label">Institution</span>
             <Link href="/csfmmph/news">Actualités</Link>
-            <Link href="/csfmmph/register">Créer un profil</Link>
+            <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'}>{session ? 'Mon espace' : 'Créer un profil'}</Link>
             <Link href="/">Portail ChifPam</Link>
           </div>
         </div>
