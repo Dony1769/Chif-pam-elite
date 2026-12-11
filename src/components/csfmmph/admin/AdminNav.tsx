@@ -4,13 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  CalendarDays,
   ClipboardList,
-  GitBranch,
   LayoutDashboard,
   Newspaper,
-  Route,
   ScrollText,
-  Shield,
   Sparkles,
   Trophy,
   Users,
@@ -34,13 +32,11 @@ type Item = {
 
 const ITEMS: Item[] = [
   { href: '/csfmmph/admin', label: 'Vue d’ensemble', icon: LayoutDashboard, exact: true },
+  { href: '/csfmmph/admin/season', label: 'Saison', icon: CalendarDays, principal: true },
   { href: '/csfmmph/admin/applications', label: 'Candidatures', icon: ClipboardList },
   { href: '/csfmmph/admin/results', label: 'Résultats', icon: Activity },
   { href: '/csfmmph/admin/championships', label: 'Championnats', icon: Trophy },
   { href: '/csfmmph/admin/players', label: 'Players', icon: Users },
-  { href: '/csfmmph/admin/formats', label: 'Formats', icon: GitBranch, principal: true },
-  { href: '/csfmmph/admin/clubs', label: 'Clubs', icon: Shield, principal: true },
-  { href: '/csfmmph/admin/qualifications', label: 'Qualifications', icon: Route, principal: true },
   { href: '/csfmmph/admin/admins', label: 'Admins', icon: Users, principal: true },
   { href: '/csfmmph/admin/announcements', label: 'Actualités', icon: Newspaper, staff: true },
   { href: '/csfmmph/admin/hall-of-fame', label: 'Hall of Fame', icon: Sparkles, principal: true },

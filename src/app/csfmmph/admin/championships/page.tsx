@@ -50,6 +50,12 @@ export default async function AdminChampionshipsPage() {
                     <b>{championship.name}</b>
                     <StatusBadge status={championship.status} />
                   </div>
+                  {championship.rules?.is_main === true || championship.rules?.is_main === 'true' || championship.rules?.is_champions_league === true || championship.rules?.is_champions_league === 'true' ? (
+                    <div className="csf-row">
+                      {championship.rules?.is_main === true || championship.rules?.is_main === 'true' ? <span className="csf-cycle-pill">Principal</span> : null}
+                      {championship.rules?.is_champions_league === true || championship.rules?.is_champions_league === 'true' ? <span className="csf-cycle-pill">Ligue des Champions</span> : null}
+                    </div>
+                  ) : null}
                   <p className="csf-card-text">{championship.description || 'Compétition officielle CSFMMPH.'}</p>
                   <div className="csf-admin-championship__meta">
                     <span>{championshipSeasons.length} saison(s)</span>

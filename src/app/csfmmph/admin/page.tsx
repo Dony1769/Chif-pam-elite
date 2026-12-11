@@ -88,7 +88,7 @@ export default async function AdminPage({
     { href: '/csfmmph/admin/results', label: 'Résultats', description: 'Valider les scores', icon: Activity, count: matches.length },
     { href: '/csfmmph/admin/championships', label: 'Championnats', description: 'Gérer les compétitions', icon: Trophy, count: visibleChampionships.length },
     { href: '/csfmmph/admin/players', label: 'Players', description: 'Rechercher un membre', icon: Users },
-    { href: '/csfmmph/admin/seasons/new', label: 'Nouvelle saison', description: 'Ouvrir une édition', icon: Trophy, principal: true },
+    { href: '/csfmmph/admin/season', label: 'Saison', description: 'Lancer et clôturer', icon: Trophy, principal: true },
     { href: '/csfmmph/admin/admins', label: 'Admins', description: 'Nommer et révoquer', icon: Users, principal: true },
   ];
 
