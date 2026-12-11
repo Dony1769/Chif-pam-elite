@@ -108,10 +108,17 @@ async function cycleFormatVersion(
     .from('csf_championship_formats')
     .select('id')
     .eq('name', name)
+    .in('kind', ['league_single', 'league_double'])
     .limit(1);
   let formatId = formats?.[0]?.id as string | undefined;
   if (!formatId) {
-    const { data, error } = await supabase.rpc('csf_create_format_v2', { p_name: name, p_plan: plan });
+    const legacyKind = plan.phases[0]?.double_round === false ? 'league_single' : 'league_double';
+    const { data, error } = await supabase.rpc('csf_create_format', {
+      p_name: name,
+      p_kind: legacyKind,
+      p_settings: plan,
+      p_description: 'Format généré par le cycle de saison CSFMMPH.',
+    });
     if (error) throw new Error(message(error, 'Création du format impossible.'));
     formatId = data as string;
   }
