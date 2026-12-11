@@ -78,3 +78,48 @@ export const CYCLE_STAGE_LABELS: Record<ReturnType<typeof cycleStage>, string> =
   ready_to_close: 'Prête à clôturer',
   archived: 'Terminée',
 };
+
+export type CyclePlanKind = 'league_double' | 'league_single';
+
+export function cyclePlan(kind: CyclePlanKind) {
+  return {
+    version: 2,
+    kind,
+    legacy_kind: kind,
+    cycle_kind: kind,
+    points_win: 3,
+    points_draw: 1,
+    points_loss: 0,
+    forfeit_score: 3,
+    tiebreakers: ['points', 'h2h', 'goal_diff', 'goals_for', 'wins'],
+    phases: [
+      {
+        code: 'league',
+        name: 'Championnat',
+        type: 'league',
+        double_round: kind === 'league_double',
+      },
+    ],
+  };
+}
+
+type ChampionshipLike = {
+  name?: string | null;
+  slug?: string | null;
+  kind?: string | null;
+};
+
+export function isChampionsLeague(championship: ChampionshipLike) {
+  const label = `${championship.name ?? ''} ${championship.slug ?? ''}`;
+  return /\bchampions?\b/i.test(label);
+}
+
+export function isMainChampionship(championship: ChampionshipLike) {
+  return !isChampionsLeague(championship) && (championship.kind ?? 'league') === 'league';
+}
+
+export function findCycleChampionships<T extends ChampionshipLike>(championships: T[]) {
+  const main = championships.filter(isMainChampionship);
+  const championsLeague = championships.find(isChampionsLeague) ?? null;
+  return { main, championsLeague };
+}

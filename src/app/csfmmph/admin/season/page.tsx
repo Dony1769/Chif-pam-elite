@@ -3,16 +3,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CycleSetupForm } from '@/components/csfmmph/admin/CycleSetupForm';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { CYCLE_STAGE_LABELS, cycleStage, isSeasonFinished, isSeasonFull } from '@/lib/csfmmph/cycle';
+import { CYCLE_STAGE_LABELS, cycleStage, findCycleChampionships, isSeasonFinished, isSeasonFull } from '@/lib/csfmmph/cycle';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
-import {
-  closeCycleAction,
-  createSeasonCycleAction,
-  launchCycleAction,
-  saveCycleChampionshipsAction,
-} from '../../competition-actions';
+import { closeCycleAction, createSeasonCycleAction, launchCycleAction } from '../../competition-actions';
 
 export const metadata: Metadata = { title: 'Saison · Administration', robots: { index: false, follow: false } };
 
@@ -22,14 +17,6 @@ type Progress = {
   matches: number;
   closedMatches: number;
 };
-
-function flags(championship: CsfChampionship) {
-  const rules = championship.rules ?? {};
-  return {
-    main: rules.is_main === true || rules.is_main === 'true',
-    championsLeague: rules.is_champions_league === true || rules.is_champions_league === 'true',
-  };
-}
 
 function nextLabel(label: string | null) {
   const year = new Date().getFullYear() + 1;
@@ -55,11 +42,7 @@ export default async function SeasonAdminPage({
   ]);
 
   const championshipList = (championships ?? []) as CsfChampionship[];
-  const main = championshipList.filter((championship) => {
-    const value = flags(championship);
-    return value.main && !value.championsLeague;
-  });
-  const championsLeague = championshipList.find((championship) => flags(championship).championsLeague) ?? null;
+  const { main, championsLeague } = findCycleChampionships(championshipList);
   const mainIds = new Set(main.map((championship) => championship.id));
   const seasonList = (seasons ?? []) as CsfSeason[];
 
@@ -99,12 +82,18 @@ export default async function SeasonAdminPage({
   };
 
   const progress = cycleSeasons.map(progressFor);
-  const archived = cycleSeasons.length > 0 && cycleSeasons.every((season) => season.status === 'archived');
-  const stage = cycleStage(progress, archived);
-  const allFull = progress.length > 0 && progress.every(isSeasonFull);
-  const allFinished = progress.length > 0 && progress.every(isSeasonFinished);
-  const currentCapacity = cycleSeasons.length > 0 ? progressFor(cycleSeasons[0]).capacity : null;
   const clProgress = clSeason ? progressFor(clSeason) : null;
+  const mainArchived = cycleSeasons.length > 0 && cycleSeasons.every((season) => season.status === 'archived');
+  const archived = mainArchived && (!clSeason || clSeason.status === 'archived');
+  const mainFinished = progress.length > 0 && progress.every(isSeasonFinished);
+  const clFinished = !clProgress || isSeasonFinished(clProgress);
+  const allFinished = mainFinished && clFinished;
+  let stage = cycleStage(progress, archived);
+  if (!archived && mainFinished && clProgress && clProgress.matches === 0) stage = 'running';
+  else if (!archived && mainFinished && clProgress && !isSeasonFinished(clProgress)) stage = 'running';
+  else if (!archived && mainFinished && clFinished) stage = 'ready_to_close';
+  const allFull = progress.length > 0 && progress.every(isSeasonFull);
+  const currentCapacity = cycleSeasons.length > 0 ? progressFor(cycleSeasons[0]).capacity : null;
 
   const sourceRules = championsLeague
     ? (rules ?? []).filter((rule) => rule.target_championship_id === championsLeague.id && mainIds.has(rule.source_championship_id as string))
@@ -233,22 +222,28 @@ export default async function SeasonAdminPage({
             <div className="csf-card csf-cycle-action-card">
               <div>
                 <h3 className="csf-card-title">
-                  {stage === 'registration'
-                    ? 'Les effectifs se remplissent.'
-                    : stage === 'ready'
-                      ? 'Tous les championnats sont complets.'
-                      : stage === 'running'
-                        ? 'La saison est en cours.'
-                        : 'Tous les matchs sont fermés.'}
+                  {mainFinished && clProgress && clProgress.matches === 0
+                    ? 'La Ligue des Champions attend ses qualifiés.'
+                    : stage === 'registration'
+                      ? 'Les effectifs se remplissent.'
+                      : stage === 'ready'
+                        ? 'Tous les championnats sont complets.'
+                        : stage === 'running'
+                          ? mainArchived ? 'La Ligue des Champions est en cours.' : 'La saison est en cours.'
+                          : 'Tous les matchs sont fermés.'}
                 </h3>
                 <p className="csf-small csf-muted">
-                  {stage === 'registration'
-                    ? 'La plateforme attend le nombre de players configuré dans chaque championnat principal.'
-                    : stage === 'ready'
-                      ? 'Les calendriers peuvent être générés pour tous les championnats en une seule action.'
-                      : stage === 'running'
-                        ? 'Les résultats validés alimentent les classements. La clôture sera disponible quand tous les matchs seront fermés.'
-                        : 'La clôture calcule les classements, attribue les trophées, archive la saison et place les qualifiés.'}
+                  {mainFinished && clProgress && clProgress.matches === 0
+                    ? 'Les championnats principaux sont clôturés. La Ligue des Champions sera lancée dès que tous les qualifiés seront placés.'
+                    : stage === 'registration'
+                      ? 'La plateforme attend le nombre de players configuré dans chaque championnat principal.'
+                      : stage === 'ready'
+                        ? 'Les calendriers peuvent être générés pour tous les championnats en une seule action.'
+                        : stage === 'running'
+                          ? mainArchived
+                            ? 'Les résultats de la Ligue des Champions alimentent son classement. La clôture sera disponible quand tous ses matchs seront fermés.'
+                            : 'Les résultats validés alimentent les classements. La clôture sera disponible quand tous les matchs seront fermés.'
+                          : 'La clôture calcule les classements, attribue les trophées, archive la saison et place les qualifiés.'}
                 </p>
               </div>
               <div className="csf-actions">
@@ -261,7 +256,13 @@ export default async function SeasonAdminPage({
                 {allFinished ? (
                   <form action={closeCycleAction}>
                     <input type="hidden" name="label" value={currentLabel ?? ''} />
-                    <button className="csf-btn csf-btn--gold" type="submit">Clôturer la saison</button>
+                    <button className="csf-btn csf-btn--gold" type="submit">{mainArchived ? 'Clôturer la Ligue des Champions' : 'Clôturer la saison'}</button>
+                  </form>
+                ) : null}
+                {mainArchived && clProgress && clProgress.matches === 0 && isSeasonFull(clProgress) ? (
+                  <form action={closeCycleAction}>
+                    <input type="hidden" name="label" value={currentLabel ?? ''} />
+                    <button className="csf-btn csf-btn--gold" type="submit">Lancer la Ligue des Champions</button>
                   </form>
                 ) : null}
                 {!allFull && stage === 'registration' ? (
@@ -273,38 +274,40 @@ export default async function SeasonAdminPage({
         </>
       )}
 
-      <details className="csf-card csf-cycle-config" data-csf-tour="cycle-championships">
-        <summary>
-          <span>
-            <span className="csf-kicker">Configuration</span>
+      <section className="csf-card csf-cycle-config" data-csf-tour="cycle-championships">
+        <div className="csf-cycle-config-head">
+          <div>
+            <div className="csf-kicker">Configuration</div>
             <b>Championnats du cycle</b>
-          </span>
-          <span className="csf-small csf-muted">{main.length} principal(aux) · {championsLeague ? 'Ligue des Champions définie' : 'à définir'}</span>
-        </summary>
-        <form action={saveCycleChampionshipsAction} className="csf-form">
-          <p className="csf-small csf-muted">
-            Tous les championnats principaux partagent la même capacité et les mêmes règles de qualification. La Ligue des Champions reçoit les qualifiés.
-          </p>
-          <div className="csf-cycle-config-grid">
-            {championshipList.map((championship) => {
-              const value = flags(championship);
-              return (
-                <div key={championship.id} className="csf-cycle-config-row">
-                  <label className="csf-check">
-                    <input type="checkbox" name="mainIds" value={championship.id} defaultChecked={value.main} />
-                    <span>{championship.name}</span>
-                  </label>
-                  <label className="csf-check csf-check--radio">
-                    <input type="radio" name="clId" value={championship.id} defaultChecked={value.championsLeague} />
-                    <span>Ligue des Champions</span>
-                  </label>
-                </div>
-              );
-            })}
+            <p className="csf-small csf-muted">
+              Les championnats de type <strong>Ligue</strong> sont principaux. La compétition dont le nom contient
+              <strong> Champions</strong> reçoit les qualifications.
+            </p>
           </div>
-          <button className="csf-btn csf-btn--ghost" type="submit">Enregistrer la configuration</button>
-        </form>
-      </details>
+          <Link href="/csfmmph/admin/championships/new" className="csf-btn csf-btn--ghost csf-btn--sm">
+            Nouveau championnat
+          </Link>
+        </div>
+        <div className="csf-cycle-config-grid">
+          {main.map((championship) => (
+            <div key={championship.id} className="csf-cycle-config-row">
+              <span>{championship.name}</span>
+              <span className="csf-cycle-pill">Principal</span>
+            </div>
+          ))}
+          {championsLeague ? (
+            <div className="csf-cycle-config-row">
+              <span>{championsLeague.name}</span>
+              <span className="csf-cycle-pill">Ligue des Champions</span>
+            </div>
+          ) : (
+            <div className="csf-cycle-config-row">
+              <span>Aucune Ligue des Champions détectée.</span>
+              <span className="csf-small csf-muted">Nom contenant « Champions »</span>
+            </div>
+          )}
+        </div>
+      </section>
     </>
   );
 }

@@ -148,7 +148,7 @@ export async function generateFixturesAction(formData: FormData) {
   }
 
   const settings = (season.settings_snapshot ?? {}) as Record<string, unknown>;
-  const kind = String(settings.kind ?? 'league_single');
+  const kind = String(settings.cycle_kind ?? settings.kind ?? 'league_single');
   const ids = participations.map((p) => p.id as string).sort();
 
   let fixtures;
