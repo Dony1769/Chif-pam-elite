@@ -10,4 +10,5 @@ export const CSF_BUCKETS = {
   championshipLogos: 'csf-championship-logos',
   trophyAssets: 'csf-trophy-assets',
   newsImages: 'csf-news-images',
+  clubLogos: 'csf-club-logos',
 } as const;

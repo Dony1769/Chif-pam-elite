@@ -189,3 +189,6 @@ next-env.d.ts
 .vercel
 
 .vscode/mcp.json
+
+# Modèle CSFMMPH versionnable (les vraies valeurs restent dans .env.local)
+!.env.csfmmph.example

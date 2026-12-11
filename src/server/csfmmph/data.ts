@@ -1,6 +1,8 @@
 import type {
-  CsfChampionship, CsfMatch, CsfMember, CsfParticipation, CsfRecord,
-  CsfSeason, CsfStandingRow, CsfTrophyAward,
+  CsfChampionship, CsfClub, CsfFinalRankingRow, CsfMatch, CsfMember, CsfParticipation,
+  CsfPhaseEntry, CsfPhaseGroup, CsfPhaseStandingRow, CsfQualification, CsfQualificationRule,
+  CsfRecord, CsfSeason, CsfSeasonApplication, CsfSeasonPhase, CsfSeasonRegistrationSettings,
+  CsfStandingRow, CsfTie, CsfTrophyAward,
 } from '@/lib/csfmmph/types';
 import { csfPublicClient } from './client';
 
@@ -227,4 +229,137 @@ export async function getParticipationWithMember(participationId: string) {
     .eq('id', participationId)
     .maybeSingle();
   return data;
+}
+
+export async function listClubs(includeInactive = false): Promise<CsfClub[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  let query = db.from('csf_clubs').select('*').order('name');
+  if (!includeInactive) query = query.eq('active', true);
+  const { data } = await query;
+  return (data ?? []) as CsfClub[];
+}
+
+export async function getSeasonRegistration(seasonId: string): Promise<CsfSeasonRegistrationSettings | null> {
+  const db = csfPublicClient();
+  if (!db) return null;
+  const { data } = await db.from('csf_season_registration_settings').select('*').eq('season_id', seasonId).maybeSingle();
+  return (data as CsfSeasonRegistrationSettings) ?? null;
+}
+
+export async function listSeasonClubs(seasonId: string): Promise<CsfClub[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db
+    .from('csf_season_clubs')
+    .select('csf_clubs(*)')
+    .eq('season_id', seasonId)
+    .eq('active', true);
+  return (data ?? [])
+    .map((row) => (row as unknown as { csf_clubs?: CsfClub | null }).csf_clubs)
+    .filter((club): club is CsfClub => Boolean(club));
+}
+
+export async function listApplications(seasonId?: string): Promise<CsfSeasonApplication[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  let query = db
+    .from('csf_season_applications')
+    .select('*, csf_members(nickname, community_code), csf_clubs(name, logo_path), csf_seasons(label, championship_id)')
+    .order('created_at', { ascending: false });
+  if (seasonId) query = query.eq('season_id', seasonId);
+  const { data } = await query;
+  return (data ?? []) as CsfSeasonApplication[];
+}
+
+export async function listMemberApplications(memberId: string): Promise<CsfSeasonApplication[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db
+    .from('csf_season_applications')
+    .select('*, csf_clubs(name, logo_path), csf_seasons(label, championship_id)')
+    .eq('member_id', memberId)
+    .order('created_at', { ascending: false });
+  return (data ?? []) as CsfSeasonApplication[];
+}
+
+export async function listSeasonPhases(seasonId: string): Promise<CsfSeasonPhase[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.from('csf_season_phases').select('*').eq('season_id', seasonId).order('ordinal');
+  return (data ?? []) as CsfSeasonPhase[];
+}
+
+export async function listPhaseGroups(phaseId: string): Promise<CsfPhaseGroup[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.from('csf_phase_groups').select('*').eq('phase_id', phaseId).order('ordinal');
+  return (data ?? []) as CsfPhaseGroup[];
+}
+
+export async function listPhaseEntries(phaseId: string): Promise<CsfPhaseEntry[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.from('csf_phase_entries').select('*').eq('phase_id', phaseId).order('created_at');
+  return (data ?? []) as CsfPhaseEntry[];
+}
+
+export async function listSeasonTies(seasonId: string): Promise<CsfTie[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db
+    .from('csf_ties')
+    .select('*, csf_season_phases!inner(season_id)')
+    .eq('csf_season_phases.season_id', seasonId)
+    .order('round_no')
+    .order('bracket_slot');
+  return (data ?? []) as CsfTie[];
+}
+
+export async function getPhaseStandings(phaseId: string): Promise<CsfPhaseStandingRow[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.rpc('csf_phase_standings', { p_phase_id: phaseId });
+  return (data ?? []) as CsfPhaseStandingRow[];
+}
+
+export async function getSeasonFinalRanking(seasonId: string): Promise<CsfFinalRankingRow[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db
+    .from('csf_season_final_ranking')
+    .select('*')
+    .eq('season_id', seasonId)
+    .order('position');
+  return (data ?? []) as CsfFinalRankingRow[];
+}
+
+export async function listQualificationRules(): Promise<CsfQualificationRule[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db.from('csf_championship_qualification_rules').select('*').eq('active', true).order('priority');
+  return (data ?? []) as CsfQualificationRule[];
+}
+
+export async function listMemberQualifications(memberId: string): Promise<CsfQualification[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data } = await db
+    .from('csf_qualifications')
+    .select('*')
+    .eq('member_id', memberId)
+    .order('created_at', { ascending: false });
+  return (data ?? []) as CsfQualification[];
+}
+
+export async function listSeasonApplicationsForAdmin(seasonId?: string) {
+  const db = csfPublicClient();
+  if (!db) return [];
+  let query = db
+    .from('csf_season_applications')
+    .select('*, csf_members(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id)')
+    .order('created_at', { ascending: false });
+  if (seasonId) query = query.eq('season_id', seasonId);
+  const { data } = await query;
+  return data ?? [];
 }

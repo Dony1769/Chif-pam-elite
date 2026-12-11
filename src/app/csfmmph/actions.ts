@@ -154,7 +154,7 @@ export async function submitResultAction(formData: FormData) {
   const matchId = String(formData.get('matchId') ?? '');
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_submit_result', {
+  const { error } = await supabase.rpc('csf_submit_result_v2', {
     p_match_id: matchId,
     p_home_score: Number(formData.get('homeScore') ?? 0),
     p_away_score: Number(formData.get('awayScore') ?? 0),
@@ -170,8 +170,13 @@ export async function validateResultAction(formData: FormData) {
   const matchId = String(formData.get('matchId') ?? '');
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_validate_result', { p_match_id: matchId });
+  const { error } = await supabase.rpc('csf_validate_result_v2', { p_match_id: matchId });
   if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Validation impossible.'));
+  const { data: match } = await supabase.from('csf_matches').select('phase_id').eq('id', matchId).maybeSingle();
+  if (match?.phase_id) {
+    await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
+  }
+  await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
   revalidatePath(`/csfmmph/seasons/${seasonId}`);
   back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat validé et classement actualisé.');
 }
@@ -180,7 +185,7 @@ export async function declareForfeitAction(formData: FormData) {
   const matchId = String(formData.get('matchId') ?? '');
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_declare_forfeit', {
+  const { error } = await supabase.rpc('csf_declare_forfeit_v2', {
     p_match_id: matchId,
     p_winner_participation_id: String(formData.get('winnerId') ?? ''),
     p_reason: String(formData.get('reason') ?? ''),
@@ -193,7 +198,7 @@ export async function declareForfeitAction(formData: FormData) {
 export async function closeSeasonAction(formData: FormData) {
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_close_season', { p_season_id: seasonId });
+  const { error } = await supabase.rpc('csf_close_season_v2', { p_season_id: seasonId });
   if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Clôture impossible.'));
   revalidatePath(`/csfmmph/seasons/${seasonId}`);
   revalidatePath('/csfmmph/records');
@@ -322,11 +327,13 @@ export async function correctResultAction(formData: FormData) {
   const matchId = String(formData.get('matchId') ?? '');
   const seasonId = String(formData.get('seasonId') ?? '');
   const { supabase, championshipId } = await seasonAccess(seasonId);
-  const { error } = await supabase.rpc('csf_correct_result', {
+  const { error } = await supabase.rpc('csf_correct_result_v2', {
     p_match_id: matchId,
     p_home_score: Number(formData.get('homeScore') ?? 0),
     p_away_score: Number(formData.get('awayScore') ?? 0),
     p_reason: String(formData.get('reason') ?? ''),
+    p_home_penalties: formData.get('homePenalties') ? Number(formData.get('homePenalties')) : null,
+    p_away_penalties: formData.get('awayPenalties') ? Number(formData.get('awayPenalties')) : null,
   });
   if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Correction impossible.'));
   revalidatePath(`/csfmmph/seasons/${seasonId}`);

@@ -3,10 +3,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import type { CsfChampionship } from '@/lib/csfmmph/types';
+import type { CsfChampionship, CsfPhaseStandingRow, CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
-import { getSeason, getSeasonStandings } from '@/server/csfmmph/data';
+import {
+  getPhaseStandings, getSeason, getSeasonFinalRanking, getSeasonRegistration, getSeasonStandings,
+  listClubs, listMemberApplications, listSeasonPhases,
+} from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
+import { getCsfSession } from '@/server/csfmmph/session';
+import { submitApplicationAction } from '../../competition-actions';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -19,7 +24,21 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   const season = await getSeason(id);
   if (!season) notFound();
 
-  const [standings, matches] = await Promise.all([getSeasonStandings(id), listSeasonMatches(id)]);
+  const session = await getCsfSession();
+  const [standings, matches, phases, registration, clubs, applications, finalRanking] = await Promise.all([
+    getSeasonStandings(id),
+    listSeasonMatches(id),
+    listSeasonPhases(id),
+    getSeasonRegistration(id),
+    listClubs(),
+    session ? listMemberApplications(session.member.id) : Promise.resolve([] as CsfSeasonApplication[]),
+    getSeasonFinalRanking(id),
+  ]);
+  const phaseTables = await Promise.all(phases.map(async (phase) => ({
+    phase,
+    rows: await getPhaseStandings(phase.id),
+  })));
+  const currentApplication = applications.find((application) => application.season_id === id && application.status !== 'withdrawn');
   const db = csfPublicClient();
 
   let championship: Pick<CsfChampionship, 'id' | 'name' | 'slug'> | null = null;
@@ -98,9 +117,11 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
       </section>
 
       <nav className="csf-jump-nav" aria-label="Sections de la saison">
+        {phases.length > 0 ? <a href="#phases">Phases</a> : null}
         <a href="#classement">Classement</a>
         <a href="#buteurs">Buteurs</a>
         <a href="#calendrier">Calendrier</a>
+        {finalRanking.length > 0 ? <a href="#final">Classement final</a> : null}
       </nav>
 
       {champion ? (
@@ -121,6 +142,71 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
               <div className="csf-stat"><b>{formatDate(season.closed_at)}</b><span>Clôture</span></div>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {season.status === 'registration' && registration ? (
+        <section className="csf-section">
+          <SectionHead kicker="Candidatures" title="Rejoindre cette compétition" />
+          <div className="csf-card">
+            <p className="csf-small csf-muted">
+              Places : {season.participant_count} / {registration.max_participants ?? 'illimité'} · Clôture : {formatDate(registration.registration_closes_at)}
+            </p>
+            {!session ? (
+              <Link href="/csfmmph/login" className="csf-btn csf-btn--gold">Se connecter</Link>
+            ) : currentApplication ? (
+              <div className="csf-alert">Candidature : <StatusBadge status={currentApplication.status} /></div>
+            ) : (
+              <form className="csf-form" action={submitApplicationAction}>
+                <input type="hidden" name="seasonId" value={season.id} />
+                {registration.team_selection_enabled ? (
+                  <div className="csf-field">
+                    <label className="csf-label" htmlFor="application-club">Club réel</label>
+                    <select className="csf-select" id="application-club" name="clubId" required>
+                      <option value="">Choisir un club</option>
+                      {clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}
+                    </select>
+                  </div>
+                ) : <input type="hidden" name="clubId" value="" />}
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="application-message">Message</label>
+                  <input className="csf-input" id="application-message" name="message" maxLength={300} />
+                </div>
+                <button className="csf-btn csf-btn--gold" type="submit">Déposer ma candidature</button>
+              </form>
+            )}
+          </div>
+        </section>
+      ) : null}
+
+      {phaseTables.length > 0 ? (
+        <section className="csf-section">
+          <SectionHead kicker="Architecture sportive" title="Phases de la compétition" id="phases" />
+          {phaseTables.map(({ phase, rows }) => {
+            const typedRows = rows as CsfPhaseStandingRow[];
+            const groups = [...new Set(typedRows.map((row) => row.group_name).filter(Boolean))] as string[];
+            return (
+              <div key={phase.id} className="csf-card" style={{ marginBottom: 16 }}>
+                <div className="csf-card-head">
+                  <div>
+                    <div className="csf-kicker">Phase {phase.ordinal} · {phase.phase_type}</div>
+                    <h3 className="csf-card-title">{phase.name}</h3>
+                  </div>
+                  <StatusBadge status={phase.status} />
+                </div>
+                {typedRows.length === 0 ? (
+                  <p className="csf-small csf-muted">Aucun classement disponible pour cette phase.</p>
+                ) : groups.length > 0 ? groups.map((group) => (
+                  <div key={group} style={{ marginTop: 12 }}>
+                    <h4 className="csf-h3">{group}</h4>
+                    <StandingsTable rows={typedRows.filter((row) => row.group_name === group)} />
+                  </div>
+                )) : (
+                  <StandingsTable rows={typedRows} />
+                )}
+              </div>
+            );
+          })}
         </section>
       ) : null}
 
@@ -194,6 +280,34 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           </div>
         )}
       </section>
+
+      {finalRanking.length > 0 ? (
+        <section className="csf-section">
+          <SectionHead kicker="Officiel" title="Classement final" id="final" />
+          <div className="csf-table-wrap">
+            <table className="csf-table">
+              <thead>
+                <tr><th>#</th><th>Participation</th><th className="num">J</th><th className="num">V</th><th className="num">N</th><th className="num">D</th><th className="num">BP</th><th className="num">BC</th><th className="num">Pts</th></tr>
+              </thead>
+              <tbody>
+                {finalRanking.map((row) => (
+                  <tr key={row.participation_id}>
+                    <td>{row.position}</td>
+                    <td>{row.group_name ? `${row.group_name} · ` : ''}{row.phase_reached ?? 'Participant'}</td>
+                    <td className="num">{row.played}</td>
+                    <td className="num">{row.wins}</td>
+                    <td className="num">{row.draws}</td>
+                    <td className="num">{row.losses}</td>
+                    <td className="num">{row.goals_for}</td>
+                    <td className="num">{row.goals_against}</td>
+                    <td className="num">{row.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

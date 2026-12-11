@@ -226,43 +226,88 @@ export function groupKnockoutFixtures(
   }
 
   const groups = [...new Set(results.map((result) => result.group_name))].sort();
-  const firsts: string[] = [];
-  const seconds: string[] = [];
-  const others: string[] = [];
+  const qualified: Array<{ id: string; group: string; position: number }> = [];
 
   for (const group of groups) {
     const rows = [...table.values()].filter((entry) => entry.group === group).sort(compareGroupRows);
     if (rows.length < qualifiersPerGroup) {
       throw new Error(`Groupe ${group} incomplet pour déterminer les qualifiés.`);
     }
-    rows.slice(0, qualifiersPerGroup).forEach((entry, index) => {
-      if (index === 0) firsts.push(entry.id);
-      else if (index === 1) seconds.push(entry.id);
-      else others.push(entry.id);
+    rows.slice(0, qualifiersPerGroup).forEach((entry, position) => {
+      qualified.push({ id: entry.id, group, position });
     });
   }
 
-  const seeded = [...firsts, ...seconds, ...others];
-  const size = seeded.length;
+  const size = qualified.length;
   if (size < 2) throw new Error('Au moins deux qualifiés sont requis.');
   if ((size & (size - 1)) !== 0) {
     throw new Error('Le nombre de qualifiés doit être une puissance de 2 (4, 8, 16…).');
   }
 
+  // Croisement : un premier de groupe évite autant que possible un qualifié
+  // issu du même groupe. Les autres qualifiés complètent le tableau.
+  const pairs: Array<[string, string]> = [];
+  const firsts = qualified
+    .filter((entry) => entry.position === 0)
+    .sort((a, b) => a.group.localeCompare(b.group));
+  const others = qualified
+    .filter((entry) => entry.position > 0)
+    .sort((a, b) => a.position - b.position || a.group.localeCompare(b.group));
+
+  if (firsts.length === qualified.length) {
+    const ordered = [...qualified].sort((a, b) => a.group.localeCompare(b.group));
+    while (ordered.length > 0) {
+      const first = ordered.shift();
+      const second = ordered.shift();
+      if (first && second) pairs.push([first.id, second.id]);
+      else if (first) pairs.push([first.id, '__BYE__']);
+    }
+  } else {
+    for (const seed of firsts) {
+      let opponentIndex = others.findIndex((entry) => entry.group !== seed.group);
+      if (opponentIndex < 0) opponentIndex = 0;
+      const opponent = others.splice(opponentIndex, 1)[0];
+      pairs.push([seed.id, opponent ? opponent.id : '__BYE__']);
+    }
+    while (others.length > 0) {
+      const first = others.shift();
+      const second = others.shift();
+      if (first && second) pairs.push([first.id, second.id]);
+      else if (first) pairs.push([first.id, '__BYE__']);
+    }
+  }
+
   const fixtures: FixtureDraft[] = [];
   const firstBase = size / 2;
-  for (let index = 0; index < firstBase; index += 1) {
-    fixtures.push({
-      stage: 'knockout',
-      round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
-      matchday: null,
-      group_name: null,
-      bracket_slot: firstBase + index,
-      leg: 1,
-      home_participation_id: seeded[index],
-      away_participation_id: seeded[size - 1 - index],
-    });
-  }
+  pairs.slice(0, firstBase).forEach(([home, away], index) => {
+    if (home === '__BYE__' || away === '__BYE__') {
+      const winner = home === '__BYE__' ? away : home;
+      const parent = Math.floor((firstBase + index) / 2);
+      const side = (firstBase + index) % 2 === 0 ? 'home' : 'away';
+      fixtures.push({
+        stage: 'knockout',
+        round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
+        matchday: null,
+        group_name: null,
+        bracket_slot: firstBase + index,
+        leg: 1,
+        home_participation_id: side === 'home' ? winner : null,
+        away_participation_id: side === 'away' ? winner : null,
+      });
+      void parent;
+    } else {
+      fixtures.push({
+        stage: 'knockout',
+        round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
+        matchday: null,
+        group_name: null,
+        bracket_slot: firstBase + index,
+        leg: 1,
+        home_participation_id: home,
+        away_participation_id: away,
+      });
+    }
+  });
 
   for (let round = 2; round <= Math.log2(size); round += 1) {
     const matches = size / 2 ** round;

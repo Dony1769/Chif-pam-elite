@@ -1,0 +1,59 @@
+name: CSFMMPH · migrations staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action à exécuter"
+        required: true
+        default: preflight
+        type: choice
+        options:
+          - preflight
+          - apply
+      confirmation:
+        description: "Pour apply, saisir APPLIQUER-STAGING"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: csfmmph-staging-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrations:
+    name: PostgreSQL staging
+    runs-on: ubuntu-latest
+    environment: csfmmph-staging
+    env:
+      SUPABASE_STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+      CSFMMPH_CONFIRM: ${{ inputs.confirmation }}
+      CSFMMPH_REPORT: /tmp/csfmmph-preflight.txt
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer le client PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Préflight ou application
+        run: |
+          chmod +x scripts/csfmmph-apply-migrations.sh
+          if [ "${{ inputs.action }}" = "preflight" ]; then
+            bash scripts/csfmmph-apply-migrations.sh preflight
+          else
+            bash scripts/csfmmph-apply-migrations.sh apply
+          fi
+
+      - name: Conserver le rapport de préflight
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csfmmph-preflight-${{ github.run_id }}
+          path: /tmp/csfmmph-preflight.txt
+          if-no-files-found: warn

@@ -17,6 +17,7 @@ const BUCKETS = new Set([
   'csf-championship-logos',
   'csf-trophy-assets',
   'csf-news-images',
+  'csf-club-logos',
 ]);
 
 export async function POST(request: Request) {

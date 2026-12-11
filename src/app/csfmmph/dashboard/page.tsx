@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
-import type { CsfSeason } from '@/lib/csfmmph/types';
+import type { CsfQualification, CsfSeason, CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { markNotificationReadAction } from '../actions';
+import { withdrawApplicationAction } from '../competition-actions';
 
 export const metadata: Metadata = { title: 'Mon espace' };
 
@@ -13,10 +14,12 @@ export default async function DashboardPage() {
   const session = await requireCsfMember();
   const supabase = await csfServerClient();
 
-  const [{ data: participations }, { data: notifications }, { data: awards }] = await Promise.all([
+  const [{ data: participations }, { data: notifications }, { data: awards }, { data: applications }, { data: qualifications }] = await Promise.all([
     supabase.from('csf_participations').select('*').eq('member_id', session.userId).order('joined_at', { ascending: false }),
     supabase.from('csf_notifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
     supabase.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', session.userId).order('awarded_at', { ascending: false }),
+    supabase.from('csf_season_applications').select('*, csf_seasons(label, status)').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    supabase.from('csf_qualifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
   ]);
 
   const seasonIds = (participations ?? []).map((p) => p.season_id);
@@ -122,6 +125,62 @@ export default async function DashboardPage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="csf-grid csf-grid--2">
+        <section className="csf-section">
+          <SectionHead kicker="Candidatures" title="Mes demandes d’inscription" />
+          {!applications || applications.length === 0 ? (
+            <Empty>
+              Aucune candidature. <Link className="csf-gold" href="/csfmmph/competitions">Voir les compétitions ouvertes</Link>
+            </Empty>
+          ) : (
+            <div className="csf-section">
+              {(applications as CsfSeasonApplication[]).map((application) => {
+                const season = application.csf_seasons as { label?: string; status?: string } | null;
+                return (
+                  <div key={application.id} className="csf-card">
+                    <div className="csf-spread">
+                      <span className="csf-card-title">{season?.label ?? 'Saison'}</span>
+                      <StatusBadge status={application.status} />
+                    </div>
+                    <div className="csf-card-foot">
+                      <span className="csf-small csf-muted">{formatDate(application.created_at)}</span>
+                      {application.status === 'pending' || application.status === 'waitlisted' ? (
+                        <form action={withdrawApplicationAction}>
+                          <input type="hidden" name="applicationId" value={application.id} />
+                          <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Retirer</button>
+                        </form>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="csf-section">
+          <SectionHead kicker="Passerelles" title="Mes qualifications" />
+          {!qualifications || qualifications.length === 0 ? (
+            <Empty>Les qualifications acquises apparaîtront ici.</Empty>
+          ) : (
+            <div className="csf-section">
+              {(qualifications as CsfQualification[]).map((qualification) => (
+                <div key={qualification.id} className="csf-card">
+                  <div className="csf-spread">
+                    <span className="csf-card-title">Position {qualification.final_position}</span>
+                    <StatusBadge status={qualification.status} />
+                  </div>
+                  <div className="csf-card-foot">
+                    <span className="csf-small csf-muted">{qualification.qualification_type}</span>
+                    <span className="csf-small csf-gold">{qualification.target_season_id ? 'Place attribuée' : 'En attente'}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>

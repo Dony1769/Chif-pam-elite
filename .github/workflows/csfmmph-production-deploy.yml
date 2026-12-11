@@ -1,0 +1,89 @@
+name: CSFMMPH · production
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action à exécuter"
+        required: true
+        default: preflight
+        type: choice
+        options:
+          - preflight
+          - deploy
+      confirmation:
+        description: "Pour deploy, saisir APPLIQUER-PRODUCTION"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: csfmmph-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    name: Migrations et compte principal
+    runs-on: ubuntu-latest
+    environment: csfmmph-production
+    env:
+      CSFMMPH_TARGET: production
+      CSFMMPH_DB_URL: ${{ secrets.SUPABASE_PRODUCTION_DB_URL }}
+      CSFMMPH_CONFIRM: ${{ inputs.confirmation }}
+      CSFMMPH_REPORT: /tmp/csfmmph-preflight.txt
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_PRODUCTION_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_PRODUCTION_SERVICE_ROLE_KEY }}
+      CSF_PRINCIPAL_1_EMAIL: ${{ secrets.CSF_PRINCIPAL_1_EMAIL }}
+      CSF_PRINCIPAL_1_PASSWORD: ${{ secrets.CSF_PRINCIPAL_1_PASSWORD }}
+      CSF_PRINCIPAL_1_NICKNAME: ${{ secrets.CSF_PRINCIPAL_1_NICKNAME }}
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer le client PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Préflight production
+        run: |
+          chmod +x scripts/csfmmph-apply-migrations.sh
+          bash scripts/csfmmph-apply-migrations.sh preflight
+
+      - name: Sauvegarde du schéma avant migration
+        if: inputs.action == 'deploy'
+        run: |
+          pg_dump "$CSFMMPH_DB_URL" --schema-only --no-owner --no-privileges \
+            --file="$RUNNER_TEMP/csfmmph-schema-before.sql"
+          test -s "$RUNNER_TEMP/csfmmph-schema-before.sql"
+
+      - name: Appliquer les migrations CSFMMPH
+        if: inputs.action == 'deploy'
+        run: bash scripts/csfmmph-apply-migrations.sh apply
+
+      - name: Installer Node.js
+        if: inputs.action == 'deploy'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances serveur
+        if: inputs.action == 'deploy'
+        run: npm ci --ignore-scripts
+
+      - name: Créer le compte principal HUIKLOM
+        if: inputs.action == 'deploy'
+        run: node scripts/csfmmph-bootstrap-principals.mjs
+
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csfmmph-production-${{ github.run_id }}
+          path: |
+            /tmp/csfmmph-preflight.txt
+            /tmp/csfmmph-schema-before.sql
+          if-no-files-found: warn

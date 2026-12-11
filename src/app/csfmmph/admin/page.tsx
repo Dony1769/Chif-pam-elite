@@ -6,14 +6,13 @@ import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import {
-  createChampionshipAction,
   createFormatAction,
-  createSeasonAction,
   grantRoleAction,
   inductHallOfFameAction,
   revokeRoleAction,
   saveAnnouncementAction,
 } from '../actions';
+import { createChampionshipV2Action, createSeasonV2Action } from '../competition-actions';
 
 export const metadata: Metadata = { title: 'Administration' };
 
@@ -64,7 +63,12 @@ export default async function AdminPage({
               {' · '}{session.member.nickname}
             </p>
           </div>
-          <Link href="/csfmmph" className="csf-btn csf-btn--ghost">Retour au site</Link>
+          <div className="csf-row">
+            {session.isPrincipal || session.championshipIds.length > 0 ? <Link href="/csfmmph/admin/applications" className="csf-btn csf-btn--ghost csf-btn--sm">Candidatures</Link> : null}
+            {session.isPrincipal ? <Link href="/csfmmph/admin/qualifications" className="csf-btn csf-btn--ghost csf-btn--sm">Qualifications</Link> : null}
+            {session.isPrincipal ? <Link href="/csfmmph/admin/formats" className="csf-btn csf-btn--ghost csf-btn--sm">Formats</Link> : null}
+            <Link href="/csfmmph" className="csf-btn csf-btn--ghost">Retour au site</Link>
+          </div>
         </div>
       </section>
 
@@ -75,7 +79,7 @@ export default async function AdminPage({
         <div className="csf-grid csf-grid--2">
           <section className="csf-section">
             <SectionHead kicker="Championnats" title="Créer un championnat permanent" />
-            <form className="csf-card csf-form" action={createChampionshipAction}>
+            <form className="csf-card csf-form" action={createChampionshipV2Action}>
               <div className="csf-form-row">
                 <div className="csf-field">
                   <label className="csf-label" htmlFor="slug">Identifiant (slug)</label>
@@ -90,12 +94,31 @@ export default async function AdminPage({
                 <label className="csf-label" htmlFor="name">Nom officiel</label>
                 <input className="csf-input" id="name" name="name" required maxLength={120} />
               </div>
+              <div className="csf-form-row">
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="kind">Catégorie</label>
+                  <select className="csf-select" id="kind" name="kind" defaultValue="league">
+                    <option value="league">Championnat</option>
+                    <option value="cup">Coupe</option>
+                    <option value="special">Compétition spéciale</option>
+                  </select>
+                </div>
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="tier">Niveau</label>
+                  <input className="csf-input" id="tier" name="tier" type="number" min={1} max={10} placeholder="1" />
+                </div>
+                <label className="csf-check"><input type="checkbox" name="isPermanent" defaultChecked /> Championnat permanent</label>
+              </div>
               <div className="csf-field">
                 <label className="csf-label" htmlFor="description">Description</label>
                 <textarea className="csf-textarea" id="description" name="description" maxLength={600} />
               </div>
               <button className="csf-btn csf-btn--gold" type="submit">Créer le championnat</button>
             </form>
+            <div className="csf-row" style={{ marginTop: 10 }}>
+              <Link className="csf-btn csf-btn--ghost csf-btn--sm" href="/csfmmph/admin/formats">Constructeur multi-phases</Link>
+              <Link className="csf-btn csf-btn--ghost csf-btn--sm" href="/csfmmph/admin/clubs">Catalogue des clubs</Link>
+            </div>
           </section>
 
           <section className="csf-section">
@@ -149,7 +172,7 @@ export default async function AdminPage({
 
           <section className="csf-section">
             <SectionHead kicker="Saisons" title="Créer une saison" />
-            <form className="csf-card csf-form" action={createSeasonAction}>
+            <form className="csf-card csf-form" action={createSeasonV2Action}>
               <div className="csf-field">
                 <label className="csf-label" htmlFor="championshipId">Championnat</label>
                 <select className="csf-select" id="championshipId" name="championshipId" required>
@@ -184,6 +207,27 @@ export default async function AdminPage({
                   <label className="csf-label" htmlFor="endDate">Fin</label>
                   <input className="csf-input" id="endDate" name="endDate" type="date" />
                 </div>
+              </div>
+              <div className="csf-form-row">
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="editionNo">Édition</label>
+                  <input className="csf-input" id="editionNo" name="editionNo" maxLength={20} placeholder="2026" />
+                </div>
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="minParticipants">Minimum</label>
+                  <input className="csf-input" id="minParticipants" name="minParticipants" type="number" min={2} defaultValue={2} />
+                </div>
+                <div className="csf-field">
+                  <label className="csf-label" htmlFor="maxParticipants">Maximum</label>
+                  <input className="csf-input" id="maxParticipants" name="maxParticipants" type="number" min={2} placeholder="64" />
+                </div>
+              </div>
+              <div className="csf-row">
+                <label className="csf-check"><input type="checkbox" name="teamSelection" defaultChecked /> Sélection de club obligatoire</label>
+                <label className="csf-check"><input type="checkbox" name="waitlist" defaultChecked /> Liste d’attente</label>
+                <label className="csf-check"><input type="checkbox" name="duplicateClubs" /> Clubs dupliqués autorisés</label>
+                <label className="csf-check"><input type="checkbox" name="requiresApproval" defaultChecked /> Validation ADM requise</label>
+                <label className="csf-check"><input type="checkbox" name="autoAccept" /> Acceptation automatique</label>
               </div>
               <button className="csf-btn csf-btn--gold" type="submit">Créer la saison</button>
             </form>

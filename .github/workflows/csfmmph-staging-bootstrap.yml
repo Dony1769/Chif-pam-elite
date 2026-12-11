@@ -1,0 +1,54 @@
+name: CSFMMPH · bootstrap ADM staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Saisir CREER-ADM-STAGING"
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: csfmmph-staging-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Créer les deux ADM principaux de staging
+    runs-on: ubuntu-latest
+    environment: csfmmph-staging
+    env:
+      CONFIRMATION: ${{ inputs.confirmation }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_STAGING_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_STAGING_SERVICE_ROLE_KEY }}
+      CSF_PRINCIPAL_1_EMAIL: ${{ secrets.CSF_STAGING_PRINCIPAL_1_EMAIL }}
+      CSF_PRINCIPAL_1_PASSWORD: ${{ secrets.CSF_STAGING_PRINCIPAL_1_PASSWORD }}
+      CSF_PRINCIPAL_1_NICKNAME: ${{ secrets.CSF_STAGING_PRINCIPAL_1_NICKNAME }}
+      CSF_PRINCIPAL_2_EMAIL: ${{ secrets.CSF_STAGING_PRINCIPAL_2_EMAIL }}
+      CSF_PRINCIPAL_2_PASSWORD: ${{ secrets.CSF_STAGING_PRINCIPAL_2_PASSWORD }}
+      CSF_PRINCIPAL_2_NICKNAME: ${{ secrets.CSF_STAGING_PRINCIPAL_2_NICKNAME }}
+    steps:
+      - name: Vérifier la confirmation
+        run: |
+          if [ "$CONFIRMATION" != "CREER-ADM-STAGING" ]; then
+            echo "Confirmation incorrecte." >&2
+            exit 1
+          fi
+
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances serveur
+        run: npm ci --ignore-scripts
+
+      - name: Provisionner les ADM principaux
+        run: node scripts/csfmmph-bootstrap-principals.mjs

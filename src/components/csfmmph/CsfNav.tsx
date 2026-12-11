@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  ClipboardList,
   Home,
   LogIn,
   Medal,
@@ -37,6 +38,7 @@ type NavItem = {
 
 const PRIMARY: NavItem[] = [
   { href: '/csfmmph/championships', label: 'Championnats', icon: Trophy },
+  { href: '/csfmmph/competitions', label: 'Inscriptions', icon: ClipboardList },
   { href: '/csfmmph/players', label: 'Players', icon: Users },
   { href: '/csfmmph/rankings', label: 'Classements', icon: BarChart3 },
   { href: '/csfmmph/trophies', label: 'Palmarès', icon: Medal },
@@ -47,9 +49,10 @@ const PRIMARY: NavItem[] = [
 
 const MOBILE: NavItem[] = [
   { href: '/csfmmph', label: 'Accueil', icon: Home },
-  { href: '/csfmmph/championships', label: 'Compétitions', icon: Trophy },
+  { href: '/csfmmph/championships', label: 'Ligues', icon: Trophy },
+  { href: '/csfmmph/competitions', label: 'Inscrire', icon: ClipboardList },
   { href: '/csfmmph/players', label: 'Players', icon: Users },
-  { href: '/csfmmph/rankings', label: 'Classements', icon: BarChart3 },
+  { href: '/csfmmph/rankings', label: 'Classement', icon: BarChart3 },
 ];
 
 const SECONDARY: NavItem[] = [

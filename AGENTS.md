@@ -18,6 +18,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Runbook : `supabase/CSFMMPH_DEPLOY.md`. Ne pas appliquer les migrations en production sans validation.
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
 - Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql`.
+- Vérification locale complète des migrations : PostgreSQL 17 + shim `auth.users`/`auth.uid()`/`storage` ; appliquer les migrations dans l'ordre et garder un trigger d'inscription unique sur `auth.users` pour le routeur d'auth.
 
 ## Invariants métier
 
