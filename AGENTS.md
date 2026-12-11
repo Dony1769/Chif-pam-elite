@@ -19,6 +19,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
 - Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql`.
 - Vérification locale complète des migrations : PostgreSQL 17 + shim `auth.users`/`auth.uid()`/`storage` ; appliquer les migrations dans l'ordre et garder un trigger d'inscription unique sur `auth.users` pour le routeur d'auth.
+- Cycle de saison : `src/lib/csfmmph/cycle.ts` + `src/app/csfmmph/competition-actions.ts`. Il n'utilise que les RPC déjà présentes (`csf_create_format_v2`, `csf_create_season_v2`, `csf_set_participants`, `csf_replace_fixtures`, `csf_close_season_v2`). Aucune migration de cycle n'est nécessaire.
+- Détection sans drapeau : les championnats `kind = 'league'` sont principaux ; la compétition dont le nom contient `Champions` reçoit les qualifiés. Ne pas réintroduire de colonnes `is_main` / `is_champions_league`.
 
 ## Invariants métier
 
