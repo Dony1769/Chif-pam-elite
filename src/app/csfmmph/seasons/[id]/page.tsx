@@ -13,7 +13,7 @@ import {
   listMemberApplications, listSeasonPhases,
 } from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
-import { getCsfSession } from '@/server/csfmmph/session';
+import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -131,6 +131,14 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
               {season.status === 'archived' || season.status === 'completed' ? (
                 <Link href={`/csfmmph/seasons/${season.id}/ceremony`} className="csf-btn csf-btn--gold csf-btn--sm">
                   Cérémonie de clôture
+                </Link>
+              ) : null}
+              {session && canManageChampionship(session, season.championship_id) ? (
+                <Link
+                  href={`/csfmmph/admin/championships/${season.championship_id}?season=${season.id}`}
+                  className="csf-btn csf-btn--ghost csf-btn--sm"
+                >
+                  Clubs et logos
                 </Link>
               ) : null}
             </div>

@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ParticipationLogoUploader } from '@/components/csfmmph/ParticipationLogoUploader';
 import { CsfLogo, Empty, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import type { CsfChampionship, CsfSeason, CsfStandingRow } from '@/lib/csfmmph/types';
+import type { CsfChampionship, CsfClub, CsfSeason, CsfStandingRow } from '@/lib/csfmmph/types';
+import { getSeasonStandings } from '@/server/csfmmph/data';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { canManageChampionship, requireCsfMember } from '@/server/csfmmph/session';
 import {
@@ -17,7 +18,12 @@ import {
   submitResultAction,
   validateResultAction,
 } from '../../../actions';
-import { generatePhaseAction, placePendingQualificationsAction, setParticipationClubAction } from '../../../competition-actions';
+import {
+  generatePhaseAction,
+  placePendingQualificationsAction,
+  setParticipationClubAction,
+  setSeasonClubsAction,
+} from '../../../competition-actions';
 
 export const metadata: Metadata = { title: 'Gestion du championnat' };
 
@@ -55,18 +61,24 @@ export default async function ChampionshipAdminPage({
   let standings: CsfStandingRow[] = [];
   let assets = new Map<string, string>();
   let phases: Array<Record<string, unknown>> = [];
+  let seasonClubs: CsfClub[] = [];
 
   if (selectedSeason) {
-    const [{ data: parts }, { data: matchRows }, { data: standingsRows }, { data: phaseRows }] = await Promise.all([
+    const [{ data: parts }, { data: matchRows }, standingsRows, { data: phaseRows }, { data: seasonClubRows }] = await Promise.all([
       supabase.from('csf_participations').select('*, csf_members(nickname, community_code)').eq('season_id', selectedSeason.id),
       supabase.from('csf_matches').select('*').eq('season_id', selectedSeason.id).order('matchday', { ascending: true, nullsFirst: false }),
-      supabase.rpc('csf_season_standings', { p_season_id: selectedSeason.id }),
+      getSeasonStandings(selectedSeason.id),
       supabase.from('csf_season_phases').select('*').eq('season_id', selectedSeason.id).order('ordinal'),
+      supabase.from('csf_season_clubs').select('club_id, csf_clubs(*)').eq('season_id', selectedSeason.id).eq('active', true),
     ]);
     phases = phaseRows ?? [];
+    seasonClubs = (seasonClubRows ?? [])
+      .map((row) => (row as unknown as { csf_clubs?: CsfClub | null }).csf_clubs)
+      .filter((club): club is CsfClub => Boolean(club))
+      .sort((a, b) => a.name.localeCompare(b.name));
     participations = parts ?? [];
     matches = matchRows ?? [];
-    standings = (standingsRows ?? []) as CsfStandingRow[];
+    standings = standingsRows ?? [];
 
     const matchIds = matches.map((m) => m.id as string);
     if (matchIds.length > 0) {
@@ -89,6 +101,14 @@ export default async function ChampionshipAdminPage({
   }
 
   const participationMap = new Map(participations.map((p) => [p.id as string, p]));
+  const seasonClubIds = new Set(seasonClubs.map((club) => club.id));
+  const clubHolders = new Map<string, string>();
+  for (const participation of participations) {
+    const clubId = participation.club_id as string | null;
+    if (!clubId) continue;
+    const member = participation.csf_members as { nickname?: string } | null;
+    clubHolders.set(clubId, member?.nickname ?? 'Player');
+  }
   const selectedIds = new Set(participations.map((p) => p.member_id as string));
   const sideName = (participationId: string | null) => {
     if (!participationId) return 'À déterminer';
@@ -245,13 +265,20 @@ export default async function ChampionshipAdminPage({
             </section>
 
             <section className="csf-section">
-              <SectionHead kicker="Logos de participation" title="Images de cette saison" />
+              <SectionHead kicker="Identité de participation" title="Clubs et logos des players" id="participants" />
               {participations.length === 0 ? (
                 <Empty>Ajoutez d’abord des participants.</Empty>
               ) : (
                 <div className="csf-card csf-form">
+                  {seasonClubs.length === 0 ? (
+                    <p className="csf-hint">
+                      Aucun club n’est encore autorisé dans cette saison : cochez-en dans « Clubs autorisés »
+                      plus bas pour pouvoir en affecter un.
+                    </p>
+                  ) : null}
                   {participations.map((participation) => {
                     const member = participation.csf_members as { nickname?: string } | null;
+                    const currentClubId = String(participation.club_id ?? '');
                     return (
                       <div key={participation.id as string} className="csf-row" style={{ alignItems: 'flex-start' }}>
                         <CsfLogo path={sideLogo(participation.id as string)} name={member?.nickname ?? 'Player'} />
@@ -260,13 +287,22 @@ export default async function ChampionshipAdminPage({
                             participationId={participation.id as string}
                             seasonId={selectedSeason.id}
                             name={member?.nickname ?? 'Player'}
+                            currentPath={sideLogo(participation.id as string)}
                           />
                           <form className="csf-row" action={setParticipationClubAction} style={{ marginTop: 6 }}>
                             <input type="hidden" name="seasonId" value={selectedSeason.id} />
                             <input type="hidden" name="participationId" value={participation.id as string} />
-                            <select className="csf-select" name="clubId" defaultValue={String(participation.club_id ?? '')} style={{ maxWidth: 220 }}>
+                            <select className="csf-select" name="clubId" defaultValue={currentClubId} style={{ maxWidth: 260 }}>
                               <option value="">Sans club</option>
-                              {clubList.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}
+                              {seasonClubs.map((club) => {
+                                const holder = clubHolders.get(club.id);
+                                const mine = currentClubId === club.id;
+                                return (
+                                  <option key={club.id} value={club.id} disabled={Boolean(holder) && !mine}>
+                                    {club.name}{holder && !mine ? ` · déjà pris (${holder})` : ''}
+                                  </option>
+                                );
+                              })}
                             </select>
                             <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Affecter</button>
                           </form>
@@ -278,6 +314,30 @@ export default async function ChampionshipAdminPage({
               )}
             </section>
           </div>
+
+          <section className="csf-section">
+            <SectionHead kicker="Catalogue" title="Clubs autorisés dans cette saison" id="clubs" />
+            <form className="csf-card csf-form" action={setSeasonClubsAction}>
+              <input type="hidden" name="seasonId" value={selectedSeason.id} />
+              <p className="csf-hint">
+                {seasonClubIds.size} club(s) autorisé(s). Chaque club ne peut être attribué qu’à un seul player.
+                Modifiable tant que le calendrier n’est pas généré ; un club déjà attribué ne peut pas être retiré.
+              </p>
+              <div className="csf-section" style={{ maxHeight: 320, overflowY: 'auto' }}>
+                {clubList.map((club) => (
+                  <label key={club.id} className="csf-check">
+                    <input type="checkbox" name="clubIds" value={club.id} defaultChecked={seasonClubIds.has(club.id)} />
+                    <span>
+                      {club.name}
+                      {club.league_name ? <span className="csf-small csf-muted"> · {club.league_name}</span> : null}
+                      {clubHolders.has(club.id) ? <span className="csf-small csf-muted"> · pris par {clubHolders.get(club.id)}</span> : null}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <button className="csf-btn csf-btn--ghost" type="submit">Enregistrer les clubs autorisés</button>
+            </form>
+          </section>
 
           <section className="csf-section">
             <SectionHead kicker="Classement" title="Classement en direct" />

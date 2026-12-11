@@ -2,16 +2,19 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { useState, useTransition } from 'react';
-import { attachParticipationLogoAction } from '@/app/csfmmph/actions';
+import { attachParticipationLogoAction, clearParticipationLogoAction } from '@/app/csfmmph/actions';
+import { CsfLogo } from '@/components/csfmmph/ui';
 
 export function ParticipationLogoUploader({
   participationId,
   seasonId,
   name,
+  currentPath,
 }: {
   participationId: string;
   seasonId: string;
   name: string;
+  currentPath?: string | null;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,15 +74,30 @@ export function ParticipationLogoUploader({
 
   return (
     <div className="csf-field">
-      <label className="csf-label" htmlFor={`logo-${participationId}`}>Logo · {name}</label>
-      <input
-        className="csf-input"
-        id={`logo-${participationId}`}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={onChange}
-        disabled={pending}
-      />
+      <div className="csf-row" style={{ alignItems: 'center', gap: 10 }}>
+        <CsfLogo path={currentPath ?? null} name={name} />
+        <div style={{ flex: 1 }}>
+          <label className="csf-label" htmlFor={`logo-${participationId}`}>Logo de participation · {name}</label>
+          <input
+            className="csf-input"
+            id={`logo-${participationId}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={onChange}
+            disabled={pending}
+          />
+          <span className="csf-hint">
+            Visible uniquement dans ce championnat, par tous les players de la communauté.
+          </span>
+        </div>
+        {currentPath ? (
+          <form action={clearParticipationLogoAction}>
+            <input type="hidden" name="participationId" value={participationId} />
+            <input type="hidden" name="seasonId" value={seasonId} />
+            <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit" disabled={pending}>Retirer</button>
+          </form>
+        ) : null}
+      </div>
       {pending ? <span className="csf-hint">Envoi…</span> : null}
       {error ? <span className="csf-small" style={{ color: 'var(--csf-danger)' }}>{error}</span> : null}
     </div>
