@@ -41,9 +41,8 @@ export function OverviewPanel({
         </header>
         {filled === 0 ? (
           <p className="csf-ch-note">La composition se dessine dès les premiers résultats validés.</p>
-        ) : (
-          <Lineup slots={lineup} />
-        )}
+        ) : null}
+        <Lineup slots={lineup} />
         <p className="csf-ch-note csf-ch-note--muted">
           Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
           Milieux et défenseurs : les plus réguliers. Une note par joueur, cumulée sur la saison.

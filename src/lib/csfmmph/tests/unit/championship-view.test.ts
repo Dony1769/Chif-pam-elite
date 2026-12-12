@@ -287,13 +287,12 @@ describe('buildLineup', () => {
 
   it('laisse des postes libres quand il y a moins de onze joueurs', () => {
     const lineup = buildLineup(standings, []);
-    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(8);
+    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(9);
   });
 
-  it('préfère les joueurs qui ont joué aux joueurs sans match', () => {
+  it('ignore les joueurs qui n’ont pas encore joué', () => {
     const lineup = buildLineup(standings, []);
-    const keeper = lineup.find((slot) => slot.role === 'GK');
-    expect(keeper?.player?.participationId).not.toBe('c');
+    expect(lineup.some((slot) => slot.player?.participationId === 'c')).toBe(false);
   });
 
   it('donne une note entre 3 et 10', () => {

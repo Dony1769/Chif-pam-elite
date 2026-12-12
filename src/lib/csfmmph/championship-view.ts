@@ -474,7 +474,9 @@ function roleScore(role: LineupRole, row: CsfStandingRow, cleanSheets: number): 
  */
 export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMatch[]): LineupSlot[] {
   const slots = emptySlots();
-  const pool = standings.map((row) => ({ row, cleanSheets: computeTeamExtras(matches, row.participation_id).cleanSheets }));
+  const pool = standings
+    .filter((row) => row.played > 0)
+    .map((row) => ({ row, cleanSheets: computeTeamExtras(matches, row.participation_id).cleanSheets }));
   if (pool.length === 0) return slots;
 
   const remaining = [...pool];
