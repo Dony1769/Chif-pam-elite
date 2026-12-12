@@ -11,7 +11,9 @@ function readCookies(header: string | null) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const response = NextResponse.redirect(new URL('/csfmmph/dashboard', request.url));
+  const requested = url.searchParams.get('next');
+  const destination = requested && requested.startsWith('/csfmmph/') ? requested : '/csfmmph/dashboard';
+  const response = NextResponse.redirect(new URL(destination, request.url));
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',

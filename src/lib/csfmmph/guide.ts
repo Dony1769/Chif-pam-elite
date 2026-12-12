@@ -511,9 +511,9 @@ export function guideForPath(pathname: string): CsfGuidePage {
           cta: { label: 'Voir les championnats', href: '/csfmmph/championships' },
         },
         {
-          selector: '#saisons',
-          title: 'Les éditions',
-          body: 'Chaque édition conserve ses participants, ses résultats et son champion, même après la clôture.',
+          selector: '.csf-tabs',
+          title: 'Histoire & archives',
+          body: 'L’onglet « Histoire & archives » conserve chaque édition clôturée avec ses participants, ses résultats et son champion.',
         },
       ],
     };

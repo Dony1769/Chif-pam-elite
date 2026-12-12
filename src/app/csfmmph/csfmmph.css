@@ -941,7 +941,8 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 .csf-check input { width: 18px; height: 18px; accent-color: var(--csf-gold); }
 
 /* Alertes */
-.csf-alert { padding: 12px 14px; border-radius: 11px; border: 1px solid var(--csf-line); background: rgba(255, 255, 255, 0.04); font-size: 14px; line-height: 1.5; }
+.csf-alert { display: flex; align-items: flex-start; gap: 9px; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--csf-line); background: rgba(255, 255, 255, 0.04); font-size: 14px; line-height: 1.5; }
+.csf-alert > svg { flex-shrink: 0; margin-top: 2px; }
 .csf-alert--error { border-color: rgba(255, 125, 141, 0.45); background: rgba(255, 125, 141, 0.1); color: #ffd7dc; }
 .csf-alert--success { border-color: rgba(67, 217, 163, 0.4); background: rgba(67, 217, 163, 0.1); color: #c8ffe9; }
 .csf-alert--info { border-color: rgba(91, 134, 255, 0.4); background: rgba(91, 134, 255, 0.1); color: #d7e4ff; }
@@ -1072,6 +1073,69 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 }
 .csf-auth-card__head { display: flex; flex-direction: column; gap: 6px; }
 .csf-auth-card__foot { margin: 0; }
+.csf-auth-card__foot > p { margin: 0; }
+
+/* Champs avec icône et mot de passe */
+.csf-input-wrap { position: relative; display: block; }
+.csf-input-wrap__icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--csf-faint);
+  pointer-events: none;
+  transition: color 180ms ease;
+}
+.csf-input-wrap:focus-within .csf-input-wrap__icon { color: var(--csf-gold); }
+.csf-input--icon { padding-left: 40px; }
+.csf-input--trailing { padding-right: 46px; }
+.csf-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--csf-muted);
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.csf-password-toggle:hover { color: var(--csf-gold-2); background: rgba(216, 180, 90, 0.1); border-color: rgba(216, 180, 90, 0.28); }
+.csf-password-toggle:focus-visible { outline: 2px solid var(--csf-gold); outline-offset: 1px; }
+.csf-label__opt { margin-left: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--csf-faint); }
+.csf-hint--warn { color: #ffc9a8; }
+.csf-hint--ok { color: #9ff0cf; }
+
+/* Robustesse du mot de passe */
+.csf-strength { display: grid; gap: 6px; margin-top: -6px; }
+.csf-strength__bars { display: flex; gap: 6px; }
+.csf-strength__bar { flex: 1; height: 4px; border-radius: 999px; background: rgba(170, 194, 230, 0.16); transition: background 220ms ease; }
+.csf-strength[data-score="1"] .csf-strength__bar.is-on { background: var(--csf-danger); }
+.csf-strength[data-score="2"] .csf-strength__bar.is-on { background: #e8b05a; }
+.csf-strength[data-score="3"] .csf-strength__bar.is-on { background: var(--csf-gold); }
+.csf-strength[data-score="4"] .csf-strength__bar.is-on { background: var(--csf-green); }
+.csf-strength__label { font-size: 11px; color: var(--csf-muted); }
+
+/* Boutons et liens d'authentification */
+.csf-btn--block { width: 100%; }
+.csf-btn--block:disabled { opacity: 0.7; }
+.csf-spin { animation: csf-spin 900ms linear infinite; }
+@keyframes csf-spin { to { transform: rotate(360deg); } }
+.csf-auth-row { display: flex; justify-content: flex-end; margin-top: -4px; }
+.csf-link-quiet { font-size: 12px; color: var(--csf-muted); text-decoration: none; border-bottom: 1px solid transparent; transition: color 160ms ease, border-color 160ms ease; }
+.csf-link-quiet:hover { color: var(--csf-gold-2); border-bottom-color: rgba(216, 180, 90, 0.5); }
+.csf-auth-done { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 18px; border-radius: 16px; border: 1px solid rgba(67, 217, 163, 0.32); background: rgba(67, 217, 163, 0.08); }
+.csf-auth-done__icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(67, 217, 163, 0.16); color: #9ff0cf; }
+.csf-auth-done p { margin: 0; }
+.csf-auth-done .csf-btn { margin-top: 4px; }
+
 
 /* Responsive */
 @media (max-width: 1120px) {
@@ -2272,3 +2336,18 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 .csf-match-line > a { flex: 1; min-width: 0; }
 
 .csf-match-line + .csf-match-line { margin-top: 8px; }
+
+/* Sélecteur de saison compact (page championnat) */
+.csf-season-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.csf-season-switch__link {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--csf-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--csf-muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 170ms ease, border-color 170ms ease, background 170ms ease;
+}
+.csf-season-switch__link:hover { color: var(--csf-gold-2); border-color: rgba(216, 180, 90, 0.45); background: rgba(216, 180, 90, 0.08); }
