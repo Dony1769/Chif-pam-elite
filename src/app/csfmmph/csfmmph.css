@@ -3502,9 +3502,11 @@ a.csf-hof:hover { border-color: rgba(246, 230, 182, 0.55); transform: translateY
 .csf-choice--accent::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 10px auto 10px 0;
   width: 3px;
-  background: linear-gradient(180deg, var(--csf-accent-1), transparent);
-  opacity: 0.85;
+  border-radius: 0 3px 3px 0;
+  background: var(--csf-accent);
+  box-shadow: 0 0 14px -2px var(--csf-accent);
+  opacity: 0.9;
 }
-.csf-choice--accent:hover::before { opacity: 1; }
+.csf-choice--accent:hover::before { opacity: 1; box-shadow: 0 0 20px 0 var(--csf-accent); }
