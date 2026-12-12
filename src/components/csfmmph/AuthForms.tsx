@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { createBrowserClient } from '@supabase/ssr';
 import { useState } from 'react';
 import {
   AlertCircle,
@@ -381,15 +382,19 @@ export function ResetRequestForm() {
     setPending(true);
     setError(null);
     const form = new FormData(event.currentTarget);
+    const email = String(form.get('email') ?? '').trim().toLowerCase();
     try {
-      const response = await fetch('/api/csfmmph/auth/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.get('email') }),
+      // createBrowserClient conserve le vérificateur PKCE en cookie : le callback
+      // serveur peut ainsi échanger le code du lien reçu par email.
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+      );
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/csfmmph/auth/callback?next=/csfmmph/mot-de-passe/nouveau`,
       });
-      const data = (await response.json()) as ApiResult;
-      if (!response.ok || !data.ok) {
-        setError(data.message ?? 'Demande impossible.');
+      if (resetError && resetError.status === 429) {
+        setError('Trop de demandes. Réessayez dans quelques minutes.');
         return;
       }
       setSent(true);
