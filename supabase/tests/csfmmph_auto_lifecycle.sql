@@ -282,4 +282,97 @@ begin
   end if;
 end $$;
 
+-- 4. Correction d'un résultat sur une saison clôturée -------------------------
+-- Un ADM de championnat peut corriger tant que la saison suivante n'est pas lancée.
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000101';
+select public.csf_grant_role('00000000-0000-0000-0000-000000000104', 'council', null, 'Entrée au conseil');
+select public.csf_grant_role(
+  '00000000-0000-0000-0000-000000000104', 'championship',
+  '00000000-0000-0000-0000-0000000001a1', 'Gestion du championnat');
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000104';
+select public.csf_correct_result_v2((select v from t_ids where k = 'm1'), 0, 3, 'Score inversé');
+
+do $$
+declare
+  v_champion uuid;
+  v_revisions int;
+begin
+  select champion_participation_id into v_champion
+    from public.csf_seasons where id = (select v from t_ids where k = 'season1');
+  if v_champion is distinct from (select v from t_ids where k = 'p2') then
+    raise exception 'ECHEC: le champion n''a pas suivi la correction.';
+  end if;
+  select count(*) into v_revisions
+    from public.csf_season_archive_revisions
+   where season_id = (select v from t_ids where k = 'season1');
+  if v_revisions < 1 then
+    raise exception 'ECHEC: la correction n''a pas créé de révision d''archive (%).', v_revisions;
+  end if;
+  if (select "position" from public.csf_season_standings((select v from t_ids where k = 'season1')) st
+       where st.participation_id = (select v from t_ids where k = 'p2')) <> 1 then
+    raise exception 'ECHEC: le classement n''a pas été recalculé.';
+  end if;
+end $$;
+
+-- Une fois la saison suivante lancée, la correction est refusée -----------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000101';
+insert into t_ids
+select 'season1b', public.csf_create_season_v2(
+  '00000000-0000-0000-0000-0000000001a1', 'Saison 2',
+  (select v from t_ids where k = 'version'), null, null, 'E2',
+  '{
+    "version": 2, "kind": "league_double", "cycle_kind": "league_double",
+    "points_win": 3, "points_draw": 1, "points_loss": 0, "forfeit_score": 3,
+    "tiebreakers": ["points"],
+    "phases": [{"code": "league", "name": "Championnat", "type": "league", "double_round": true}]
+  }'::jsonb,
+  '{"min_participants": 2, "max_participants": 2}'::jsonb);
+
+select public.csf_open_season_registration((select v from t_ids where k = 'season1b'));
+insert into t_ids select 's2a', public.csf_add_participant_manual(
+  (select v from t_ids where k = 'season1b'), '00000000-0000-0000-0000-000000000102', null, null);
+insert into t_ids select 's2b', public.csf_add_participant_manual(
+  (select v from t_ids where k = 'season1b'), '00000000-0000-0000-0000-000000000103', null, null);
+select public.csf_replace_fixtures((select v from t_ids where k = 'season1b'), jsonb_build_array(
+  jsonb_build_object('home_participation_id', (select v from t_ids where k = 's2a'),
+                     'away_participation_id', (select v from t_ids where k = 's2b'), 'matchday', 1)
+));
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000104';
+do $$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.csf_correct_result_v2(
+      (select v from t_ids where k = 'm1'), 1, 0, 'Trop tard');
+  exception when restrict_violation then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'ECHEC: correction autorisée alors que la saison suivante est lancée.';
+  end if;
+end $$;
+
+-- Un player sans rôle ne peut pas corriger -------------------------------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000103';
+do $$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.csf_correct_result_v2(
+      (select v from t_ids where k = 'm1'), 5, 0, 'Sans droits');
+  exception when insufficient_privilege then
+    v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'ECHEC: un player sans rôle a pu corriger un résultat.';
+  end if;
+end $$;
+
 select 'OK' as resultat;

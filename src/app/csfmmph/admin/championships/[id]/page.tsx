@@ -175,26 +175,44 @@ export default async function ChampionshipAdminPage({
           <section className="csf-card">
             <div className="csf-spread">
               <div>
-                <div className="csf-kicker">Saison en cours</div>
+                <div className="csf-kicker">{seasonLocked ? 'Saison clôturée' : 'Saison en cours'}</div>
                 <h2 className="csf-h2">{selectedSeason.label}</h2>
                 <p className="csf-small csf-muted">
                   {formatDate(selectedSeason.start_date)} → {formatDate(selectedSeason.end_date)} ·{' '}
                   {selectedSeason.participant_count} participants · {selectedSeason.match_count} matchs
                 </p>
                 <p className="csf-hint">
-                  {selectedSeason.status === 'registration'
-                    ? 'Inscriptions ouvertes : le calendrier se génère seul dès que l’effectif est complet.'
-                    : selectedSeason.match_count === 0
-                      ? 'Effectif complet : le calendrier se génère automatiquement.'
-                      : 'La saison se clôture seule quand le dernier match est validé.'}
+                  {seasonLocked
+                    ? 'Les résultats restent corrigeables tant que la saison suivante n’est pas lancée. Chaque correction est justifiée et versionnée.'
+                    : selectedSeason.status === 'registration'
+                      ? 'Inscriptions ouvertes : le calendrier se génère seul dès que l’effectif est complet.'
+                      : selectedSeason.match_count === 0
+                        ? 'Effectif complet : le calendrier se génère automatiquement.'
+                        : 'La saison se clôture seule quand le dernier match est validé.'}
                 </p>
+                {seasonList.length > 1 ? (
+                  <div className="csf-row" style={{ marginTop: 10 }}>
+                    <span className="csf-small csf-muted">Autres saisons :</span>
+                    {seasonList
+                      .filter((season) => season.id !== selectedSeason.id)
+                      .map((season) => (
+                        <Link
+                          key={season.id}
+                          href={`/csfmmph/admin/championships/${id}?season=${season.id}`}
+                          className="csf-btn csf-btn--ghost csf-btn--sm"
+                        >
+                          {season.label}
+                        </Link>
+                      ))}
+                  </div>
+                ) : null}
               </div>
               <div className="csf-actions">
                 <StatusBadge status={selectedSeason.status} />
                 <Link href={`/csfmmph/seasons/${selectedSeason.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">Vue publique</Link>
               </div>
             </div>
-            {seasonKind === 'groups_knockout' && !hasKnockout ? (
+            {seasonKind === 'groups_knockout' && !hasKnockout && !seasonLocked ? (
               <div className="csf-row" style={{ marginTop: 12 }}>
                 {groupReady ? (
                   <ActionForm action={seedKnockoutAction}>
@@ -301,6 +319,8 @@ export default async function ChampionshipAdminPage({
                           </div>
                         </div>
                         <div className="csf-participant__body">
+                          {!seasonLocked ? (
+                          <>
                           <div className="csf-participant__block" data-csf-tour="admin-participant-club">
                             <div className="csf-kicker">Club du championnat</div>
                             <ActionForm className="csf-row" action={setParticipationClubAction}>
@@ -350,6 +370,8 @@ export default async function ChampionshipAdminPage({
                               currentPath={participation.logo_path}
                             />
                           </div>
+                          </>
+                          ) : null}
                           {session.isPrincipal && !seasonLocked ? (
                             <div className="csf-participant__block" data-csf-tour="admin-participant-replace">
                               <div className="csf-kicker">Remplacer le player</div>
@@ -479,7 +501,7 @@ export default async function ChampionshipAdminPage({
                         </div>
                       ) : null}
 
-                      {status === 'validated' ? (
+                      {status === 'validated' || status === 'forfeit' ? (
                         <details>
                           <summary className="csf-small csf-gold" style={{ cursor: 'pointer' }}>Corriger le résultat</summary>
                           <ActionForm className="csf-row" action={correctResultAction} style={{ marginTop: 10 }}>

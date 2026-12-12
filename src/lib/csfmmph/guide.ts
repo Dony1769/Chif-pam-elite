@@ -488,7 +488,7 @@ export function guideForPath(pathname: string): CsfGuidePage {
         {
           selector: '[data-csf-tour="championship-history"]',
           title: 'Les archives',
-          body: 'Chaque édition conserve son champion, son podium et ses statistiques. Les archives sont figées : rien ne peut être réécrit après la clôture.',
+          body: 'Chaque édition conserve son champion, son podium et ses statistiques. Les archives sont figées, sauf correction de résultat justifiée par un ADM tant que la saison suivante n’est pas lancée.',
         },
       ],
     };

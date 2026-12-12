@@ -149,6 +149,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   au moins un match). Réservé aux ADM principaux ; sinon la saison passe en `ready_to_close`.
 - `csf_create_season_v2` clôture les saisons non archivées du même championnat avant d'en créer une
   nouvelle et refuse si un match reste ouvert. Aucun bouton « Clôturer la saison ».
+- Un résultat reste corrigeable après la clôture (`csf_correct_result_v2`) tant que la suite n'est pas
+  lancée : aucune saison plus récente du championnat n'a de calendrier et les qualifiés n'ont pas joué
+  (`csf_assert_correction_window`). ADM principaux et ADM du championnat y ont droit. La correction
+  recalcule classement, podium, champion et qualifiés (`csf_refresh_qualifications`) puis ajoute une
+  révision d'archive justifiée.
 - `csf_replace_participant(participation, member, motif)` remplace le player d'une équipe en cours de
   saison : la participation garde son club, son logo, ses statistiques et ses résultats. Réservé aux
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
