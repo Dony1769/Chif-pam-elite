@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, StatusBadge } from '@/components/csfmmph/ui';
+import type { CsfAdminBadge } from '@/lib/csfmmph/types';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { MatchCard } from '@/server/csfmmph/home';
 
@@ -44,6 +46,7 @@ export function PlayerCard({
   rating,
   stats,
   footer,
+  adminRole,
 }: {
   href?: string;
   nickname: string;
@@ -52,17 +55,21 @@ export function PlayerCard({
   rating: number | null;
   stats: Array<{ label: string; value: string | number }>;
   footer?: React.ReactNode;
+  adminRole?: CsfAdminBadge | null;
 }) {
   const body = (
     <>
       <div className="csf-pcard__top">
-        {rating !== null ? (
-          <span className="csf-ring" style={{ ['--ring' as string]: String(Math.max(0, Math.min(100, rating))) }}>
-            <span className="csf-ring__value">{rating}</span>
-          </span>
-        ) : (
-          <CsfLogo path={logoPath} name={nickname} size="lg" bucket={CSF_BUCKETS.avatars} />
-        )}
+        <span className="csf-avatar-badge">
+          {rating !== null ? (
+            <span className="csf-ring" style={{ ['--ring' as string]: String(Math.max(0, Math.min(100, rating))) }}>
+              <span className="csf-ring__value">{rating}</span>
+            </span>
+          ) : (
+            <CsfLogo path={logoPath} name={nickname} size="lg" bucket={CSF_BUCKETS.avatars} />
+          )}
+          <AdminStar role={adminRole} size="md" overlay />
+        </span>
         <div className="csf-pcard__id">
           <h3 className="csf-pcard__name">{nickname}</h3>
           <span className="csf-pcard__code">{code}</span>

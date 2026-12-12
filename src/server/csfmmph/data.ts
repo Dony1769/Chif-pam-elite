@@ -1,10 +1,27 @@
 import type {
-  CsfChampionship, CsfClub, CsfFinalRankingRow, CsfMatch, CsfMember, CsfParticipation,
+  CsfAdminBadge, CsfAdminHierarchyRow, CsfChampionship, CsfClub, CsfFinalRankingRow, CsfMatch, CsfMember, CsfParticipation,
   CsfPhaseEntry, CsfPhaseGroup, CsfPhaseStandingRow, CsfQualification, CsfQualificationRule,
   CsfRecord, CsfSeason, CsfSeasonApplication, CsfSeasonPhase, CsfSeasonRegistrationSettings,
   CsfStandingRow, CsfTie, CsfTrophyAward,
 } from '@/lib/csfmmph/types';
-import { csfPublicClient } from './client';
+import { csfPublicClient, csfServerClient } from './client';
+
+export async function listAdminBadges(): Promise<Record<string, CsfAdminBadge>> {
+  const db = csfPublicClient();
+  if (!db) return {};
+  const { data } = await db.from('csf_admin_badges').select('member_id, role');
+  const badges: Record<string, CsfAdminBadge> = {};
+  for (const row of (data ?? []) as Array<{ member_id: string; role: CsfAdminBadge }>) {
+    badges[row.member_id] = row.role;
+  }
+  return badges;
+}
+
+export async function listAdminHierarchy(): Promise<CsfAdminHierarchyRow[]> {
+  const db = await csfServerClient();
+  const { data } = await db.rpc('csf_admin_hierarchy');
+  return (data ?? []) as CsfAdminHierarchyRow[];
+}
 
 export async function listChampionships(): Promise<CsfChampionship[]> {
   const db = csfPublicClient();

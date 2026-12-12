@@ -1,0 +1,236 @@
+-- CSFMMPH — vérification fonctionnelle de la hiérarchie administrative.
+--
+-- À exécuter depuis la racine du dépôt, sur une base locale migrée :
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_admin_hierarchy.sql
+--
+-- Le test sème ses membres, rejoue la migration de hiérarchie (ce qui vérifie
+-- aussi son idempotence), puis contrôle chaque règle. Un écart lève une
+-- exception ; la sortie « OK » finale vaut validation.
+
+\set ON_ERROR_STOP on
+
+-- Jeu de données -------------------------------------------------------------
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000000001', 'head@csfmmph.test'),
+  ('00000000-0000-0000-0000-000000000002', 'second@csfmmph.test'),
+  ('00000000-0000-0000-0000-000000000003', 'council@csfmmph.test'),
+  ('00000000-0000-0000-0000-000000000004', 'outsider@csfmmph.test')
+on conflict (id) do nothing;
+
+insert into public.csf_members (id, nickname) values
+  ('00000000-0000-0000-0000-000000000001', 'IN_GOD_I_BELIEVE'),
+  ('00000000-0000-0000-0000-000000000002', 'HUIKLOM'),
+  ('00000000-0000-0000-0000-000000000003', 'Conseiller'),
+  ('00000000-0000-0000-0000-000000000004', 'Visiteur')
+on conflict (id) do nothing;
+
+update public.csf_members set community_code = 'TMP-' || right(id::text, 4);
+update public.csf_members set community_code = 'CSF-000002'
+ where id = '00000000-0000-0000-0000-000000000001';
+update public.csf_members set community_code = 'CSF-000003'
+ where id = '00000000-0000-0000-0000-000000000002';
+update public.csf_members set community_code = 'CSF-000100'
+ where id = '00000000-0000-0000-0000-000000000003';
+update public.csf_members set community_code = 'CSF-000101'
+ where id = '00000000-0000-0000-0000-000000000004';
+
+insert into public.csf_championships (slug, name, short_name)
+values ('test-league', 'Test League', 'TL')
+on conflict (slug) do nothing;
+
+insert into public.csf_seasons (id, championship_id, label, status)
+values ('00000000-0000-0000-0000-0000000000aa',
+        (select id from public.csf_championships where slug = 'test-league'),
+        'Saison test', 'registration')
+on conflict (id) do nothing;
+
+-- Application de la migration (nomination + rangs + arbre) --------------------
+
+\i supabase/migrations/20261212120000_csfmmph_admin_hierarchy.sql
+
+-- Les deux ADM principaux fondateurs ------------------------------------------
+
+do $$
+declare
+  v_head uuid := '00000000-0000-0000-0000-000000000001';
+  v_second uuid := '00000000-0000-0000-0000-000000000002';
+  v_rank int;
+  v_mentor uuid;
+begin
+  select hierarchy_rank, mentor_id into v_rank, v_mentor
+  from public.csf_admin_assignments
+  where member_id = v_head and role = 'principal' and revoked_at is null;
+
+  if v_rank is distinct from 1 then
+    raise exception 'ÉCHEC: IN_GOD_I_BELIEVE devrait être rang 1 (obtenu %).', v_rank;
+  end if;
+  if v_mentor is not null then
+    raise exception 'ÉCHEC: la tête de l''arbre ne doit pas avoir de mentor.';
+  end if;
+
+  select hierarchy_rank, mentor_id into v_rank, v_mentor
+  from public.csf_admin_assignments
+  where member_id = v_second and role = 'principal' and revoked_at is null;
+
+  if v_rank is distinct from 2 then
+    raise exception 'ÉCHEC: HUIKLOM devrait être rang 2 (obtenu %).', v_rank;
+  end if;
+  if v_mentor is distinct from v_head then
+    raise exception 'ÉCHEC: HUIKLOM devrait être rattaché à IN_GOD_I_BELIEVE.';
+  end if;
+end $$;
+
+-- Un membre du conseil se rattache au second ADM principal --------------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+
+select public.csf_grant_role('00000000-0000-0000-0000-000000000003', 'council', null, 'Entrée au conseil');
+
+do $$
+declare
+  v_rank int;
+  v_mentor uuid;
+begin
+  select hierarchy_rank, mentor_id into v_rank, v_mentor
+  from public.csf_admin_assignments
+  where member_id = '00000000-0000-0000-0000-000000000003'
+    and role = 'council' and revoked_at is null;
+
+  if v_rank is null or v_rank < 3 then
+    raise exception 'ÉCHEC: un conseiller doit être classé après les ADM principaux (rang %).', v_rank;
+  end if;
+  if v_mentor is distinct from '00000000-0000-0000-0000-000000000002' then
+    raise exception 'ÉCHEC: un conseiller doit être rattaché à HUIKLOM.';
+  end if;
+end $$;
+
+-- Un non-membre du conseil ne peut pas devenir ADM de championnat -------------
+
+do $$
+declare
+  v_champ uuid := (select id from public.csf_championships where slug = 'test-league');
+  v_failed boolean := false;
+begin
+  begin
+    perform public.csf_grant_role('00000000-0000-0000-0000-000000000004', 'championship', v_champ, 'Tentative');
+  exception when check_violation then
+    v_failed := true;
+  end;
+
+  if not v_failed then
+    raise exception 'ÉCHEC: un non-conseiller a pu devenir ADM de championnat.';
+  end if;
+end $$;
+
+-- Un conseiller peut devenir ADM de championnat -------------------------------
+
+select public.csf_grant_role(
+  '00000000-0000-0000-0000-000000000003', 'championship',
+  (select id from public.csf_championships where slug = 'test-league'), 'Gestion du championnat'
+);
+
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from public.csf_admin_assignments
+  where member_id = '00000000-0000-0000-0000-000000000003'
+    and role = 'championship' and revoked_at is null;
+  if v_count <> 1 then
+    raise exception 'ÉCHEC: la nomination de championnat du conseiller a échoué.';
+  end if;
+end $$;
+
+-- Participants : ADM principaux uniquement ------------------------------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+
+do $$
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.csf_sync_participants(
+      '00000000-0000-0000-0000-0000000000aa',
+      array['00000000-0000-0000-0000-000000000004']::uuid[]
+    );
+  exception when insufficient_privilege then
+    v_failed := true;
+  end;
+
+  if not v_failed then
+    raise exception 'ÉCHEC: un ADM de championnat a pu modifier les participants.';
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+
+select public.csf_sync_participants(
+  '00000000-0000-0000-0000-0000000000aa',
+  array['00000000-0000-0000-0000-000000000004']::uuid[]
+);
+
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from public.csf_participations
+  where season_id = '00000000-0000-0000-0000-0000000000aa';
+  if v_count <> 1 then
+    raise exception 'ÉCHEC: l''ADM principal n''a pas pu ajouter un participant.';
+  end if;
+end $$;
+
+-- Étoile publique -------------------------------------------------------------
+
+do $$
+declare
+  v_role text;
+  v_count int;
+begin
+  select role into v_role from public.csf_admin_badges
+  where member_id = '00000000-0000-0000-0000-000000000001';
+  if v_role is distinct from 'principal' then
+    raise exception 'ÉCHEC: IN_GOD_I_BELIEVE devrait porter l''étoile principale.';
+  end if;
+
+  select role into v_role from public.csf_admin_badges
+  where member_id = '00000000-0000-0000-0000-000000000003';
+  if v_role is distinct from 'council' then
+    raise exception 'ÉCHEC: le conseiller devrait porter l''étoile du conseil.';
+  end if;
+
+  select count(*) into v_count from public.csf_admin_badges
+  where member_id = '00000000-0000-0000-0000-000000000004';
+  if v_count <> 0 then
+    raise exception 'ÉCHEC: un simple player ne doit pas porter d''étoile.';
+  end if;
+end $$;
+
+-- Hiérarchie réservée au conseil ---------------------------------------------
+
+do $$
+declare
+  v_count int;
+  v_failed boolean := false;
+begin
+  select count(*) into v_count from public.csf_admin_hierarchy();
+  if v_count < 3 then
+    raise exception 'ÉCHEC: la hiérarchie devrait lister les trois administrateurs (%).', v_count;
+  end if;
+
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', false);
+  begin
+    perform * from public.csf_admin_hierarchy();
+  exception when insufficient_privilege then
+    v_failed := true;
+  end;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+
+  if not v_failed then
+    raise exception 'ÉCHEC: la hiérarchie est accessible à un simple player.';
+  end if;
+end $$;
+
+select 'OK — hiérarchie administrative conforme' as resultat;

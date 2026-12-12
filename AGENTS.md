@@ -21,7 +21,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `noindex, nofollow` sur toutes les pages CSFMMPH au lancement, et `Disallow: /csfmmph` dans `robots.ts`.
 - Runbook : `supabase/CSFMMPH_DEPLOY.md`. Ne pas appliquer les migrations en production sans validation.
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
-- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql`.
+- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql` (base complète) et
+  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_admin_hierarchy.sql` (hiérarchie, rejouable).
+- Vérification locale complète : `scripts/csfmmph-verify-local.sh` (base jetable + shim
+  `supabase/scripts/local_shim.sql`, rejoue toutes les migrations puis les tests).
 - Vérification locale complète des migrations : PostgreSQL 17 + shim `auth.users`/`auth.uid()`/`storage` ; appliquer les migrations dans l'ordre et garder un trigger d'inscription unique sur `auth.users` pour le routeur d'auth.
 - Cycle de saison : `src/lib/csfmmph/cycle.ts` + `src/app/csfmmph/competition-actions.ts`. Il n'utilise que les RPC déjà présentes (`csf_create_format`, `csf_create_season_v2`, `csf_set_participants`, `csf_replace_fixtures`, `csf_close_season_v2`). Aucune migration de cycle n'est nécessaire.
 - Détection sans drapeau : les championnats `kind = 'league'` sont principaux ; la compétition dont le nom contient `Champions` reçoit les qualifiés. Ne pas réintroduire de colonnes `is_main` / `is_champions_league`.
@@ -75,6 +78,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
   Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.
 - La sélection des participants est synchronisée par `csf_sync_participants` (la liste cochée devient la liste exacte).
+  Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).
+- Hiérarchie administrative : `csf_admin_assignments.hierarchy_rank` (1 = tête de l'arbre) et
+  `mentor_id` (parrain). IN_GOD_I_BELIEVE (CSF-000002) est rang 1, HUIKLOM (CSF-000003) rang 2 ;
+  les conseillers se rattachent au rang 2. La vue `csf_admin_badges` n'expose que
+  `member_id` + `role` (étoile publique) et la RPC `csf_admin_hierarchy()` est réservée au conseil.
+- Un ADM de championnat doit d'abord être membre du conseil (contrôle dans `csf_grant_role` et
+  dans le trigger `csf_admin_assignment_guard`). Un conseiller sans délégation ne saisit pas de
+  résultat et ne touche pas aux logos : `csf_can_manage_championship` ignore le rôle `council`.
 - Toute opération sensible passe par une RPC `security definer` qui vérifie `auth.uid()` côté serveur.
 - La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur.
 

@@ -320,6 +320,22 @@ export type CsfAdminAssignment = {
   granted_at: string;
   revoked_at: string | null;
   note: string | null;
+  hierarchy_rank: number | null;
+  mentor_id: string | null;
+};
+
+export type CsfAdminBadge = 'principal' | 'council';
+
+export type CsfAdminHierarchyRow = {
+  assignment_id: string;
+  member_id: string;
+  nickname: string;
+  community_code: string;
+  avatar_path: string | null;
+  role: CsfRole;
+  hierarchy_rank: number;
+  mentor_id: string | null;
+  granted_at: string;
 };
 
 export type CsfTrophy = {

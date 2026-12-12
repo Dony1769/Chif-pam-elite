@@ -9,7 +9,7 @@ import { MatchScoreCard } from '@/components/csfmmph/premium/cards';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
-import { getChampionshipBySlug, getSeasonStandings, listSeasons } from '@/server/csfmmph/data';
+import { getChampionshipBySlug, getSeasonStandings, listAdminBadges, listSeasons } from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
@@ -71,9 +71,11 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
   const otherSeasons = seasons.filter(
     (season) => season.id !== focusSeason?.id && !season.closed_at && season.status !== 'archived',
   );
-  const [standings, matches] = focusSeason
-    ? await Promise.all([getSeasonStandings(focusSeason.id), listSeasonMatches(focusSeason.id)])
-    : [[], []];
+  const [standings, matches, badges] = await Promise.all([
+    focusSeason ? getSeasonStandings(focusSeason.id) : Promise.resolve([]),
+    focusSeason ? listSeasonMatches(focusSeason.id) : Promise.resolve([]),
+    listAdminBadges(),
+  ]);
 
   const rounds = new Map<string, typeof matches>();
   for (const match of matches) {
@@ -183,6 +185,7 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
           <div data-csf-tour="championship-standings">
             <StandingsTable
               rows={standings}
+              badges={badges}
               manageHref={
                 canManage
                   ? (row) => `/csfmmph/admin/championships/${championship.id}?season=${focusSeason.id}#participant-${row.participation_id}`

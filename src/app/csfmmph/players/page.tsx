@@ -4,7 +4,7 @@ import { PageHero } from '@/components/csfmmph/PageHero';
 import { PlayerCard } from '@/components/csfmmph/premium/cards';
 import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { csfPublicClient } from '@/server/csfmmph/client';
-import { listMembers } from '@/server/csfmmph/data';
+import { listAdminBadges, listMembers } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { SearchForm } from '@/components/csfmmph/SearchForm';
 
@@ -19,7 +19,7 @@ export default async function PlayersPage({
 }) {
   const { q } = await searchParams;
   const session = await getCsfSession();
-  const members = await listMembers(q?.trim() || undefined);
+  const [members, badges] = await Promise.all([listMembers(q?.trim() || undefined), listAdminBadges()]);
 
   // Bilan agrégé de tous les players affichés : deux requêtes, pas de N+1.
   const aggregates = new Map<string, Aggregate>();
@@ -93,6 +93,7 @@ export default async function PlayersPage({
                   code={member.community_code}
                   logoPath={member.avatar_path}
                   rating={winRate}
+                  adminRole={badges[member.id] ?? null}
                   stats={[
                     { label: 'Ligues', value: aggregate?.leagues ?? 0 },
                     { label: 'Matchs', value: played },

@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CareerChart, type CareerChartPoint } from '@/components/csfmmph/CareerChart';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
+import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { TrophyCard } from '@/components/csfmmph/premium/cards';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
-import { getMemberByCode } from '@/server/csfmmph/data';
+import { getMemberByCode, listAdminBadges } from '@/server/csfmmph/data';
 import { csfPublicClient } from '@/server/csfmmph/client';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -36,12 +37,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const db = csfPublicClient();
   if (!db) notFound();
 
-  const [{ data: participations }, { data: awards }, { data: events }, { data: records }, { data: hof }] = await Promise.all([
+  const [{ data: participations }, { data: awards }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
     db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
     db.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', member.id).order('awarded_at', { ascending: false }),
     db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
     db.from('csf_records').select('*').eq('holder_member_id', member.id),
     db.from('csf_hall_of_fame').select('*').eq('member_id', member.id),
+    listAdminBadges(),
   ]);
 
   const seasonIds = (participations ?? []).map((p) => p.season_id);
@@ -132,7 +134,10 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />
           <div className="csf-cinema__grid">
             <div className="csf-hero-champion">
-              <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
+              <span className="csf-avatar-badge">
+                <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
+                <AdminStar role={badges[member.id]} size="lg" overlay />
+              </span>
               <div>
                 <div className="csf-kicker">Player CSFMMPH</div>
                 <h1 className="csf-h1" style={{ margin: '6px 0 8px' }}>{member.nickname}</h1>

@@ -12,7 +12,7 @@ import type { CsfChampionship, CsfPhaseStandingRow, CsfSeasonApplication } from 
 import { csfPublicClient } from '@/server/csfmmph/client';
 import {
   getPhaseStandings, getSeason, getSeasonFinalRanking, getSeasonRegistration, getSeasonStandings,
-  listMemberApplications, listSeasonPhases,
+  listAdminBadges, listMemberApplications, listSeasonPhases,
 } from '@/server/csfmmph/data';
 import { listSeasonMatches } from '@/server/csfmmph/home';
 import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
@@ -42,13 +42,14 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   const canManage = Boolean(session && canManageChampionship(session, season.championship_id));
   const manageHref = (row: { participation_id: string }) =>
     `/csfmmph/admin/championships/${season.championship_id}?season=${season.id}#participant-${row.participation_id}`;
-  const [standings, matches, phases, registration, applications, finalRanking] = await Promise.all([
+  const [standings, matches, phases, registration, applications, finalRanking, badges] = await Promise.all([
     getSeasonStandings(id),
     listSeasonMatches(id),
     listSeasonPhases(id),
     getSeasonRegistration(id),
     session ? listMemberApplications(session.member.id) : Promise.resolve([] as CsfSeasonApplication[]),
     getSeasonFinalRanking(id),
+    listAdminBadges(),
   ]);
   const phaseTables = await Promise.all(phases.map(async (phase) => ({
     phase,
@@ -241,7 +242,12 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                     />
                   </div>
                 )) : (
-                  <StandingsTable rows={typedRows} manageHref={canManage ? manageHref : undefined} manageLabel="Club / logo" />
+                  <StandingsTable
+                    rows={typedRows}
+                    badges={badges}
+                    manageHref={canManage ? manageHref : undefined}
+                    manageLabel="Club / logo"
+                  />
                 )}
               </div>
             );
@@ -251,7 +257,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
 
       <section className="csf-section">
         <SectionHead kicker="Classement" title="Classement de la saison" id="classement" />
-        <StandingsTable rows={standings} manageHref={canManage ? manageHref : undefined} manageLabel="Club / logo" />
+        <StandingsTable rows={standings} badges={badges} manageHref={canManage ? manageHref : undefined} manageLabel="Club / logo" />
       </section>
 
       <section className="csf-section">

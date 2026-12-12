@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import type { CsfStandingRow } from '@/lib/csfmmph/types';
+import type { CsfAdminBadge, CsfStandingRow } from '@/lib/csfmmph/types';
+import { AdminStar } from './AdminStar';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import type { MatchCard } from '@/server/csfmmph/home';
 
@@ -132,10 +133,12 @@ export function StandingsTable({
   rows,
   manageHref,
   manageLabel = 'Gérer',
+  badges,
 }: {
   rows: CsfStandingRow[];
   manageHref?: (row: CsfStandingRow) => string | null;
   manageLabel?: string;
+  badges?: Record<string, CsfAdminBadge>;
 }) {
   if (rows.length === 0) {
     return <Empty>Aucun classement disponible pour le moment.</Empty>;
@@ -166,7 +169,10 @@ export function StandingsTable({
                 <Link className="csf-std__link" href={`/csfmmph/players/${row.community_code}`}>
                   <CsfLogo path={row.logo_path} name={row.nickname} size="sm" />
                   <span className="csf-std__names">
-                    <span className="csf-std__player">{row.display_name || row.nickname}</span>
+                    <span className="csf-std__player">
+                      {row.display_name || row.nickname}
+                      <AdminStar role={badges?.[row.member_id]} size="sm" />
+                    </span>
                     {row.club_name ? <span className="csf-std__club">{row.club_name}</span> : null}
                   </span>
                 </Link>

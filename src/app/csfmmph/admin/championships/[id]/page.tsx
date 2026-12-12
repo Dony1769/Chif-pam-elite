@@ -270,18 +270,27 @@ export default async function ChampionshipAdminPage({
           <div className="csf-grid">
             <section className="csf-section">
               <SectionHead kicker="Participants" title="Sélection des players" />
-              <ActionForm className="csf-card csf-form" action={setParticipantsAction}>
-                <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                <div className="csf-section" style={{ maxHeight: 320, overflowY: 'auto' }}>
-                  {(members ?? []).map((member) => (
-                    <label key={member.id} className="csf-check">
-                      <input type="checkbox" name="memberIds" value={member.id} defaultChecked={selectedIds.has(member.id)} />
-                      <span>{member.nickname} · <span className="csf-small csf-muted">{member.community_code}</span></span>
-                    </label>
-                  ))}
+              {session.isPrincipal ? (
+                <ActionForm className="csf-card csf-form" action={setParticipantsAction}>
+                  <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                  <div className="csf-section" style={{ maxHeight: 320, overflowY: 'auto' }}>
+                    {(members ?? []).map((member) => (
+                      <label key={member.id} className="csf-check">
+                        <input type="checkbox" name="memberIds" value={member.id} defaultChecked={selectedIds.has(member.id)} />
+                        <span>{member.nickname} · <span className="csf-small csf-muted">{member.community_code}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                  <button className="csf-btn csf-btn--gold" type="submit">Enregistrer les participants</button>
+                </ActionForm>
+              ) : (
+                <div className="csf-card">
+                  <p className="csf-small csf-muted">
+                    La sélection des participants est réservée aux ADM principaux.
+                    Vous pouvez gérer les clubs, les logos et les résultats de ce championnat.
+                  </p>
                 </div>
-                <button className="csf-btn csf-btn--gold" type="submit">Enregistrer les participants</button>
-              </ActionForm>
+              )}
             </section>
 
             <section className="csf-section" data-csf-tour="admin-participants">
