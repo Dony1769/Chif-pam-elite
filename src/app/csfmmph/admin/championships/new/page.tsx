@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { SectionHead } from '@/components/csfmmph/ui';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 import { createChampionshipV2Action } from '../../../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Nouveau championnat · Administration', robots: { index: false, follow: false } };
 
@@ -24,7 +25,7 @@ export default async function NewChampionshipPage() {
 
       <section className="csf-section" data-csf-tour="admin-championship-form">
         <SectionHead kicker="Étape 1" title="Identité de la compétition" />
-        <form className="csf-card csf-form" action={createChampionshipV2Action}>
+        <ActionForm className="csf-card csf-form" action={createChampionshipV2Action}>
           <div className="csf-form-row">
             <div className="csf-field">
               <label className="csf-label" htmlFor="slug">Identifiant (slug)</label>
@@ -60,7 +61,7 @@ export default async function NewChampionshipPage() {
             <textarea className="csf-textarea" id="description" name="description" maxLength={600} />
           </div>
           <button className="csf-btn csf-btn--gold" type="submit">Créer le championnat</button>
-        </form>
+        </ActionForm>
       </section>
     </>
   );

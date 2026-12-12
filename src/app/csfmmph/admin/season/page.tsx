@@ -8,6 +8,7 @@ import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { closeCycleAction, createSeasonCycleAction, launchCycleAction } from '../../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Saison · Administration', robots: { index: false, follow: false } };
 
@@ -248,22 +249,22 @@ export default async function SeasonAdminPage({
               </div>
               <div className="csf-actions">
                 {allFull && !allFinished && stage !== 'running' ? (
-                  <form action={launchCycleAction}>
+                  <ActionForm action={launchCycleAction}>
                     <input type="hidden" name="label" value={currentLabel ?? ''} />
                     <button className="csf-btn csf-btn--gold" type="submit">Lancer les calendriers</button>
-                  </form>
+                  </ActionForm>
                 ) : null}
                 {allFinished ? (
-                  <form action={closeCycleAction}>
+                  <ActionForm action={closeCycleAction}>
                     <input type="hidden" name="label" value={currentLabel ?? ''} />
                     <button className="csf-btn csf-btn--gold" type="submit">{mainArchived ? 'Clôturer la Ligue des Champions' : 'Clôturer la saison'}</button>
-                  </form>
+                  </ActionForm>
                 ) : null}
                 {mainArchived && clProgress && clProgress.matches === 0 && isSeasonFull(clProgress) ? (
-                  <form action={closeCycleAction}>
+                  <ActionForm action={closeCycleAction}>
                     <input type="hidden" name="label" value={currentLabel ?? ''} />
                     <button className="csf-btn csf-btn--gold" type="submit">Lancer la Ligue des Champions</button>
-                  </form>
+                  </ActionForm>
                 ) : null}
                 {!allFull && stage === 'registration' ? (
                   <span className="csf-small csf-muted">En attente des effectifs complets.</span>

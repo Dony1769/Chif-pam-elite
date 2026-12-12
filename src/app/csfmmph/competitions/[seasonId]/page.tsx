@@ -10,6 +10,7 @@ import {
 } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { submitApplicationAction, withdrawApplicationAction } from '../../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Candidature' };
 
@@ -101,11 +102,11 @@ export default async function CompetitionApplicationPage({
             <div className="csf-row">
               <Link href={`/csfmmph/seasons/${season.id}`} className="csf-btn csf-btn--ghost">Voir la saison</Link>
               {currentApplication.status === 'pending' || currentApplication.status === 'waitlisted' ? (
-                <form action={withdrawApplicationAction}>
+                <ActionForm action={withdrawApplicationAction}>
                   <input type="hidden" name="applicationId" value={currentApplication.id} />
                   <input type="hidden" name="next" value={backHref} />
                   <button className="csf-btn csf-btn--danger" type="submit">Retirer ma candidature</button>
-                </form>
+                </ActionForm>
               ) : null}
             </div>
           </div>
@@ -140,7 +141,7 @@ export default async function CompetitionApplicationPage({
             </Link>
           </div>
         ) : (
-          <form className="csf-card csf-form" action={submitApplicationAction} data-csf-tour="application-form">
+          <ActionForm className="csf-card csf-form" action={submitApplicationAction} data-csf-tour="application-form">
             <input type="hidden" name="seasonId" value={season.id} />
             <input type="hidden" name="next" value={backHref} />
             <h2 className="csf-h3">Votre candidature</h2>
@@ -165,7 +166,7 @@ export default async function CompetitionApplicationPage({
               <textarea className="csf-textarea" id="message" name="message" maxLength={300} rows={3} />
             </div>
             <button className="csf-btn csf-btn--gold" type="submit">Envoyer ma candidature</button>
-          </form>
+          </ActionForm>
         )}
       </section>
     </>

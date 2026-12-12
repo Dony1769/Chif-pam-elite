@@ -7,6 +7,7 @@ import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { changeNicknameAction, updateProfileAction } from '../actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Mon profil', robots: { index: false, follow: false, nocache: true } };
 
@@ -52,7 +53,7 @@ export default async function ProfilePage({
       <div className="csf-grid csf-grid--2">
         <section className="csf-section" data-csf-tour="profile-public">
           <SectionHead kicker="Profil" title="Informations publiques" />
-          <form className="csf-card csf-form" action={updateProfileAction}>
+          <ActionForm className="csf-card csf-form" action={updateProfileAction}>
             <AvatarUploader />
             <div className="csf-field">
               <label className="csf-label" htmlFor="fullName">Nom complet (facultatif)</label>
@@ -63,12 +64,12 @@ export default async function ProfilePage({
               <textarea className="csf-textarea" id="bio" name="bio" defaultValue={session.member.bio ?? ''} maxLength={600} />
             </div>
             <button className="csf-btn csf-btn--gold" type="submit">Enregistrer</button>
-          </form>
+          </ActionForm>
         </section>
 
         <section className="csf-section">
           <SectionHead kicker="Identité" title="Changer de pseudonyme" />
-          <form className="csf-card csf-form" action={changeNicknameAction}>
+          <ActionForm className="csf-card csf-form" action={changeNicknameAction}>
             <div className="csf-field">
               <label className="csf-label" htmlFor="nickname">Nouveau pseudonyme</label>
               <input className="csf-input" id="nickname" name="nickname" required minLength={3} maxLength={24} />
@@ -79,7 +80,7 @@ export default async function ProfilePage({
               <textarea className="csf-textarea" id="reason" name="reason" required maxLength={300} />
             </div>
             <button className="csf-btn csf-btn--ghost" type="submit">Changer le pseudonyme</button>
-          </form>
+          </ActionForm>
 
           <SectionHead kicker="Historique" title="Anciens pseudonymes" />
           {!identityHistory || identityHistory.length === 0 ? (

@@ -8,6 +8,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { markNotificationReadAction } from '../actions';
 import { withdrawApplicationAction } from '../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Mon espace', robots: { index: false, follow: false, nocache: true } };
 
@@ -99,10 +100,10 @@ export default async function DashboardPage() {
                     <div className="csf-row">
                       {notification.link ? <Link href={notification.link} className="csf-small csf-gold">Ouvrir</Link> : null}
                       {!notification.read_at ? (
-                        <form action={markNotificationReadAction}>
+                        <ActionForm action={markNotificationReadAction}>
                           <input type="hidden" name="notificationId" value={notification.id} />
                           <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Marquer lu</button>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </div>
                   </div>
@@ -156,10 +157,10 @@ export default async function DashboardPage() {
                     <div className="csf-card-foot">
                       <span className="csf-small csf-muted">{formatDate(application.created_at)}</span>
                       {application.status === 'pending' || application.status === 'waitlisted' ? (
-                        <form action={withdrawApplicationAction}>
+                        <ActionForm action={withdrawApplicationAction}>
                           <input type="hidden" name="applicationId" value={application.id} />
                           <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Retirer</button>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </div>
                   </div>

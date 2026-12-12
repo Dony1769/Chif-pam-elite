@@ -6,6 +6,8 @@ import type { CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { decideApplicationAction } from '../../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
+import { SearchForm } from '@/components/csfmmph/SearchForm';
 
 export const metadata: Metadata = { title: 'Candidatures' };
 
@@ -57,7 +59,7 @@ export default async function ApplicationsAdminPage({
         <details className="csf-disclosure" open={Boolean(statusFilter || seasonFilter)}>
           <summary>Filtres{filterLabel ? ` · ${filterLabel}` : ''}</summary>
           <div className="csf-disclosure__body">
-            <form className="csf-form" method="get">
+            <SearchForm className="csf-form">
               <div className="csf-form-row">
                 <div className="csf-field">
                   <label className="csf-label" htmlFor="status">Statut</label>
@@ -80,7 +82,7 @@ export default async function ApplicationsAdminPage({
                 </div>
               </div>
               <button className="csf-btn csf-btn--ghost" type="submit">Filtrer</button>
-            </form>
+            </SearchForm>
           </div>
         </details>
       </section>
@@ -113,7 +115,7 @@ export default async function ApplicationsAdminPage({
                     {application.decision_reason ? <span className="csf-small csf-muted">{application.decision_reason}</span> : null}
                   </div>
                   {canDecide && (application.status === 'pending' || application.status === 'waitlisted') ? (
-                    <form className="csf-row" action={decideApplicationAction} style={{ marginTop: 10 }}>
+                    <ActionForm className="csf-row" action={decideApplicationAction} style={{ marginTop: 10 }}>
                       <input type="hidden" name="applicationId" value={application.id} />
                       <input type="hidden" name="seasonId" value={application.season_id} />
                       <select className="csf-select" name="decision" required style={{ maxWidth: 180 }}>
@@ -123,7 +125,7 @@ export default async function ApplicationsAdminPage({
                       </select>
                       <input className="csf-input" name="reason" placeholder="Motif / note" maxLength={240} />
                       <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Décider</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </div>
               );

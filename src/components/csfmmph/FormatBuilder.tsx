@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
+import type { CsfActionResult } from '@/lib/csfmmph/action-result';
 import { DEFAULT_PLAN, validateFormatPlan, type FormatPlan, type FormatPlanPhase, type PlanPhaseType } from '@/lib/csfmmph/formats';
 
 type Props = {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => Promise<CsfActionResult>;
 };
 
 const TYPE_LABELS: Record<PlanPhaseType, string> = {
@@ -48,7 +50,7 @@ export function FormatBuilder({ action }: Props) {
   const error = validateFormatPlan(plan);
 
   return (
-    <form className="csf-card csf-form" action={action}>
+    <ActionForm className="csf-card csf-form" action={action}>
       <input type="hidden" name="plan" value={JSON.stringify(plan)} />
       <div className="csf-form-row">
         <div className="csf-field">
@@ -118,6 +120,6 @@ export function FormatBuilder({ action }: Props) {
       </div>
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
       <button className="csf-btn csf-btn--gold" type="submit" disabled={Boolean(error)}>Créer le format multi-phases</button>
-    </form>
+    </ActionForm>
   );
 }

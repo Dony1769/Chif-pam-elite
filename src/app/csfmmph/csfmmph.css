@@ -2351,3 +2351,148 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   transition: color 170ms ease, border-color 170ms ease, background 170ms ease;
 }
 .csf-season-switch__link:hover { color: var(--csf-gold-2); border-color: rgba(216, 180, 90, 0.45); background: rgba(216, 180, 90, 0.08); }
+
+/* ------------------------------------------------------------------ */
+/* Fluidité : actions sans rechargement, retours visuels, téléversement */
+/* ------------------------------------------------------------------ */
+
+[data-csf-action] { position: relative; transition: opacity 180ms ease; }
+[data-csf-action][data-pending="true"] { cursor: progress; }
+[data-csf-action][data-pending="true"] button[type="submit"],
+[data-csf-action][data-pending="true"] input[type="submit"] {
+  pointer-events: none;
+  opacity: 0.78;
+}
+[data-csf-action][data-pending="true"] button[type="submit"]::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: csf-spin 700ms linear infinite;
+}
+.csf-action-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  cursor: progress;
+  background: linear-gradient(180deg, rgba(8, 13, 24, 0.02), rgba(8, 13, 24, 0.12));
+  animation: csf-veil-in 160ms ease;
+}
+@keyframes csf-veil-in { from { opacity: 0; } to { opacity: 1; } }
+
+.csf-search { position: relative; }
+.csf-search__spin { position: absolute; right: 10px; bottom: 10px; color: var(--csf-gold-2); }
+
+.csf-toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 36px));
+  pointer-events: none;
+}
+.csf-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--csf-line);
+  background: rgba(9, 15, 27, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: var(--csf-text);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: auto;
+  animation: csf-toast-in 280ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.csf-toast svg { flex: none; margin-top: 1px; }
+.csf-toast span { flex: 1; }
+.csf-toast--ok { border-color: rgba(67, 217, 163, 0.4); }
+.csf-toast--ok svg { color: #7ff0c4; }
+.csf-toast--error { border-color: rgba(255, 125, 141, 0.44); }
+.csf-toast--error svg { color: #ff9aa6; }
+.csf-toast__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--csf-muted);
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+.csf-toast__close:hover { color: var(--csf-text); background: rgba(255, 255, 255, 0.07); }
+@keyframes csf-toast-in { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.csf-logo-editor { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.csf-logo-editor__preview { display: flex; align-items: center; gap: 10px; }
+.csf-logo-editor__preview img { object-fit: cover; border: 1px solid rgba(216, 180, 90, 0.35); }
+.csf-logo-editor__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.csf-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px dashed rgba(216, 180, 90, 0.42);
+  background: rgba(216, 180, 90, 0.07);
+  color: var(--csf-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.csf-file:hover { border-color: var(--csf-gold); background: rgba(216, 180, 90, 0.14); transform: translateY(-1px); }
+.csf-file:focus-within { outline: 2px solid var(--csf-gold); outline-offset: 2px; }
+.csf-file__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+@media (max-width: 720px) {
+  .csf-toasts { right: 12px; left: 12px; bottom: 84px; width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf-toast, .csf-action-veil { animation: none; }
+  [data-csf-action][data-pending="true"] button[type="submit"]::before { animation-duration: 1.6s; }
+}
+
+/* Chargement de route : barre dorée + squelettes discrets */
+.csf-loading { position: relative; padding: 24px 0 40px; }
+.csf-loading__inner { display: grid; gap: 14px; }
+.csf-route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 120;
+  background: linear-gradient(90deg, transparent, var(--csf-gold) 30%, var(--csf-gold-2) 60%, transparent);
+  background-size: 45% 100%;
+  background-repeat: no-repeat;
+  animation: csf-route-progress 1.1s ease-in-out infinite;
+}
+@keyframes csf-route-progress {
+  0% { background-position: -45% 0; }
+  100% { background-position: 145% 0; }
+}
+.csf-skeleton--kicker { height: 10px; width: 90px; }
+.csf-skeleton--title { height: 30px; width: min(420px, 70%); }
+.csf-skeleton--line { height: 12px; width: min(560px, 90%); }
+.csf-skeleton-table { display: grid; gap: 10px; }
+.csf-skeleton--row { height: 34px; }
+@media (prefers-reduced-motion: reduce) {
+  .csf-route-progress { animation-duration: 3s; }
+}
