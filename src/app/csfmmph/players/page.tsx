@@ -5,6 +5,7 @@ import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { listMembers } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
+import { SearchForm } from '@/components/csfmmph/SearchForm';
 
 export const metadata: Metadata = { title: 'Players' };
 
@@ -26,7 +27,7 @@ export default async function PlayersPage({
         breadcrumbs={[{ label: 'Players' }]}
         actions={<Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'} className="csf-btn csf-btn--gold">{session ? 'Mon espace' : 'Créer mon profil'}</Link>}
       >
-        <form className="csf-row csf-search" method="get">
+        <SearchForm className="csf-row csf-search">
           <input
             className="csf-input"
             type="search"
@@ -36,7 +37,7 @@ export default async function PlayersPage({
             aria-label="Rechercher un player"
           />
           <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Rechercher</button>
-        </form>
+        </SearchForm>
       </PageHero>
 
       <section className="csf-section" data-csf-tour="players-list">

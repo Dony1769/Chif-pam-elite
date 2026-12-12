@@ -4,6 +4,7 @@ import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 import { inductHallOfFameAction } from '../../actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Hall of Fame · Administration', robots: { index: false, follow: false } };
 
@@ -38,7 +39,7 @@ export default async function AdminHallOfFamePage({
 
       <section className="csf-section" data-csf-tour="hall-form">
         <SectionHead kicker="Intronisation" title="Ajouter une légende" />
-        <form className="csf-card csf-form" action={inductHallOfFameAction}>
+        <ActionForm className="csf-card csf-form" action={inductHallOfFameAction}>
           <input type="hidden" name="redirectTo" value="/csfmmph/admin/hall-of-fame" />
           <div className="csf-field">
             <label className="csf-label" htmlFor="hofMember">Membre</label>
@@ -63,7 +64,7 @@ export default async function AdminHallOfFamePage({
             <textarea className="csf-textarea" id="justification" name="justification" required maxLength={600} />
           </div>
           <button className="csf-btn csf-btn--gold" type="submit">Introniser</button>
-        </form>
+        </ActionForm>
       </section>
 
       <section className="csf-section" data-csf-tour="admin-hall-list">

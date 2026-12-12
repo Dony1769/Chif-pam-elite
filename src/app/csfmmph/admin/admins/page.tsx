@@ -5,6 +5,7 @@ import type { CsfChampionship } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 import { grantRoleAction, revokeRoleAction } from '../../actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Administrateurs · Administration', robots: { index: false, follow: false } };
 
@@ -46,7 +47,7 @@ export default async function AdminAdminsPage({
 
       <section className="csf-section" data-csf-tour="admin-grant">
         <SectionHead kicker="Nomination" title="Ajouter un accès" />
-        <form className="csf-card csf-form" action={grantRoleAction}>
+        <ActionForm className="csf-card csf-form" action={grantRoleAction}>
           <input type="hidden" name="redirectTo" value="/csfmmph/admin/admins" />
           <div className="csf-form-row">
             <div className="csf-field">
@@ -82,7 +83,7 @@ export default async function AdminAdminsPage({
             </div>
           </div>
           <button className="csf-btn csf-btn--gold" type="submit">Nommer</button>
-        </form>
+        </ActionForm>
       </section>
 
       <section className="csf-section" data-csf-tour="admin-assignments">
@@ -115,12 +116,12 @@ export default async function AdminAdminsPage({
                       <td data-label="Périmètre">{championship?.name ?? 'Global'}</td>
                       <td data-label="Nommé le">{formatDate(assignment.granted_at)}</td>
                       <td data-label="Action">
-                        <form action={revokeRoleAction} className="csf-row">
+                        <ActionForm action={revokeRoleAction} className="csf-row">
                           <input type="hidden" name="assignmentId" value={assignment.id} />
                           <input type="hidden" name="redirectTo" value="/csfmmph/admin/admins" />
                           <input type="hidden" name="reason" value="Révocation administrative" />
                           <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Révoquer</button>
-                        </form>
+                        </ActionForm>
                       </td>
                     </tr>
                   );

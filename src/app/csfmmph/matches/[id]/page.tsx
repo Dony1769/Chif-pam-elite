@@ -9,6 +9,7 @@ import { csfPublicClient } from '@/server/csfmmph/client';
 import { getMatch, getMatchResult, getSeason } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { openDisputeAction } from '../../actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -139,7 +140,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <details className="csf-disclosure">
             <summary>Signaler un problème sur ce match</summary>
             <div className="csf-disclosure__body">
-              <form className="csf-form" action={openDisputeAction}>
+              <ActionForm className="csf-form" action={openDisputeAction}>
                 <input type="hidden" name="matchId" value={match.id} />
                 <div className="csf-field">
                   <label className="csf-label" htmlFor="reason">Motif de la contestation</label>
@@ -149,7 +150,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                   </span>
                 </div>
                 <button className="csf-btn csf-btn--danger" type="submit">Ouvrir une contestation</button>
-              </form>
+              </ActionForm>
             </div>
           </details>
         </section>

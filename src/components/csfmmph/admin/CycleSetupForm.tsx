@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 import { CYCLE_FORMATS, getCycleFormat } from '@/lib/csfmmph/cycle';
+import type { CsfActionResult } from '@/lib/csfmmph/action-result';
 
 type CycleSetupFormProps = {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => Promise<CsfActionResult>;
   defaultLabel: string;
   defaultCapacity: number;
   defaultDirect: number;
@@ -26,7 +28,7 @@ export function CycleSetupForm({
   const format = getCycleFormat(formatId);
 
   return (
-    <form action={action} className="csf-card csf-form csf-cycle-form" data-csf-tour="cycle-setup">
+    <ActionForm action={action} className="csf-card csf-form csf-cycle-form" data-csf-tour="cycle-setup">
       <input type="hidden" name="formatPreset" value={formatId} />
       <div className="csf-format-picker" role="group" aria-label="Format européen">
         {CYCLE_FORMATS.map((item) => (
@@ -94,6 +96,6 @@ export function CycleSetupForm({
         Une seule action crée la saison dans tous les championnats principaux. Si les effectifs sont complets, les calendriers sont générés immédiatement.
       </p>
       <button className="csf-btn csf-btn--gold" type="submit">Créer et lancer la saison</button>
-    </form>
+    </ActionForm>
   );
 }

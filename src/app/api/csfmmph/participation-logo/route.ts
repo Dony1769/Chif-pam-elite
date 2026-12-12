@@ -15,13 +15,8 @@ const BUCKET = 'csf-participation-logos';
 
 type Target = { championshipId: string; seasonId: string; participationId: string };
 
-function redirectBack(request: Request, target: Target | null, kind: 'ok' | 'error', message: string) {
-  const url = target
-    ? `/csfmmph/admin/championships/${target.championshipId}?season=${target.seasonId}#participant-${target.participationId}`
-    : '/csfmmph/admin/championships';
-  const destination = new URL(url, request.url);
-  destination.searchParams.set(kind, message);
-  return NextResponse.redirect(destination, 303);
+function reply(kind: 'ok' | 'error', message: string, status = kind === 'ok' ? 200 : 400) {
+  return NextResponse.json({ ok: kind === 'ok', message }, { status });
 }
 
 async function resolveTarget(participationId: string): Promise<Target | null> {
@@ -51,28 +46,28 @@ function originAllowed(request: Request): boolean {
 
 export async function POST(request: Request) {
   if (!originAllowed(request)) {
-    return redirectBack(request, null, 'error', 'Requête non autorisée.');
+    return reply('error', 'Requête non autorisée.', 403);
   }
 
   const form = await request.formData().catch(() => null);
   if (!form) {
-    return redirectBack(request, null, 'error', 'Requête invalide.');
+    return reply('error', 'Requête invalide.', 400);
   }
 
   const participationId = String(form.get('participationId') ?? '');
   const intent = String(form.get('intent') ?? 'upload');
   if (!participationId) {
-    return redirectBack(request, null, 'error', 'Participation introuvable.');
+    return reply('error', 'Participation introuvable.', 404);
   }
 
   const session = await getCsfSession();
   if (!session) {
-    return NextResponse.redirect(new URL('/csfmmph/login', request.url), 303);
+    return reply('error', 'Session expirée. Reconnectez-vous.', 401);
   }
 
   const target = await resolveTarget(participationId);
   if (!target || !canManageChampionship(session, target.championshipId)) {
-    return redirectBack(request, target, 'error', 'Droits insuffisants pour ce championnat.');
+    return reply('error', 'Droits insuffisants pour ce championnat.', 403);
   }
 
   const supabase = await csfServerClient();
@@ -82,27 +77,25 @@ export async function POST(request: Request) {
       p_participation_id: participationId,
       p_reason: 'Logo retiré par la direction.',
     });
-    return error
-      ? redirectBack(request, target, 'error', `Logo non retiré : ${error.message}`)
-      : redirectBack(request, target, 'ok', 'Logo retiré.');
+    return error ? reply('error', `Logo non retiré : ${error.message}`) : reply('ok', 'Logo retiré.');
   }
 
   const entry = form.get('file');
   const file = typeof entry === 'object' && entry !== null ? entry : null;
   if (!file || file.size === 0) {
-    return redirectBack(request, target, 'error', 'Choisissez une image avant d’envoyer.');
+    return reply('error', 'Choisissez une image avant d’envoyer.');
   }
   const extension = MIME_EXT[file.type];
   if (!extension) {
-    return redirectBack(request, target, 'error', 'Format non autorisé : JPEG, PNG ou WebP.');
+    return reply('error', 'Format non autorisé : JPEG, PNG ou WebP.');
   }
   if (file.size > MAX_SIZE) {
-    return redirectBack(request, target, 'error', 'Image trop volumineuse (2 Mo maximum).');
+    return reply('error', 'Image trop volumineuse (2 Mo maximum).');
   }
 
   const admin = csfAdminClient();
   if (!admin) {
-    return redirectBack(request, target, 'error', 'Stockage non configuré.');
+    return reply('error', 'Stockage non configuré.', 503);
   }
 
   const path = `participations/${participationId}/${randomUUID()}.${extension}`;
@@ -110,7 +103,7 @@ export async function POST(request: Request) {
     .from(BUCKET)
     .upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
   if (uploadError) {
-    return redirectBack(request, target, 'error', `Envoi impossible : ${uploadError.message}`);
+    return reply('error', `Envoi impossible : ${uploadError.message}`, 502);
   }
 
   const { error } = await supabase.rpc('csf_attach_participation_logo', {
@@ -122,8 +115,8 @@ export async function POST(request: Request) {
   });
   if (error) {
     await admin.storage.from(BUCKET).remove([path]);
-    return redirectBack(request, target, 'error', `Logo non enregistré : ${error.message}`);
+    return reply('error', `Logo non enregistré : ${error.message}`, 400);
   }
 
-  return redirectBack(request, target, 'ok', 'Logo enregistré.');
+  return reply('ok', 'Logo enregistré.');
 }

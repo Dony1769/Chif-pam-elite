@@ -5,6 +5,7 @@ import { activePrincipalCount, isBootstrapEmail } from '@/server/csfmmph/bootstr
 import { csfAdminClient } from '@/server/csfmmph/client';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { claimBootstrapAction, provisionBootstrapAction } from './actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = {
   title: 'Activation de la direction',
@@ -57,7 +58,7 @@ export default async function BootstrapPage({
               deux comptes officiels pour poursuivre.
             </p>
           ) : principals === 0 ? (
-            <form className="csf-form" action={claimBootstrapAction}>
+            <ActionForm className="csf-form" action={claimBootstrapAction}>
               <p className="csf-card-text">
                 Aucun ADM principal n’est encore actif. En confirmant, ce compte devient le premier
                 ADM principal de la CSFMMPH. L’opération est unique et journalisée.
@@ -65,9 +66,9 @@ export default async function BootstrapPage({
               <button className="csf-btn csf-btn--gold" type="submit">
                 Activer ce compte comme ADM principal
               </button>
-            </form>
+            </ActionForm>
           ) : session.isPrincipal && principals < 2 ? (
-            <form className="csf-form" action={provisionBootstrapAction}>
+            <ActionForm className="csf-form" action={provisionBootstrapAction}>
               <p className="csf-card-text">
                 Provisionnez le second compte fondateur. Utilisez son adresse email et son
                 pseudonyme officiel. Le compte recevra le rôle d’ADM principal et pourra se
@@ -90,7 +91,7 @@ export default async function BootstrapPage({
                 <input className="csf-input" id="password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
               </div>
               <button className="csf-btn csf-btn--gold" type="submit">Provisionner le second ADM principal</button>
-            </form>
+            </ActionForm>
           ) : (
             <div className="csf-row">
               <p className="csf-card-text">La direction est déjà activée.</p>

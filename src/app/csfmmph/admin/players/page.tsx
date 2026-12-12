@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
+import { SearchForm } from '@/components/csfmmph/SearchForm';
 
 export const metadata: Metadata = { title: 'Players · Administration', robots: { index: false, follow: false } };
 
@@ -36,7 +37,7 @@ export default async function AdminPlayersPage({
 
       <section className="csf-section" data-csf-tour="admin-player-search">
         <SectionHead kicker="Recherche" title="Trouver un player" />
-        <form className="csf-card csf-form" method="get">
+        <SearchForm className="csf-card csf-form">
           <div className="csf-form-row">
             <div className="csf-field">
               <label className="csf-label" htmlFor="q">Pseudonyme ou code communauté</label>
@@ -44,7 +45,7 @@ export default async function AdminPlayersPage({
             </div>
           </div>
           <button className="csf-btn csf-btn--gold" type="submit">Rechercher</button>
-        </form>
+        </SearchForm>
       </section>
 
       <section className="csf-section" data-csf-tour="admin-player-list">

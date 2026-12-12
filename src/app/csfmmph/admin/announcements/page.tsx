@@ -4,6 +4,7 @@ import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmp
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfStaff } from '@/server/csfmmph/session';
 import { saveAnnouncementAction } from '../../actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Actualités · Administration', robots: { index: false, follow: false } };
 
@@ -39,7 +40,7 @@ export default async function AdminAnnouncementsPage({
 
       <section className="csf-section" data-csf-tour="announcement-form">
         <SectionHead kicker="Rédaction" title="Nouvelle publication" />
-        <form className="csf-card csf-form" action={saveAnnouncementAction}>
+        <ActionForm className="csf-card csf-form" action={saveAnnouncementAction}>
           <input type="hidden" name="redirectTo" value="/csfmmph/admin/announcements" />
           <div className="csf-form-row">
             <div className="csf-field">
@@ -77,7 +78,7 @@ export default async function AdminAnnouncementsPage({
             </select>
           </div>
           <button className="csf-btn csf-btn--gold" type="submit">Enregistrer</button>
-        </form>
+        </ActionForm>
       </section>
 
       <section className="csf-section" data-csf-tour="announcement-list">

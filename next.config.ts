@@ -23,6 +23,9 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // Navigation instantanée : le routeur client garde les pages 30 s
+    // au lieu de tout refetcher à chaque retour ou changement d'onglet.
+    staleTimes: { dynamic: 30, static: 180 },
   },
 };
 

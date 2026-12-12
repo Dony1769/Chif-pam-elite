@@ -44,7 +44,9 @@ export function AvatarUploader() {
 
       const formData = new FormData();
       formData.set('path', signed.path);
-      startTransition(() => setAvatarAction(formData));
+      startTransition(async () => {
+        await setAvatarAction(formData);
+      });
     } catch {
       setError('Envoi de l’image impossible.');
     } finally {

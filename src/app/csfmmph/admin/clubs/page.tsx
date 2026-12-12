@@ -8,6 +8,7 @@ import type { CsfClub } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { saveClubAction } from '../../competition-actions';
+import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Catalogue des clubs' };
 
@@ -64,10 +65,10 @@ export default async function ClubsAdminPage({
 
       <section className="csf-section" data-csf-tour="club-form">
         <SectionHead kicker="Nouveau club" title="Ajouter un club" />
-        <form className="csf-card csf-form" action={saveClubAction}>
+        <ActionForm className="csf-card csf-form" action={saveClubAction}>
           <ClubFields />
           <button className="csf-btn csf-btn--gold" type="submit">Enregistrer le club</button>
-        </form>
+        </ActionForm>
       </section>
 
       <section className="csf-section" data-csf-tour="club-library">
@@ -90,10 +91,10 @@ export default async function ClubsAdminPage({
                 </div>
                 <details>
                   <summary className="csf-small csf-gold" style={{ cursor: 'pointer' }}>Modifier</summary>
-                  <form className="csf-form" action={saveClubAction} style={{ marginTop: 12 }}>
+                  <ActionForm className="csf-form" action={saveClubAction} style={{ marginTop: 12 }}>
                     <ClubFields club={club} />
                     <button className="csf-btn csf-btn--ghost" type="submit">Mettre à jour</button>
-                  </form>
+                  </ActionForm>
                 </details>
               </div>
             ))}

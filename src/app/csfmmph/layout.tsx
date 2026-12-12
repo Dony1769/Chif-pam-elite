@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
+import { CsfToaster } from '@/components/csfmmph/ActionForm';
 import { CsfGuide } from '@/components/csfmmph/Guide';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
@@ -47,86 +48,88 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
     : null;
 
   return (
-    <div className={`csf ${fontVars}`}>
-      <CsfScrollProgress />
-      <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
-      <div className="csf-top-scrim" aria-hidden />
+    <CsfToaster>
+      <div className={`csf ${fontVars}`}>
+        <CsfScrollProgress />
+        <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
+        <div className="csf-top-scrim" aria-hidden />
 
-      <header className="csf-topbar" data-csf-tour="nav">
-        <Link href="/csfmmph" className="csf-brand" aria-label="CSFMMPH, accueil">
-          <CsfEmblem size={36} />
-          <span className="csf-brand__word">CSF<b>MMPH</b></span>
-        </Link>
+        <header className="csf-topbar" data-csf-tour="nav">
+          <Link href="/csfmmph" className="csf-brand" aria-label="CSFMMPH, accueil">
+            <CsfEmblem size={36} />
+            <span className="csf-brand__word">CSF<b>MMPH</b></span>
+          </Link>
 
-        <CsfDesktopNav session={navSession} />
+          <CsfDesktopNav session={navSession} />
 
-        <div className="csf-account">
-          {session ? (
-            <>
-              <Link href="/csfmmph/dashboard" className="csf-account-name">{session.member.nickname}</Link>
-              <Link href="/csfmmph/profile#guide" className="csf-account-settings">Paramètres</Link>
-              {(session.isStaff || session.championshipIds.length > 0) ? (
-                <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost csf-btn--sm">Admin</Link>
-              ) : null}
-              <LogoutButton />
-            </>
-          ) : (
-            <>
-              <Link href="/csfmmph/login" className="csf-btn csf-btn--ghost csf-btn--sm">Connexion</Link>
-              <Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer un compte</Link>
-            </>
-          )}
-        </div>
-
-        <div className="csf-topbar__mobile">
-          {session ? (
-            <Link href="/csfmmph/dashboard" className="csf-btn csf-btn--ghost csf-btn--sm">Mon espace</Link>
-          ) : (
-            <Link href="/csfmmph/login" className="csf-btn csf-btn--gold csf-btn--sm">Entrer</Link>
-          )}
-        </div>
-      </header>
-
-      <main className="csf-main" id="csf-contenu">{children}</main>
-
-      <footer className="csf-footer">
-        <div className="csf-footer__brand">
-          <CsfEmblem size={48} />
-          <div>
-            <div className="csf-footer__name">CSF<b>MMPH</b></div>
-            <p>Every player has a story. Every championship makes history.</p>
+          <div className="csf-account">
+            {session ? (
+              <>
+                <Link href="/csfmmph/dashboard" className="csf-account-name">{session.member.nickname}</Link>
+                <Link href="/csfmmph/profile#guide" className="csf-account-settings">Paramètres</Link>
+                {(session.isStaff || session.championshipIds.length > 0) ? (
+                  <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost csf-btn--sm">Admin</Link>
+                ) : null}
+                <LogoutButton />
+              </>
+            ) : (
+              <>
+                <Link href="/csfmmph/login" className="csf-btn csf-btn--ghost csf-btn--sm">Connexion</Link>
+                <Link href="/csfmmph/register" className="csf-btn csf-btn--gold csf-btn--sm">Créer un compte</Link>
+              </>
+            )}
           </div>
-        </div>
 
-        <div className="csf-footer__cols">
-          <div>
-            <span className="csf-footer__label">Plateforme</span>
-            <Link href="/csfmmph/championships">Championnats</Link>
-            <Link href="/csfmmph/trophies">Palmarès</Link>
+          <div className="csf-topbar__mobile">
+            {session ? (
+              <Link href="/csfmmph/dashboard" className="csf-btn csf-btn--ghost csf-btn--sm">Mon espace</Link>
+            ) : (
+              <Link href="/csfmmph/login" className="csf-btn csf-btn--gold csf-btn--sm">Entrer</Link>
+            )}
           </div>
-          <div>
-            <span className="csf-footer__label">Communauté</span>
-            <Link href="/csfmmph/players">Players</Link>
-            <Link href="/csfmmph/hall-of-fame">Hall of Fame</Link>
-            <Link href="/csfmmph/records">Livre des records</Link>
-            <Link href="/csfmmph/inviter">Inviter un player</Link>
-          </div>
-          <div>
-            <span className="csf-footer__label">Institution</span>
-            <Link href="/csfmmph/news">Actualités</Link>
-            <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'}>{session ? 'Mon espace' : 'Créer un profil'}</Link>
-            <Link href="/">Portail ChifPam</Link>
-          </div>
-        </div>
+        </header>
 
-        <div className="csf-footer__bottom">
-          <span>© {new Date().getFullYear()} CSFMMPH — Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti.</span>
-          <span className="csf-footer__motto">Fondée pour durer.</span>
-        </div>
-      </footer>
+        <main className="csf-main" id="csf-contenu">{children}</main>
 
-      <CsfMobileNav session={navSession} />
-      <CsfGuide joinedAt={session?.member.joined_at ?? ''} />
-    </div>
+        <footer className="csf-footer">
+          <div className="csf-footer__brand">
+            <CsfEmblem size={48} />
+            <div>
+              <div className="csf-footer__name">CSF<b>MMPH</b></div>
+              <p>Every player has a story. Every championship makes history.</p>
+            </div>
+          </div>
+
+          <div className="csf-footer__cols">
+            <div>
+              <span className="csf-footer__label">Plateforme</span>
+              <Link href="/csfmmph/championships">Championnats</Link>
+              <Link href="/csfmmph/trophies">Palmarès</Link>
+            </div>
+            <div>
+              <span className="csf-footer__label">Communauté</span>
+              <Link href="/csfmmph/players">Players</Link>
+              <Link href="/csfmmph/hall-of-fame">Hall of Fame</Link>
+              <Link href="/csfmmph/records">Livre des records</Link>
+              <Link href="/csfmmph/inviter">Inviter un player</Link>
+            </div>
+            <div>
+              <span className="csf-footer__label">Institution</span>
+              <Link href="/csfmmph/news">Actualités</Link>
+              <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'}>{session ? 'Mon espace' : 'Créer un profil'}</Link>
+              <Link href="/">Portail ChifPam</Link>
+            </div>
+          </div>
+
+          <div className="csf-footer__bottom">
+            <span>© {new Date().getFullYear()} CSFMMPH — Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti.</span>
+            <span className="csf-footer__motto">Fondée pour durer.</span>
+          </div>
+        </footer>
+
+          <CsfMobileNav session={navSession} />
+          <CsfGuide joinedAt={session?.member.joined_at ?? ''} />
+      </div>
+    </CsfToaster>
   );
 }
