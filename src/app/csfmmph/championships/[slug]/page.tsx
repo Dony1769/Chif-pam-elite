@@ -63,6 +63,9 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const activeSeason = seasons.find((s) => s.status === 'running' || s.status === 'scheduled' || s.status === 'registration');
   const focusSeason = activeSeason ?? seasons.find((s) => s.status !== 'draft') ?? null;
+  const archiveCount = seasons.filter((season) => season.status === 'archived' || season.closed_at).length;
+  const participationCount = seasons.reduce((total, season) => total + season.participant_count, 0);
+  const matchCount = seasons.reduce((total, season) => total + season.match_count, 0);
   const otherSeasons = seasons.filter(
     (season) => season.id !== focusSeason?.id && !season.closed_at && season.status !== 'archived',
   );
@@ -125,10 +128,10 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
           </div>
         </div>
         <div className="csf-stats">
-          <div className="csf-stat"><b>{seasons.length}</b><span>Saisons</span></div>
-          <div className="csf-stat"><b>{seasons.filter((s) => s.status === 'archived' || s.closed_at).length}</b><span>Archives</span></div>
-          <div className="csf-stat"><b>{seasons.reduce((total, s) => total + s.participant_count, 0)}</b><span>Participations</span></div>
-          <div className="csf-stat"><b>{seasons.reduce((total, s) => total + s.match_count, 0)}</b><span>Matchs</span></div>
+          <div className="csf-stat"><b>{seasons.length}</b><span>{seasons.length > 1 ? 'Saisons' : 'Saison'}</span></div>
+          <div className="csf-stat"><b>{archiveCount}</b><span>{archiveCount > 1 ? 'Archives' : 'Archive'}</span></div>
+          <div className="csf-stat"><b>{participationCount}</b><span>{participationCount > 1 ? 'Participations' : 'Participation'}</span></div>
+          <div className="csf-stat"><b>{matchCount}</b><span>{matchCount > 1 ? 'Matchs' : 'Match'}</span></div>
         </div>
       </section>
 
