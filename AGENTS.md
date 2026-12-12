@@ -93,6 +93,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Toute mise à jour qui touche le schéma ajoute une migration dans `supabase/migrations/` avec une version unique supérieure au dernier fichier. Ne jamais modifier une migration déjà appliquée.
 - Si aucune migration n'est nécessaire, l'indiquer explicitement dans la PR.
+- Production : `https://chifpam.vercel.app` (l'ancien domaine `chif-pam-elite.vercel.app` redirige en 307).
+  Le proxy réécrit les pages `/csfmmph/admin/*` non authentifiées vers la connexion en HTTP 200 :
+  un 200 sur ces routes ne prouve pas un accès.
 - Les migrations sont appliquées par l'intégration GitHub de Supabase sur `main` (pas GitHub Actions), puis Vercel déploie l'application.
 - Après chaque merge : vérifier les logs Supabase, le statut Vercel, les routes principales et les objets SQL créés.
 - `supabase/config.toml` est absent : l'intégration applique les migrations mais ne déploie pas les Edge Functions. Ne pas compter sur `send-push` sans configuration dédiée.
