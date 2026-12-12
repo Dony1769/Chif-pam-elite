@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { PlayerCard } from '@/components/csfmmph/premium/cards';
-import { Empty, SectionHead } from '@/components/csfmmph/ui';
+import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { listMembers } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -101,7 +101,7 @@ export default async function PlayersPage({
                   ]}
                   footer={
                     <span className="csf-pcard__bio">
-                      {member.bio ? member.bio.slice(0, 90) : 'Profil public CSFMMPH'}
+                      {member.bio ? member.bio.slice(0, 90) : `Membre depuis ${formatDate(member.joined_at)}`}
                     </span>
                   }
                 />

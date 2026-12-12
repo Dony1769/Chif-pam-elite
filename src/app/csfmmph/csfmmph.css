@@ -3496,3 +3496,15 @@ a.csf-hof:hover { border-color: rgba(246, 230, 182, 0.55); transform: translateY
   .csf-admin-toolbar { top: 56px; }
   .csf-admin-list__cta { display: none; }
 }
+
+/* Inscriptions : chaque ligne porte l'identité de sa compétition */
+.csf-choice--accent { position: relative; overflow: hidden; }
+.csf-choice--accent::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--csf-accent-1), transparent);
+  opacity: 0.85;
+}
+.csf-choice--accent:hover::before { opacity: 1; }

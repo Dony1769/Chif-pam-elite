@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
+import { competitionAccent } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listMemberApplications, listSeasons } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -62,8 +63,8 @@ export default async function CompetitionsPage({
               const application = activeApplications.get(season.id);
               const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship?.logo_path ?? null);
               return (
-                <li key={season.id}>
-                  <Link href={`/csfmmph/competitions/${season.id}`} className="csf-choice">
+                <li key={season.id} data-accent={competitionAccent(championship ?? {})}>
+                  <Link href={`/csfmmph/competitions/${season.id}`} className="csf-choice csf-choice--accent">
                     <span className="csf-choice__logo">
                       {logo ? (
                         // eslint-disable-next-line @next/next/no-img-element
