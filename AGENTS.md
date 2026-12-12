@@ -24,12 +24,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (PostgREST résout une fonction par le nom de ses arguments ; une clé inconnue
   renvoie « Could not find the function … in the schema cache »).
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
-- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql` (base complète) et
-  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_admin_hierarchy.sql` (hiérarchie, rejouable).
+- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql` (base complète),
+  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_admin_hierarchy.sql` (hiérarchie, rejouable) et
+  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_auto_lifecycle.sql` (cycle automatique, base neuve).
 - Vérification locale complète : `scripts/csfmmph-verify-local.sh` (base jetable + shim
   `supabase/scripts/local_shim.sql`, rejoue toutes les migrations puis les tests).
 - Vérification locale complète des migrations : PostgreSQL 17 + shim `auth.users`/`auth.uid()`/`storage` ; appliquer les migrations dans l'ordre et garder un trigger d'inscription unique sur `auth.users` pour le routeur d'auth.
-- Cycle de saison : `src/lib/csfmmph/cycle.ts` + `src/app/csfmmph/competition-actions.ts`. Il n'utilise que les RPC déjà présentes (`csf_create_format`, `csf_create_season_v2`, `csf_set_participants`, `csf_replace_fixtures`, `csf_close_season_v2`). Aucune migration de cycle n'est nécessaire.
+- Cycle de saison : `src/lib/csfmmph/cycle.ts`, `src/server/csfmmph/auto-season.ts` + `src/app/csfmmph/competition-actions.ts`.
+  Le cycle s'appuie sur `csf_create_format`, `csf_create_season_v2` (qui clôture la saison précédente),
+  `csf_set_participants`, `csf_replace_fixtures`, `csf_auto_close_if_complete` et `csf_replace_participant`.
 - Détection sans drapeau : les championnats `kind = 'league'` sont principaux ; la compétition dont le nom contient `Champions` reçoit les qualifiés. Ne pas réintroduire de colonnes `is_main` / `is_champions_league`.
 - Parcours de candidature : `/csfmmph/competitions` liste les championnats ouverts ; le formulaire vit sur `/csfmmph/competitions/[seasonId]`. Une compétition dont le nom contient `Champion(s)` n'accepte aucune candidature (garde SQL `20261211120000` + `isChampionsLeague` de `cycle.ts`).
 - Les vues joueur affichent le club réel (`csf_participations.club_name_snapshot`) sous le nickname, jamais à la place.
@@ -138,6 +141,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   dans l'administration. Chaque carte participant (`id="participant-<id>"`) est ciblable par ancre.
 - Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
 - La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
+- Cycle automatique : les inscriptions restent ouvertes tant que `max_participants` n'est pas atteint.
+  Dès que l'effectif est complet, `src/server/csfmmph/auto-season.ts` génère le calendrier
+  (`buildFixtures` + `csf_replace_fixtures`). Aucun bouton « Générer le calendrier ».
+- `csf_auto_close_if_complete` clôture la saison dès que son dernier match est validé
+  (aucun match ouvert, au moins deux participants, aucune phase éliminatoire non terminée,
+  au moins un match). Réservé aux ADM principaux ; sinon la saison passe en `ready_to_close`.
+- `csf_create_season_v2` clôture les saisons non archivées du même championnat avant d'en créer une
+  nouvelle et refuse si un match reste ouvert. Aucun bouton « Clôturer la saison ».
+- `csf_replace_participant(participation, member, motif)` remplace le player d'une équipe en cours de
+  saison : la participation garde son club, son logo, ses statistiques et ses résultats. Réservé aux
+  ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
+- La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
+  elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
 - Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
   Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.

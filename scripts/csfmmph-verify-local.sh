@@ -38,4 +38,5 @@ done
 # il s'exécute sur la base réelle, pas sur ce shim.
 echo "· Tests SQL"
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_admin_hierarchy.sql" | grep -E '^ OK'
+"${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_auto_lifecycle.sql" | grep -E '^ OK'
 echo "Terminé."

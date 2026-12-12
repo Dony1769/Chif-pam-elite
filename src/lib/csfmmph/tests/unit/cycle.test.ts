@@ -1,10 +1,12 @@
 import {
   CYCLE_FORMATS,
+  cycleFixtureKind,
   cyclePlan,
   cycleStage,
   findCycleChampionships,
   isChampionsLeague,
   isMainChampionship,
+  isRosterComplete,
   isSeasonFinished,
   isSeasonFull,
   validateCycleConfig,
@@ -32,6 +34,23 @@ describe('cycle helpers', () => {
     expect(isSeasonFull({ participants: 17, capacity: 18, matches: 0, closedMatches: 0 })).toBe(false);
     expect(isSeasonFinished({ participants: 18, capacity: 18, matches: 306, closedMatches: 306 })).toBe(true);
     expect(isSeasonFinished({ participants: 18, capacity: 18, matches: 306, closedMatches: 305 })).toBe(false);
+  });
+
+  it('ne déclenche le calendrier automatique que sur un effectif complet', () => {
+    expect(isRosterComplete(18, 18)).toBe(true);
+    expect(isRosterComplete(19, 18)).toBe(true);
+    expect(isRosterComplete(6, 10)).toBe(false);
+    expect(isRosterComplete(6, null)).toBe(false);
+    expect(isRosterComplete(6, 0)).toBe(false);
+    expect(isRosterComplete(2, 2)).toBe(true);
+    expect(isRosterComplete(1, 1)).toBe(false);
+  });
+
+  it('réserve la génération automatique aux saisons de cycle', () => {
+    expect(cycleFixtureKind({ cycle_kind: 'league_double' })).toBe('league_double');
+    expect(cycleFixtureKind({ kind: 'custom', legacy_kind: 'league_double' })).toBeNull();
+    expect(cycleFixtureKind({})).toBeNull();
+    expect(cycleFixtureKind(null)).toBeNull();
   });
 
   it('detects main leagues and the Champions League without a database flag', () => {

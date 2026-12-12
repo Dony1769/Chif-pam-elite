@@ -73,11 +73,21 @@ export function cycleStage(
 export const CYCLE_STAGE_LABELS: Record<ReturnType<typeof cycleStage>, string> = {
   empty: 'Aucune saison',
   registration: 'Inscriptions',
-  ready: 'Prête à lancer',
+  ready: 'Effectif complet',
   running: 'En cours',
-  ready_to_close: 'Prête à clôturer',
+  ready_to_close: 'Clôture automatique',
   archived: 'Terminée',
 };
+
+/** Seules les saisons de cycle savent générer leur calendrier seules. */
+export function cycleFixtureKind(settings: Record<string, unknown> | null | undefined) {
+  const value = settings?.cycle_kind;
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+export function isRosterComplete(participants: number, capacity: number | null | undefined) {
+  return typeof capacity === 'number' && capacity > 0 && participants >= Math.max(capacity, 2);
+}
 
 export type CyclePlanKind = 'league_double' | 'league_single';
 

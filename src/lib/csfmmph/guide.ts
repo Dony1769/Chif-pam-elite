@@ -41,7 +41,7 @@ const ADMIN_HOME: CsfGuidePage = {
 
 const ADMIN_CHAMPIONSHIP: CsfGuidePage = {
   label: 'Gestion du championnat',
-  intro: 'Une fiche par player pour son club et son logo, le catalogue des clubs de la saison, puis le calendrier. Tout se fait avec des boutons visibles.',
+  intro: 'Une fiche par player pour son club et son logo, le catalogue des clubs de la saison, puis le calendrier. La saison avance seule : plus de bouton pour lancer ou clôturer.',
   steps: [
     {
       selector: '[data-csf-tour="admin-season-jump"]',
@@ -62,6 +62,11 @@ const ADMIN_CHAMPIONSHIP: CsfGuidePage = {
       selector: '[data-csf-tour="admin-participant-logo"]',
       title: 'Changer le logo du championnat',
       body: 'Cliquez sur « Choisir une image » (JPEG, PNG ou WebP, 2 Mo maximum). L’image devient le logo du player dans ce championnat : elle apparaît dans le classement et les matchs pour toute la communauté, mais jamais sur son profil. « Retirer le logo » revient au logo par défaut.',
+    },
+    {
+      selector: '[data-csf-tour="admin-participant-replace"]',
+      title: 'Remplacer un player en cours de saison',
+      body: 'Choisissez le player entrant, indiquez le motif puis validez. L’équipe garde son club, son logo et toutes ses statistiques : seul le player change. Réservé aux ADM principaux.',
     },
     {
       selector: '[data-csf-tour="admin-season-clubs"]',
@@ -339,7 +344,7 @@ const PAGES: Record<string, CsfGuidePage> = {
   },
   '/csfmmph/admin/season': {
     label: 'Saison',
-    intro: 'Le cycle complet : création, lancement, clôture et intronisation.',
+    intro: 'Le cycle complet : inscriptions, calendriers automatiques, clôture et intronisation.',
     steps: [
       {
         selector: '[data-csf-tour="cycle-overview"]',
@@ -352,14 +357,9 @@ const PAGES: Record<string, CsfGuidePage> = {
         body: 'Chaque championnat principal a sa saison. La compétition dont le nom contient « Champions » reçoit les qualifiés.',
       },
       {
-        selector: '[data-csf-tour="cycle-actions"]',
-        title: 'Lancer ou clôturer',
-        body: 'Les boutons du cycle créent les formats, ouvrent les inscriptions, génèrent les calendriers et clôturent la saison. La clôture est transactionnelle et idempotente.',
-      },
-      {
         selector: '[data-csf-tour="cycle-setup"]',
-        title: 'Préparer une nouvelle saison',
-        body: 'Choisissez le libellé, le format et les participants. Les clubs autorisés se règlent ensuite dans la gestion du championnat.',
+        title: 'Ouvrir l’édition suivante',
+        body: 'Choisissez le libellé, la capacité et les qualifiés. La création clôture automatiquement la saison précédente ; les calendriers se génèrent dès que l’effectif est complet et la saison se clôture à son dernier match validé.',
       },
     ],
   },

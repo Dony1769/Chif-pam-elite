@@ -3,12 +3,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CycleSetupForm } from '@/components/csfmmph/admin/CycleSetupForm';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { CYCLE_STAGE_LABELS, cycleStage, findCycleChampionships, isSeasonFinished, isSeasonFull } from '@/lib/csfmmph/cycle';
+import { CYCLE_STAGE_LABELS, cycleStage, findCycleChampionships, isSeasonFinished } from '@/lib/csfmmph/cycle';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
-import { closeCycleAction, createSeasonCycleAction, launchCycleAction } from '../../competition-actions';
-import { ActionForm } from '@/components/csfmmph/ActionForm';
+import { createSeasonCycleAction } from '../../competition-actions';
 
 export const metadata: Metadata = { title: 'Saison · Administration', robots: { index: false, follow: false } };
 
@@ -88,12 +87,10 @@ export default async function SeasonAdminPage({
   const archived = mainArchived && (!clSeason || clSeason.status === 'archived');
   const mainFinished = progress.length > 0 && progress.every(isSeasonFinished);
   const clFinished = !clProgress || isSeasonFinished(clProgress);
-  const allFinished = mainFinished && clFinished;
   let stage = cycleStage(progress, archived);
   if (!archived && mainFinished && clProgress && clProgress.matches === 0) stage = 'running';
   else if (!archived && mainFinished && clProgress && !isSeasonFinished(clProgress)) stage = 'running';
   else if (!archived && mainFinished && clFinished) stage = 'ready_to_close';
-  const allFull = progress.length > 0 && progress.every(isSeasonFull);
   const currentCapacity = cycleSeasons.length > 0 ? progressFor(cycleSeasons[0]).capacity : null;
 
   const sourceRules = championsLeague
@@ -127,153 +124,100 @@ export default async function SeasonAdminPage({
       {ok ? <div className="csf-alert csf-alert--success">{ok}</div> : null}
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      {!currentLabel || archived ? (
-        <section className="csf-section" data-csf-tour="cycle-setup">
-          <SectionHead
-            kicker="Nouvelle saison"
-            title="Un clic, tous les championnats."
-            action={currentLabel ? <span className="csf-small csf-muted">Dernière : {currentLabel}</span> : undefined}
+      <section className="csf-section" data-csf-tour="cycle-setup">
+        <SectionHead
+          kicker="Nouvelle saison"
+          title="Ouvrir l’édition suivante."
+          action={currentLabel ? <span className="csf-small csf-muted">Dernière : {currentLabel}</span> : undefined}
+        />
+        <p className="csf-hint">
+          La création clôture automatiquement la saison précédente. Ensuite, les inscriptions restent ouvertes
+          jusqu’à l’effectif complet : le calendrier se génère seul, et la saison se clôture à son dernier match validé.
+        </p>
+        {main.length < 2 || !championsLeague ? (
+          <Empty>
+            Configurez d’abord au moins deux championnats principaux et une Ligue des Champions dans la section ci-dessous.
+          </Empty>
+        ) : (
+          <CycleSetupForm
+            action={createSeasonCycleAction}
+            defaultLabel={nextLabel(currentLabel)}
+            defaultCapacity={currentCapacity ?? 18}
+            defaultDirect={directDefault || 4}
+            defaultPlayoff={playoffDefault || 2}
+            hasPrevious={hasPrevious}
           />
-          {main.length < 2 || !championsLeague ? (
-            <Empty>
-              Configurez d’abord au moins deux championnats principaux et une Ligue des Champions dans la section ci-dessous.
-            </Empty>
-          ) : (
-            <CycleSetupForm
-              action={createSeasonCycleAction}
-              defaultLabel={nextLabel(currentLabel)}
-              defaultCapacity={currentCapacity ?? 18}
-              defaultDirect={directDefault || 4}
-              defaultPlayoff={playoffDefault || 2}
-              hasPrevious={hasPrevious}
-            />
-          )}
-        </section>
-      ) : (
-        <>
-          <section className="csf-section" data-csf-tour="cycle-overview">
-            <SectionHead kicker="Vue du cycle" title="Les championnats avancent ensemble." />
-            <div className="csf-cycle-grid">
-              {main.map((championship) => {
-                const season = cycleSeasons.find((row) => row.championship_id === championship.id);
-                if (!season) return null;
-                const item = progressFor(season);
-                const ratio = item.capacity ? Math.min(100, Math.round((item.participants / item.capacity) * 100)) : 0;
-                const matchRatio = item.matches ? Math.round((item.closedMatches / item.matches) * 100) : 0;
-                return (
-                  <article key={championship.id} className="csf-cycle-card">
-                    <div className="csf-cycle-card__head">
-                      <div>
-                        <div className="csf-kicker">{championship.short_name || 'Championnat principal'}</div>
-                        <h2 className="csf-card-title">{championship.name}</h2>
-                      </div>
-                      <StatusBadge status={season.status} />
-                    </div>
-                    <div className="csf-cycle-metric">
-                      <span>Players</span>
-                      <b>{item.participants} / {item.capacity ?? '∞'}</b>
-                    </div>
-                    <div className="csf-progress" aria-hidden><span style={{ width: `${ratio}%` }} /></div>
-                    <div className="csf-cycle-metric">
-                      <span>Matchs fermés</span>
-                      <b>{item.closedMatches} / {item.matches}</b>
-                    </div>
-                    <div className="csf-progress csf-progress--matches" aria-hidden><span style={{ width: `${matchRatio}%` }} /></div>
-                    <div className="csf-cycle-card__foot">
-                      <span className="csf-small csf-muted">
-                        {formatDate(season.start_date)} → {formatDate(season.end_date)}
-                      </span>
-                      <Link href={`/csfmmph/admin/championships/${championship.id}?season=${season.id}`} className="csf-text-link">
-                        Gérer <span aria-hidden>→</span>
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+        )}
+      </section>
 
-            {clSeason && clProgress ? (
-              <article className="csf-cycle-card csf-cycle-card--cl">
-                <div className="csf-cycle-card__head">
-                  <div>
-                    <div className="csf-kicker">Qualification</div>
-                    <h2 className="csf-card-title">{championsLeague?.name}</h2>
+      {currentLabel && !archived ? (
+        <section className="csf-section" data-csf-tour="cycle-overview">
+          <SectionHead kicker="Vue du cycle" title="Les championnats avancent ensemble." />
+          <div className="csf-cycle-grid">
+            {main.map((championship) => {
+              const season = cycleSeasons.find((row) => row.championship_id === championship.id);
+              if (!season) return null;
+              const item = progressFor(season);
+              const ratio = item.capacity ? Math.min(100, Math.round((item.participants / item.capacity) * 100)) : 0;
+              const matchRatio = item.matches ? Math.round((item.closedMatches / item.matches) * 100) : 0;
+              return (
+                <article key={championship.id} className="csf-cycle-card">
+                  <div className="csf-cycle-card__head">
+                    <div>
+                      <div className="csf-kicker">{championship.short_name || 'Championnat principal'}</div>
+                      <h2 className="csf-card-title">{championship.name}</h2>
+                    </div>
+                    <StatusBadge status={season.status} />
                   </div>
-                  <StatusBadge status={clSeason.status} />
-                </div>
-                <div className="csf-cycle-metric">
-                  <span>Qualifiés placés</span>
-                  <b>{clProgress.participants} / {clProgress.capacity ?? '∞'}</b>
-                </div>
-                <div className="csf-progress csf-progress--cl" aria-hidden>
-                  <span style={{ width: `${clProgress.capacity ? Math.min(100, Math.round((clProgress.participants / clProgress.capacity) * 100)) : 0}%` }} />
-                </div>
-                <p className="csf-small csf-muted">
-                  Les qualifiés directs et les barragistes sont placés automatiquement à la clôture des championnats.
-                </p>
-                <Link href={`/csfmmph/admin/championships/${championsLeague?.id}?season=${clSeason.id}`} className="csf-text-link">
-                  Ouvrir la Ligue des Champions <span aria-hidden>→</span>
-                </Link>
-              </article>
-            ) : null}
-          </section>
+                  <div className="csf-cycle-metric">
+                    <span>Players</span>
+                    <b>{item.participants} / {item.capacity ?? '∞'}</b>
+                  </div>
+                  <div className="csf-progress" aria-hidden><span style={{ width: `${ratio}%` }} /></div>
+                  <div className="csf-cycle-metric">
+                    <span>Matchs fermés</span>
+                    <b>{item.closedMatches} / {item.matches}</b>
+                  </div>
+                  <div className="csf-progress csf-progress--matches" aria-hidden><span style={{ width: `${matchRatio}%` }} /></div>
+                  <div className="csf-cycle-card__foot">
+                    <span className="csf-small csf-muted">
+                      {formatDate(season.start_date)} → {formatDate(season.end_date)}
+                    </span>
+                    <Link href={`/csfmmph/admin/championships/${championship.id}?season=${season.id}`} className="csf-text-link">
+                      Gérer <span aria-hidden>→</span>
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
-          <section className="csf-section csf-cycle-actions" data-csf-tour="cycle-actions">
-            <SectionHead kicker="Décision" title="Faire avancer la saison." />
-            <div className="csf-card csf-cycle-action-card">
-              <div>
-                <h3 className="csf-card-title">
-                  {mainFinished && clProgress && clProgress.matches === 0
-                    ? 'La Ligue des Champions attend ses qualifiés.'
-                    : stage === 'registration'
-                      ? 'Les effectifs se remplissent.'
-                      : stage === 'ready'
-                        ? 'Tous les championnats sont complets.'
-                        : stage === 'running'
-                          ? mainArchived ? 'La Ligue des Champions est en cours.' : 'La saison est en cours.'
-                          : 'Tous les matchs sont fermés.'}
-                </h3>
-                <p className="csf-small csf-muted">
-                  {mainFinished && clProgress && clProgress.matches === 0
-                    ? 'Les championnats principaux sont clôturés. La Ligue des Champions sera lancée dès que tous les qualifiés seront placés.'
-                    : stage === 'registration'
-                      ? 'La plateforme attend le nombre de players configuré dans chaque championnat principal.'
-                      : stage === 'ready'
-                        ? 'Les calendriers peuvent être générés pour tous les championnats en une seule action.'
-                        : stage === 'running'
-                          ? mainArchived
-                            ? 'Les résultats de la Ligue des Champions alimentent son classement. La clôture sera disponible quand tous ses matchs seront fermés.'
-                            : 'Les résultats validés alimentent les classements. La clôture sera disponible quand tous les matchs seront fermés.'
-                          : 'La clôture calcule les classements, attribue les trophées, archive la saison et place les qualifiés.'}
-                </p>
+          {clSeason && clProgress ? (
+            <article className="csf-cycle-card csf-cycle-card--cl">
+              <div className="csf-cycle-card__head">
+                <div>
+                  <div className="csf-kicker">Qualification</div>
+                  <h2 className="csf-card-title">{championsLeague?.name}</h2>
+                </div>
+                <StatusBadge status={clSeason.status} />
               </div>
-              <div className="csf-actions">
-                {allFull && !allFinished && stage !== 'running' ? (
-                  <ActionForm action={launchCycleAction}>
-                    <input type="hidden" name="label" value={currentLabel ?? ''} />
-                    <button className="csf-btn csf-btn--gold" type="submit">Lancer les calendriers</button>
-                  </ActionForm>
-                ) : null}
-                {allFinished ? (
-                  <ActionForm action={closeCycleAction}>
-                    <input type="hidden" name="label" value={currentLabel ?? ''} />
-                    <button className="csf-btn csf-btn--gold" type="submit">{mainArchived ? 'Clôturer la Ligue des Champions' : 'Clôturer la saison'}</button>
-                  </ActionForm>
-                ) : null}
-                {mainArchived && clProgress && clProgress.matches === 0 && isSeasonFull(clProgress) ? (
-                  <ActionForm action={closeCycleAction}>
-                    <input type="hidden" name="label" value={currentLabel ?? ''} />
-                    <button className="csf-btn csf-btn--gold" type="submit">Lancer la Ligue des Champions</button>
-                  </ActionForm>
-                ) : null}
-                {!allFull && stage === 'registration' ? (
-                  <span className="csf-small csf-muted">En attente des effectifs complets.</span>
-                ) : null}
+              <div className="csf-cycle-metric">
+                <span>Qualifiés placés</span>
+                <b>{clProgress.participants} / {clProgress.capacity ?? '∞'}</b>
               </div>
-            </div>
-          </section>
-        </>
-      )}
+              <div className="csf-progress csf-progress--cl" aria-hidden>
+                <span style={{ width: `${clProgress.capacity ? Math.min(100, Math.round((clProgress.participants / clProgress.capacity) * 100)) : 0}%` }} />
+              </div>
+              <p className="csf-small csf-muted">
+                Les qualifiés directs et les barragistes sont placés automatiquement à la clôture des championnats.
+              </p>
+              <Link href={`/csfmmph/admin/championships/${championsLeague?.id}?season=${clSeason.id}`} className="csf-text-link">
+                Ouvrir la Ligue des Champions <span aria-hidden>→</span>
+              </Link>
+            </article>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="csf-card csf-cycle-config" data-csf-tour="cycle-championships">
         <div className="csf-cycle-config-head">

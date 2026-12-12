@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { cyclePlan, findCycleChampionships, validateCycleConfig } from '@/lib/csfmmph/cycle';
 import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryInput } from '@/lib/csfmmph/engine';
-import { buildFixtures } from '@/lib/csfmmph/fixtures';
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
+import { ensureEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { principalLeagueConflict } from '@/server/csfmmph/eligibility';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -259,106 +259,6 @@ async function saveCycleRule(
   if (error) throw new Error(message(error, 'Règle de qualification impossible.'));
 }
 
-async function launchCycleInternal(
-  supabase: Awaited<ReturnType<typeof csfServerClient>>,
-  label: string,
-) {
-  const [{ data: championships }, { data: seasons }] = await Promise.all([
-    supabase.from('csf_championships').select('id, name, slug, kind'),
-    supabase.from('csf_seasons').select('*').eq('edition_no', label),
-  ]);
-  const { main } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
-  if (main.length === 0) return { launched: 0, reason: 'Aucun championnat principal configuré.' };
-
-  const mainIds = new Set(main.map((championship) => championship.id));
-  const mainSeasons = (seasons ?? []).filter((season) => mainIds.has(season.championship_id as string));
-  if (mainSeasons.length !== main.length) {
-    return { launched: 0, reason: 'Toutes les saisons principales ne sont pas encore créées.' };
-  }
-
-  const seasonIds = mainSeasons.map((season) => season.id as string);
-  const [{ data: settings }, { data: participations }] = await Promise.all([
-    supabase.from('csf_season_registration_settings').select('*').in('season_id', seasonIds),
-    supabase.from('csf_participations').select('id, season_id, status').in('season_id', seasonIds).eq('status', 'active'),
-  ]);
-  const capacityBySeason = new Map((settings ?? []).map((row) => [row.season_id as string, row.max_participants as number | null]));
-  const participantsBySeason = new Map<string, string[]>();
-  for (const participation of participations ?? []) {
-    const list = participantsBySeason.get(participation.season_id as string) ?? [];
-    list.push(participation.id as string);
-    participantsBySeason.set(participation.season_id as string, list);
-  }
-
-  const ready: Array<{ championship: CycleChampionship; season: Record<string, unknown>; ids: string[] }> = [];
-  for (const championship of main) {
-    const season = mainSeasons.find((row) => row.championship_id === championship.id);
-    if (!season) return { launched: 0, reason: `Saison introuvable pour ${championship.name}.` };
-    if ((season.match_count as number) > 0) continue;
-    const capacity = capacityBySeason.get(season.id as string) ?? null;
-    const ids = (participantsBySeason.get(season.id as string) ?? []).sort();
-    if (capacity !== null && ids.length < capacity) {
-      return { launched: 0, reason: `${championship.name} : ${ids.length}/${capacity} players.` };
-    }
-    if (ids.length < 2) return { launched: 0, reason: `${championship.name} : au moins deux players sont requis.` };
-    ready.push({ championship, season, ids });
-  }
-
-  if (ready.length === 0) return { launched: 0, reason: 'Tous les calendriers sont déjà générés.' };
-
-  for (const item of ready) {
-    const snapshot = (item.season.settings_snapshot ?? {}) as Record<string, unknown>;
-    const kind = String(snapshot.cycle_kind ?? 'league_double');
-    let fixtures;
-    try {
-      fixtures = buildFixtures(kind, item.ids, snapshot);
-    } catch (error) {
-      return { launched: 0, reason: error instanceof Error ? error.message : 'Format invalide.' };
-    }
-    const { error } = await supabase.rpc('csf_replace_fixtures', { p_season_id: item.season.id, p_fixtures: fixtures });
-    if (error) return { launched: 0, reason: message(error, `Calendrier de ${item.championship.name} impossible.`) };
-  }
-
-  return { launched: ready.length, reason: '' };
-}
-
-async function launchChampionsLeagueInternal(
-  supabase: Awaited<ReturnType<typeof csfServerClient>>,
-  label: string,
-) {
-  const [{ data: championships }, { data: seasons }] = await Promise.all([
-    supabase.from('csf_championships').select('id, name, slug, kind'),
-    supabase.from('csf_seasons').select('*').eq('edition_no', label),
-  ]);
-  const { championsLeague } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
-  if (!championsLeague) return { launched: 0, reason: 'Ligue des Champions introuvable.' };
-  const season = (seasons ?? []).find((row) => row.championship_id === championsLeague.id);
-  if (!season) return { launched: 0, reason: 'Saison de Ligue des Champions introuvable.' };
-  if ((season.match_count as number) > 0) return { launched: 0, reason: 'Ligue des Champions déjà lancée.' };
-
-  const [{ data: settings }, { data: participations }] = await Promise.all([
-    supabase.from('csf_season_registration_settings').select('*').eq('season_id', season.id).maybeSingle(),
-    supabase.from('csf_participations').select('id').eq('season_id', season.id).eq('status', 'active'),
-  ]);
-  const capacity = (settings?.max_participants as number | null | undefined) ?? null;
-  const ids = (participations ?? []).map((row) => row.id as string).sort();
-  if (capacity !== null && ids.length < capacity) {
-    return { launched: 0, reason: `Ligue des Champions : ${ids.length}/${capacity} qualifiés.` };
-  }
-  if (ids.length < 2) return { launched: 0, reason: 'Ligue des Champions : au moins deux qualifiés sont requis.' };
-
-  const snapshot = (season.settings_snapshot ?? {}) as Record<string, unknown>;
-  const kind = String(snapshot.cycle_kind ?? 'league_single');
-  let fixtures;
-  try {
-    fixtures = buildFixtures(kind, ids, snapshot);
-  } catch (error) {
-    return { launched: 0, reason: error instanceof Error ? error.message : 'Format invalide.' };
-  }
-  const { error } = await supabase.rpc('csf_replace_fixtures', { p_season_id: season.id, p_fixtures: fixtures });
-  if (error) return { launched: 0, reason: message(error, 'Calendrier de la Ligue des Champions impossible.') };
-  return { launched: 1, reason: '' };
-}
-
 export async function createSeasonCycleAction(formData: FormData) {
   return runAction(async () => {
     const session = await getCsfSession();
@@ -372,9 +272,8 @@ export async function createSeasonCycleAction(formData: FormData) {
     if (!label) back('/csfmmph/admin/season', 'error', 'Donnez un nom à la saison.');
 
     const supabase = await csfServerClient();
-    const [{ data: championships }, { data: activeSeasons }, { data: labelSeasons }] = await Promise.all([
+    const [{ data: championships }, { data: labelSeasons }] = await Promise.all([
       supabase.from('csf_championships').select('id, name, slug, kind'),
-      supabase.from('csf_seasons').select('id, championship_id, status, edition_no').in('status', ['draft', 'registration', 'scheduled', 'running']),
       supabase.from('csf_seasons').select('id, status').eq('edition_no', label),
     ]);
     if ((labelSeasons ?? []).length > 0 && (labelSeasons ?? []).every((season) => season.status === 'archived')) {
@@ -383,9 +282,26 @@ export async function createSeasonCycleAction(formData: FormData) {
     const { main, championsLeague } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
     if (main.length < 1) back('/csfmmph/admin/season', 'error', 'Créez au moins un championnat de type Ligue.');
     if (!championsLeague) back('/csfmmph/admin/season', 'error', 'Créez une Ligue des Champions (nom contenant « Champions »).');
-    const mainIds = new Set(main.map((championship) => championship.id));
-    if ((activeSeasons ?? []).some((season) => mainIds.has(season.championship_id as string) && season.edition_no !== label)) {
-      back('/csfmmph/admin/season', 'error', 'Une saison principale est déjà ouverte. Clôturez-la avant d’en créer une autre.');
+
+    const championshipNames = new Map((championships ?? []).map((row) => [row.id as string, row.name as string]));
+    const openSeasonIds = [...main.map((championship) => championship.id), championsLeague.id];
+    const { data: priorSeasons } = await supabase
+      .from('csf_seasons')
+      .select('id, championship_id, edition_no')
+      .in('championship_id', openSeasonIds)
+      .neq('status', 'archived');
+    if ((priorSeasons ?? []).length > 0) {
+      const { data: pending } = await supabase
+        .from('csf_matches')
+        .select('season_id')
+        .in('season_id', (priorSeasons ?? []).map((season) => season.id as string))
+        .not('status', 'in', '("validated","forfeit","cancelled")')
+        .limit(1);
+      if ((pending ?? []).length > 0) {
+        const season = (priorSeasons ?? []).find((row) => row.id === pending?.[0]?.season_id);
+        const name = season ? championshipNames.get(season.championship_id as string) : null;
+        back('/csfmmph/admin/season', 'error', `Des matchs restent ouverts dans ${name ?? 'un championnat'}. Validez-les avant d’ouvrir la saison suivante.`);
+      }
     }
 
     try {
@@ -412,111 +328,26 @@ export async function createSeasonCycleAction(formData: FormData) {
         }
       }
 
-      const launch = await launchCycleInternal(supabase, label);
+      const previousEditions = [...new Set(
+        (priorSeasons ?? [])
+          .map((season) => season.edition_no as string | null)
+          .filter((edition): edition is string => Boolean(edition) && edition !== label),
+      )];
+      for (const edition of previousEditions) await ensureEditionCalendars(supabase, edition);
+      const launched = await ensureEditionCalendars(supabase, label);
       revalidatePath('/csfmmph/admin');
       revalidatePath('/csfmmph/admin/season');
       revalidatePath('/csfmmph/championships');
       back(
         '/csfmmph/admin/season',
         'ok',
-        launch.launched > 0
-          ? `${label} créée et lancée sur ${launch.launched} championnat(s). Ligue des Champions : ${clSeason ? 'prête' : 'à compléter'}.`
-          : `${label} créée. En attente : ${launch.reason}`,
+        launched > 0
+          ? `${label} créée. ${launched} championnat(s) complet(s) : calendrier généré automatiquement.`
+          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clSeason ? ' Ligue des Champions prête.' : ''}`,
       );
     } catch (error) {
       back('/csfmmph/admin/season', 'error', error instanceof Error ? error.message : 'Création de la saison impossible.');
     }
-  });
-}
-
-export async function launchCycleAction(formData: FormData) {
-  return runAction(async () => {
-    const session = await getCsfSession();
-    if (!session?.isPrincipal) redirect('/csfmmph/dashboard?error=droits');
-    const label = String(formData.get('label') ?? '').trim();
-    if (!label) back('/csfmmph/admin/season', 'error', 'Saison introuvable.');
-    const supabase = await csfServerClient();
-    const launch = await launchCycleInternal(supabase, label);
-    if (launch.launched === 0) back('/csfmmph/admin/season', 'error', launch.reason || 'Lancement impossible.');
-    revalidatePath('/csfmmph/admin/season');
-    revalidatePath('/csfmmph/championships');
-    back('/csfmmph/admin/season', 'ok', `${label} lancée sur ${launch.launched} championnat(s).`);
-  });
-}
-
-export async function closeCycleAction(formData: FormData) {
-  return runAction(async () => {
-    const session = await getCsfSession();
-    if (!session?.isPrincipal) redirect('/csfmmph/dashboard?error=droits');
-    const label = String(formData.get('label') ?? '').trim();
-    if (!label) back('/csfmmph/admin/season', 'error', 'Saison introuvable.');
-    const supabase = await csfServerClient();
-    const [{ data: championships }, { data: seasons }] = await Promise.all([
-      supabase.from('csf_championships').select('id, name, slug, kind'),
-      supabase.from('csf_seasons').select('*').eq('edition_no', label),
-    ]);
-    const { main } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
-    const mainIds = new Set(main.map((championship) => championship.id));
-    const mainSeasons = (seasons ?? []).filter((season) => mainIds.has(season.championship_id as string));
-    if (mainSeasons.length === 0) back('/csfmmph/admin/season', 'error', 'Aucune saison principale trouvée.');
-
-    let closed = 0;
-    try {
-      const toClose = mainSeasons.filter((season) => season.status !== 'archived');
-      for (const season of toClose) {
-        if ((season.match_count as number) === 0) {
-          throw new Error(`Le calendrier de ${main.find((c) => c.id === season.championship_id)?.name ?? 'ce championnat'} n’est pas généré.`);
-        }
-        const { data: matches } = await supabase.from('csf_matches').select('status').eq('season_id', season.id);
-        const pending = (matches ?? []).filter((match) => !['validated', 'forfeit', 'cancelled'].includes(match.status as string));
-        if (pending.length > 0) {
-          throw new Error(`${pending.length} match(s) encore ouverts dans ${main.find((c) => c.id === season.championship_id)?.name ?? 'ce championnat'}.`);
-        }
-      }
-      for (const season of toClose) {
-        const { error } = await supabase.rpc('csf_close_season_v2', { p_season_id: season.id });
-        if (error) throw new Error(message(error, 'Clôture impossible.'));
-        closed += 1;
-      }
-    } catch (error) {
-      back('/csfmmph/admin/season', 'error', error instanceof Error ? error.message : 'Clôture impossible.');
-    }
-
-    let note = '';
-    const { championsLeague } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
-    if (championsLeague) {
-      const clSeason = (seasons ?? []).find((season) => season.championship_id === championsLeague.id);
-      if (clSeason && clSeason.status !== 'archived') {
-        const { data: fresh } = await supabase.from('csf_seasons').select('*').eq('id', clSeason.id).maybeSingle();
-        if (fresh && fresh.status !== 'archived') {
-          if ((fresh.match_count as number) === 0) {
-            const launch = await launchChampionsLeagueInternal(supabase, label);
-            if (launch.launched > 0) note = ' Ligue des Champions lancée.';
-            else note = ` Ligue des Champions en attente : ${launch.reason}`;
-          } else {
-            const { data: clMatches } = await supabase.from('csf_matches').select('status').eq('season_id', fresh.id);
-            const clPending = (clMatches ?? []).filter((match) => !['validated', 'forfeit', 'cancelled'].includes(match.status as string));
-            if (clPending.length === 0) {
-              const { error: clError } = await supabase.rpc('csf_close_season_v2', { p_season_id: fresh.id });
-              if (clError) note = ` Ligue des Champions : ${message(clError, 'clôture impossible.')}`;
-              else {
-                closed += 1;
-                note = ' Ligue des Champions clôturée.';
-              }
-            } else {
-              note = ` Ligue des Champions : ${clPending.length} match(s) encore ouverts.`;
-            }
-          }
-        }
-      }
-    }
-
-    revalidatePath('/csfmmph/admin');
-    revalidatePath('/csfmmph/admin/season');
-    revalidatePath('/csfmmph/championships');
-    revalidatePath('/csfmmph/records');
-    revalidatePath('/csfmmph/hall-of-fame');
-    back('/csfmmph/admin/season', 'ok', closed > 0 ? `${label} clôturée. Archives et qualifications générées.${note}` : `${label} était déjà clôturée.${note}`);
   });
 }
 
@@ -632,6 +463,7 @@ export async function submitApplicationAction(formData: FormData) {
       p_message: String(formData.get('message') ?? '') || null,
     });
     if (error) back(target, 'error', message(error, 'Candidature impossible.'));
+    await ensureSeasonCalendar(supabase, seasonId);
     revalidatePath('/csfmmph/dashboard');
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     revalidatePath(target);
@@ -661,6 +493,14 @@ export async function decideApplicationAction(formData: FormData) {
       p_reason: String(formData.get('reason') ?? '') || null,
     });
     if (error) back('/csfmmph/admin/applications', 'error', message(error, 'Décision impossible.'));
+    if (String(formData.get('decision') ?? '') === 'accepted') {
+      const { data: application } = await supabase
+        .from('csf_season_applications')
+        .select('season_id')
+        .eq('id', applicationId)
+        .maybeSingle();
+      if (application?.season_id) await ensureSeasonCalendar(supabase, application.season_id as string);
+    }
     revalidatePath('/csfmmph/admin/applications');
     revalidatePath('/csfmmph/dashboard');
     back('/csfmmph/admin/applications', 'ok', 'Candidature traitée.');
@@ -697,6 +537,7 @@ export async function addParticipantAction(formData: FormData) {
       p_display_name: String(formData.get('displayName') ?? '') || null,
     });
     if (error) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', message(error, 'Inscription impossible.'));
+    await ensureSeasonCalendar(supabase, seasonId);
     back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'ok', 'Participant ajouté.');
   });
 }
@@ -711,6 +552,28 @@ export async function removeParticipantAction(formData: FormData) {
     });
     if (error) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', message(error, 'Retrait impossible.'));
     back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'ok', 'Participant retiré.');
+  });
+}
+
+export async function replaceParticipantAction(formData: FormData) {
+  return runAction(async () => {
+    const seasonId = String(formData.get('seasonId') ?? '');
+    const { session, supabase, season } = await seasonAccess(seasonId);
+    const target = `/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`;
+    if (!session.isPrincipal) back(target, 'error', 'Le remplacement d’un player est réservé aux ADM principaux.');
+    const memberId = String(formData.get('memberId') ?? '');
+    if (!memberId) back(target, 'error', 'Choisissez le player entrant.');
+    const conflict = await principalLeagueConflict(supabase, seasonId, memberId);
+    if (conflict) back(target, 'error', conflict);
+    const { error } = await supabase.rpc('csf_replace_participant', {
+      p_participation_id: String(formData.get('participationId') ?? ''),
+      p_member_id: memberId,
+      p_reason: String(formData.get('reason') ?? '') || null,
+    });
+    if (error) back(target, 'error', message(error, 'Remplacement impossible.'));
+    revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    revalidatePath('/csfmmph/players');
+    back(target, 'ok', 'Player remplacé : l’équipe conserve son club, son logo et ses statistiques.');
   });
 }
 
@@ -827,6 +690,7 @@ export async function placePendingQualificationsAction(formData: FormData) {
     const { supabase } = season;
     const { data, error } = await supabase.rpc('csf_place_pending_qualifications', { p_target_season_id: seasonId });
     if (error) back(`/csfmmph/admin/championships/${season.season.championship_id}?season=${seasonId}`, 'error', message(error, 'Placement impossible.'));
+    await ensureSeasonCalendar(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     back(`/csfmmph/admin/championships/${season.season.championship_id}?season=${seasonId}`, 'ok', `${data ?? 0} qualification(s) placée(s).`);
   });

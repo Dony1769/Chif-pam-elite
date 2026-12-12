@@ -9,11 +9,8 @@ import { getSeasonStandings } from '@/server/csfmmph/data';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { canManageChampionship, requireCsfMember } from '@/server/csfmmph/session';
 import {
-  closeSeasonAction,
   correctResultAction,
   declareForfeitAction,
-  generateFixturesAction,
-  openRegistrationAction,
   seedKnockoutAction,
   setParticipantsAction,
   submitResultAction,
@@ -22,6 +19,7 @@ import {
 import {
   generatePhaseAction,
   placePendingQualificationsAction,
+  replaceParticipantAction,
   setParticipationClubAction,
   setSeasonClubsAction,
 } from '../../../competition-actions';
@@ -75,7 +73,9 @@ export default async function ChampionshipAdminPage({
   if (!championship) notFound();
   const championshipRow = championship as CsfChampionship;
   const seasonList = (seasons ?? []) as CsfSeason[];
-  const selectedSeason = seasonList.find((s) => s.id === seasonParam) ?? seasonList[0] ?? null;
+  const openSeason = seasonList.find((s) => !['archived', 'completed'].includes(s.status)) ?? null;
+  const selectedSeason = seasonList.find((s) => s.id === seasonParam) ?? openSeason ?? seasonList[0] ?? null;
+  const seasonLocked = !selectedSeason || ['archived', 'completed'].includes(selectedSeason.status);
 
   let participants: AdminParticipant[] = [];
   let clubs: AdminClubOption[] = [];
@@ -170,66 +170,42 @@ export default async function ChampionshipAdminPage({
       </nav>
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
-      <section className="csf-section" data-csf-tour="season-panel">
-        <SectionHead kicker="Saisons" title="Choisir une saison" />
-        {seasonList.length === 0 ? (
-          <Empty>Aucune saison. Lancez le cycle depuis la page Saison.</Empty>
-        ) : (
-          <div className="csf-row">
-            {seasonList.map((season) => (
-              <Link
-                key={season.id}
-                href={`/csfmmph/admin/championships/${id}?season=${season.id}`}
-                className={`csf-btn ${selectedSeason?.id === season.id ? 'csf-btn--gold' : 'csf-btn--ghost'} csf-btn--sm`}
-              >
-                {season.label}
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
       {selectedSeason ? (
         <>
           <section className="csf-card">
             <div className="csf-spread">
               <div>
-                <div className="csf-kicker">Saison sélectionnée</div>
+                <div className="csf-kicker">Saison en cours</div>
                 <h2 className="csf-h2">{selectedSeason.label}</h2>
                 <p className="csf-small csf-muted">
                   {formatDate(selectedSeason.start_date)} → {formatDate(selectedSeason.end_date)} ·{' '}
                   {selectedSeason.participant_count} participants · {selectedSeason.match_count} matchs
                 </p>
+                <p className="csf-hint">
+                  {selectedSeason.status === 'registration'
+                    ? 'Inscriptions ouvertes : le calendrier se génère seul dès que l’effectif est complet.'
+                    : selectedSeason.match_count === 0
+                      ? 'Effectif complet : le calendrier se génère automatiquement.'
+                      : 'La saison se clôture seule quand le dernier match est validé.'}
+                </p>
               </div>
-              <StatusBadge status={selectedSeason.status} />
+              <div className="csf-actions">
+                <StatusBadge status={selectedSeason.status} />
+                <Link href={`/csfmmph/seasons/${selectedSeason.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">Vue publique</Link>
+              </div>
             </div>
-            <div className="csf-actions">
-              <Link href={`/csfmmph/seasons/${selectedSeason.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">Vue publique</Link>
-              <ActionForm action={openRegistrationAction}>
-                <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Ouvrir les inscriptions</button>
-              </ActionForm>
-              <ActionForm action={generateFixturesAction}>
-                <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Générer le calendrier</button>
-              </ActionForm>
-              {seasonKind === 'groups_knockout' && !hasKnockout ? (
-                groupReady ? (
+            {seasonKind === 'groups_knockout' && !hasKnockout ? (
+              <div className="csf-row" style={{ marginTop: 12 }}>
+                {groupReady ? (
                   <ActionForm action={seedKnockoutAction}>
                     <input type="hidden" name="seasonId" value={selectedSeason.id} />
                     <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Générer les phases finales</button>
                   </ActionForm>
                 ) : (
                   <span className="csf-small csf-muted">Validez tous les matchs de groupe pour générer les phases finales.</span>
-                )
-              ) : null}
-              {session.isPrincipal ? (
-                <ActionForm action={closeSeasonAction}>
-                  <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                  <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Clôturer la saison</button>
-                </ActionForm>
-              ) : null}
-            </div>
+                )}
+              </div>
+            ) : null}
           </section>
 
           {phases.length > 0 ? (
@@ -374,6 +350,30 @@ export default async function ChampionshipAdminPage({
                               currentPath={participation.logo_path}
                             />
                           </div>
+                          {session.isPrincipal && !seasonLocked ? (
+                            <div className="csf-participant__block" data-csf-tour="admin-participant-replace">
+                              <div className="csf-kicker">Remplacer le player</div>
+                              <ActionForm className="csf-row" action={replaceParticipantAction}>
+                                <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                                <input type="hidden" name="participationId" value={participation.participation_id} />
+                                <select className="csf-select" name="memberId" defaultValue="" required style={{ maxWidth: 220 }}>
+                                  <option value="">Player entrant…</option>
+                                  {(members ?? [])
+                                    .filter((member) => !selectedIds.has(member.id))
+                                    .map((member) => (
+                                      <option key={member.id} value={member.id}>
+                                        {member.nickname} · {member.community_code}
+                                      </option>
+                                    ))}
+                                </select>
+                                <input className="csf-input" name="reason" placeholder="Motif (départ, indisponibilité…)" required style={{ maxWidth: 240 }} />
+                                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Remplacer</button>
+                              </ActionForm>
+                              <p className="csf-hint">
+                                Le club, le logo et les statistiques restent attachés à l’équipe ; seul le player change.
+                              </p>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     );
