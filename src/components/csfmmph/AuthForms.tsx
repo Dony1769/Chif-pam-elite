@@ -19,6 +19,8 @@ import {
 
 type ApiResult = { ok: boolean; message?: string; needsConfirmation?: boolean };
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function scorePassword(value: string) {
   let score = 0;
   if (value.length >= 8) score += 1;
@@ -194,7 +196,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form className="csf-form" onSubmit={onSubmit} noValidate>
+    <form className="csf-form" onSubmit={onSubmit}>
       {error ? (
         <div className="csf-alert csf-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden /> <span>{error}</span>
@@ -325,7 +327,7 @@ export function LoginForm({ initialError, next, notice }: { initialError?: strin
   }
 
   return (
-    <form className="csf-form" onSubmit={onSubmit} noValidate>
+    <form className="csf-form" onSubmit={onSubmit}>
       {notice ? (
         <div className="csf-alert csf-alert--success" role="status">
           <Check size={16} aria-hidden /> <span>{notice}</span>
@@ -383,6 +385,11 @@ export function ResetRequestForm() {
     setError(null);
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email') ?? '').trim().toLowerCase();
+    if (!EMAIL.test(email)) {
+      setError('Adresse email invalide.');
+      setPending(false);
+      return;
+    }
     try {
       // createBrowserClient conserve le vérificateur PKCE en cookie : le callback
       // serveur peut ainsi échanger le code du lien reçu par email.
@@ -422,7 +429,7 @@ export function ResetRequestForm() {
   }
 
   return (
-    <form className="csf-form" onSubmit={onSubmit} noValidate>
+    <form className="csf-form" onSubmit={onSubmit}>
       {error ? (
         <div className="csf-alert csf-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden /> <span>{error}</span>
@@ -490,7 +497,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form className="csf-form" onSubmit={onSubmit} noValidate>
+    <form className="csf-form" onSubmit={onSubmit}>
       {error ? (
         <div className="csf-alert csf-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden /> <span>{error}</span>
