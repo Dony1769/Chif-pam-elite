@@ -3355,3 +3355,144 @@ a.csf-msc:hover { border-color: var(--csf-line-2); transform: translateY(-2px); 
 .csf-hero--compact { border-radius: 20px; }
 [data-density="compact"] .csf-hero { border-radius: 14px; box-shadow: none; padding: clamp(16px, 2vw, 22px); }
 [data-density="compact"] .csf-hero .csf-h1 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+
+.csf-pcard__bio {
+  display: block;
+  padding-top: 12px;
+  border-top: 1px solid var(--csf-line);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--csf-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Record : la valeur d'abord, la preuve ensuite
+   -------------------------------------------------------------------------- */
+.csf-record {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--csf-line);
+  background:
+    radial-gradient(110% 90% at 100% 0%, var(--csf-accent-soft), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 42%),
+    var(--csf-surface-1);
+  box-shadow: var(--csf-elev-1);
+}
+.csf-record__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.csf-record__meta { font-size: 10.5px; color: var(--csf-faint); white-space: nowrap; }
+.csf-record__value {
+  font-family: var(--csf-display);
+  font-size: clamp(2rem, 4.6vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--csf-accent-2);
+}
+.csf-record__value span {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--csf-faint);
+}
+.csf-record__holder { display: flex; align-items: center; gap: 10px; }
+.csf-record__name { font-weight: 700; font-size: 14px; }
+.csf-record__evidence { padding-top: 10px; border-top: 1px solid var(--csf-line); }
+.csf-record__evidence .csf-row { gap: 6px; flex-wrap: wrap; }
+
+/* --------------------------------------------------------------------------
+   Hall of Fame : plaque d'intronisation
+   -------------------------------------------------------------------------- */
+.csf-hof {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(216, 180, 90, 0.3);
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(246, 230, 182, 0.14), transparent 58%),
+    linear-gradient(165deg, rgba(216, 180, 90, 0.1), rgba(216, 180, 90, 0.02) 60%),
+    var(--csf-surface-1);
+  box-shadow: var(--csf-elev-2);
+  overflow: hidden;
+  transition: border-color var(--csf-dur-2) ease, transform var(--csf-dur-2) var(--csf-ease-soft);
+}
+a.csf-hof:hover { border-color: rgba(246, 230, 182, 0.55); transform: translateY(-2px); }
+.csf-hof__year {
+  position: absolute;
+  right: 14px;
+  top: 6px;
+  font-family: var(--csf-display);
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  color: rgba(246, 230, 182, 0.12);
+  pointer-events: none;
+}
+.csf-hof__tag {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 90, 0.4);
+  background: rgba(216, 180, 90, 0.1);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--csf-gold-2);
+}
+.csf-hof__name { margin: 0; font-family: var(--csf-display); font-size: 1.3rem; letter-spacing: -0.02em; }
+.csf-hof__text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--csf-muted); }
+.csf-hof__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--csf-faint); }
+
+/* Admin : barre de filtres collante, cibles larges, zéro animation */
+.csf-admin-toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--csf-line);
+  background: rgba(8, 14, 26, 0.92);
+  backdrop-filter: blur(10px);
+}
+.csf-admin-toolbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--csf-muted);
+  transition: background var(--csf-dur-1) ease, color var(--csf-dur-1) ease;
+}
+.csf-admin-toolbar__tab b { font-variant-numeric: tabular-nums; color: var(--csf-faint); font-weight: 800; }
+.csf-admin-toolbar__tab:hover { background: rgba(255, 255, 255, 0.05); color: var(--csf-text); }
+.csf-admin-toolbar__tab.is-active {
+  border-color: var(--csf-line-strong);
+  background: rgba(216, 180, 90, 0.12);
+  color: var(--csf-gold-2);
+}
+.csf-admin-toolbar__tab.is-active b { color: var(--csf-gold-2); }
+.csf-admin-list__row { min-height: 56px; }
+.csf-admin-list__meta { display: flex; align-items: center; gap: 10px; }
+.csf-admin-list__cta { font-size: 12px; font-weight: 700; color: var(--csf-gold-2); }
+@media (max-width: 640px) {
+  .csf-admin-toolbar { top: 56px; }
+  .csf-admin-list__cta { display: none; }
+}

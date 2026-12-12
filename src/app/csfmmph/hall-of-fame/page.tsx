@@ -68,9 +68,10 @@ export default async function HallOfFamePage() {
                 <Link
                   key={entry.id}
                   href={`/csfmmph/players/${member?.community_code ?? ''}`}
-                  className="csf-card csf-card--gold csf-card--link"
+                  className="csf-hof"
                 >
-                  <div className="csf-crown">{entry.category} · {entry.induction_year}</div>
+                  <span className="csf-hof__year" aria-hidden>{entry.induction_year}</span>
+                  <span className="csf-hof__tag">{entry.category}</span>
                   <div className="csf-hero-champion">
                     <CsfLogo
                       path={member?.avatar_path ?? null}
@@ -79,13 +80,13 @@ export default async function HallOfFamePage() {
                       size="lg"
                     />
                     <div>
-                      <div className="csf-h3">{member?.nickname ?? 'Légende'}</div>
+                      <h3 className="csf-hof__name">{member?.nickname ?? 'Légende'}</h3>
                       <div className="csf-small csf-muted">{member?.community_code}</div>
                     </div>
                   </div>
-                  {entry.justification ? <p className="csf-card-text">{entry.justification}</p> : null}
-                  <div className="csf-card-foot">
-                    <span className="csf-small csf-muted">Intronisé le {formatDate(entry.inducted_at)}</span>
+                  {entry.justification ? <p className="csf-hof__text">{entry.justification}</p> : null}
+                  <div className="csf-hof__foot">
+                    <span>Intronisé le {formatDate(entry.inducted_at)}</span>
                     <span className="csf-gold">Profil ›</span>
                   </div>
                 </Link>

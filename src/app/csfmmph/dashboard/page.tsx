@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { TrophyCard } from '@/components/csfmmph/premium/cards';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfQualification, CsfSeason, CsfSeasonApplication } from '@/lib/csfmmph/types';
 import { isBootstrapEmail } from '@/server/csfmmph/bootstrap';
@@ -48,36 +49,57 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact" data-csf-tour="dashboard-identity">
-        <div className="csf-spread">
-          <div className="csf-hero-champion">
-            <CsfLogo path={session.member.avatar_path} name={session.member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
-            <div>
-              <div className="csf-kicker">Espace player</div>
-              <h1 className="csf-h1">{session.member.nickname}</h1>
-              <p className="csf-small csf-muted">
-                {session.member.community_code} · Membre depuis {formatDate(session.member.joined_at)}
-                {session.member.status !== 'active' ? ` · ${session.member.status}` : ''}
-              </p>
+      <section className="csf-cinema csf-player-hero" data-csf-tour="dashboard-identity">
+        <div className="csf-cinema__inner">
+          <div className="csf-cinema__grid">
+            <div className="csf-hero-champion">
+              <CsfLogo path={session.member.avatar_path} name={session.member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
+              <div>
+                <div className="csf-kicker">Espace player</div>
+                <h1 className="csf-h1" style={{ margin: '6px 0 8px' }}>{session.member.nickname}</h1>
+                <p className="csf-small csf-muted">
+                  {session.member.community_code} · Membre depuis {formatDate(session.member.joined_at)}
+                  {session.member.status !== 'active' ? ` · ${session.member.status}` : ''}
+                </p>
+                <div className="csf-actions" style={{ marginTop: 16 }} data-csf-tour="dashboard-actions">
+                  <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--ghost">Profil public</Link>
+                  <Link href="/csfmmph/profile" className="csf-btn csf-btn--ghost">Modifier mon profil</Link>
+                  {!session.isPrincipal && isBootstrapEmail(session.email) ? (
+                    <Link href="/csfmmph/admin/bootstrap" className="csf-btn csf-btn--ghost">Activer la direction</Link>
+                  ) : null}
+                  {(session.isStaff || session.championshipIds.length > 0) ? (
+                    <Link href="/csfmmph/admin" className="csf-btn csf-btn--gold">Administration</Link>
+                  ) : null}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="csf-actions" data-csf-tour="dashboard-actions">
-            <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--ghost">Profil public</Link>
-            <Link href="/csfmmph/profile" className="csf-btn csf-btn--ghost">Modifier mon profil</Link>
-            {!session.isPrincipal && isBootstrapEmail(session.email) ? (
-              <Link href="/csfmmph/admin/bootstrap" className="csf-btn csf-btn--ghost">Activer la direction</Link>
-            ) : null}
-            {(session.isStaff || session.championshipIds.length > 0) ? (
-              <Link href="/csfmmph/admin" className="csf-btn csf-btn--gold">Administration</Link>
-            ) : null}
+
+            <aside className="csf-pcard">
+              <div className="csf-pcard__top">
+                <span className="csf-ring" style={{ ['--ring' as string]: String(totals.played > 0 ? Math.round((totals.wins / totals.played) * 100) : 0) }}>
+                  <span className="csf-ring__value">{totals.played > 0 ? Math.round((totals.wins / totals.played) * 100) : 0}</span>
+                </span>
+                <div className="csf-pcard__id">
+                  <div className="csf-kicker">Taux de victoire</div>
+                  <h2 className="csf-pcard__name">{totals.wins} / {totals.played}</h2>
+                  <span className="csf-pcard__code">{titles} titre{titles > 1 ? 's' : ''}</span>
+                </div>
+              </div>
+              <div className="csf-pcard__stats">
+                <span className="csf-pcard__stat"><b>{totals.goals}</b><span>Buts</span></span>
+                <span className="csf-pcard__stat"><b>{participations?.length ?? 0}</b><span>Ligues</span></span>
+                <span className="csf-pcard__stat"><b>{titles}</b><span>Titres</span></span>
+                <span className="csf-pcard__stat"><b>{unread}</b><span>Notifs</span></span>
+              </div>
+            </aside>
           </div>
         </div>
-        <div className="csf-stats">
-          <div className="csf-stat"><b>{participations?.length ?? 0}</b><span>Participations</span></div>
-          <div className="csf-stat"><b>{totals.played}</b><span>Matchs joués</span></div>
-          <div className="csf-stat"><b>{totals.wins}</b><span>Victoires</span></div>
-          <div className="csf-stat"><b>{titles}</b><span>Titres</span></div>
-          <div className="csf-stat"><b>{unread}</b><span>Notifications</span></div>
+        <div className="csf-cinema__kpis">
+          <div className="csf-kpi"><b className="csf-kpi__value">{participations?.length ?? 0}</b><span className="csf-kpi__label">Participations</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{totals.played}</b><span className="csf-kpi__label">Matchs joués</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{totals.wins}</b><span className="csf-kpi__label">Victoires</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{titles}</b><span className="csf-kpi__label">Titres</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{unread}</b><span className="csf-kpi__label">Notifications</span></div>
         </div>
       </section>
 
@@ -118,16 +140,17 @@ export default async function DashboardPage() {
           {!awards || awards.length === 0 ? (
             <Empty>Vos trophées apparaîtront ici après la clôture des saisons.</Empty>
           ) : (
-            <div className="csf-trophy-grid">
+            <div className="csf-grid">
               {awards.map((award) => {
                 const trophy = award.csf_trophies as { name?: string; category?: string } | null;
                 const season = award.csf_seasons as { label?: string } | null;
                 return (
-                  <div key={award.id} className="csf-trophy">
-                    <span className="csf-trophy-code">{trophy?.category ?? 'distinction'}</span>
-                    <span className="csf-trophy-name">{trophy?.name ?? 'Trophée'}</span>
-                    <span className="csf-trophy-meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
-                  </div>
+                  <TrophyCard
+                    key={award.id}
+                    label={trophy?.category ?? 'Distinction'}
+                    title={trophy?.name ?? 'Trophée'}
+                    meta={`Saison ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
+                  />
                 );
               })}
             </div>

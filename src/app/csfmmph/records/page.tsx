@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
+import { RecordCard } from '@/components/csfmmph/premium/cards';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import type { CsfMember, CsfSeason } from '@/lib/csfmmph/types';
 import { csfPublicClient } from '@/server/csfmmph/client';
@@ -58,33 +59,26 @@ export default async function RecordsPage() {
               const from = typeof data.from === 'string' ? data.from : null;
               const to = typeof data.to === 'string' ? data.to : null;
               return (
-                <div key={record.id} className="csf-card csf-card--gold">
-                  <div className="csf-card-head">
-                    <h3 className="csf-card-title">{record.label}</h3>
-                    <span className="csf-badge csf-badge--gold">{Number(record.value)} {record.unit ?? ''}</span>
-                  </div>
-                  <div className="csf-spread">
-                    {member ? (
-                      <Link href={`/csfmmph/players/${member.community_code}`} className="csf-gold">
-                        {member.nickname}
-                      </Link>
-                    ) : (
-                      <span className="csf-small csf-muted">Détenteur à confirmer</span>
-                    )}
-                    <span className="csf-small csf-muted">Calculé le {formatDate(record.computed_at)}</span>
-                  </div>
-                  {season || match || played !== null || from || to ? (
-                    <div className="csf-record-evidence">
-                      <span className="csf-small csf-muted">Preuve vérifiable</span>
+                <RecordCard
+                  key={record.id}
+                  label={record.label}
+                  value={Number(record.value)}
+                  unit={record.unit}
+                  holder={member?.nickname ?? null}
+                  holderHref={member ? `/csfmmph/players/${member.community_code}` : undefined}
+                  holderLogo={member?.avatar_path ?? null}
+                  meta={`Calculé le ${formatDate(record.computed_at)}`}
+                  evidence={
+                    season || match || played !== null || from || to ? (
                       <div className="csf-row">
                         {season ? <Link href={`/csfmmph/seasons/${season.id}`} className="csf-badge">Saison {season.label}</Link> : null}
                         {match ? <Link href={`/csfmmph/matches/${match.id}`} className="csf-badge">{match.round_label || (match.matchday ? `Journée ${match.matchday}` : 'Match')}</Link> : null}
-                        {played !== null ? <span className="csf-badge">{played} matchs pris en compte</span> : null}
+                        {played !== null ? <span className="csf-badge">{played} matchs</span> : null}
                         {from && to ? <span className="csf-badge">{formatDate(from)} → {formatDate(to)}</span> : null}
                       </div>
-                    </div>
-                  ) : null}
-                </div>
+                    ) : null
+                  }
+                />
               );
             })}
           </div>

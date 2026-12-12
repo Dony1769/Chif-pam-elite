@@ -142,3 +142,51 @@ export function Podium({
     </div>
   );
 }
+
+export function RecordCard({
+  label,
+  value,
+  unit,
+  holder,
+  holderHref,
+  holderLogo,
+  meta,
+  evidence,
+}: {
+  label: string;
+  value: number;
+  unit?: string | null;
+  holder?: string | null;
+  holderHref?: string;
+  holderLogo?: string | null;
+  meta?: string;
+  evidence?: React.ReactNode;
+}) {
+  return (
+    <article className="csf-record">
+      <div className="csf-record__head">
+        <span className="csf-kicker">{label}</span>
+        {meta ? <span className="csf-record__meta">{meta}</span> : null}
+      </div>
+      <div className="csf-record__value">
+        {value}
+        {unit ? <span>{unit}</span> : null}
+      </div>
+      <div className="csf-record__holder">
+        {holder ? (
+          <>
+            <CsfLogo path={holderLogo ?? null} name={holder} size="sm" bucket={CSF_BUCKETS.avatars} />
+            {holderHref ? (
+              <Link href={holderHref} className="csf-record__name">{holder}</Link>
+            ) : (
+              <span className="csf-record__name">{holder}</span>
+            )}
+          </>
+        ) : (
+          <span className="csf-small csf-muted">Détenteur à confirmer</span>
+        )}
+      </div>
+      {evidence ? <div className="csf-record__evidence">{evidence}</div> : null}
+    </article>
+  );
+}

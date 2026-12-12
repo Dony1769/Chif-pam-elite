@@ -16,9 +16,22 @@ type PendingMatch = {
   csf_seasons: { label?: string; championship_id?: string } | null;
 };
 
-export default async function AdminResultsPage() {
+const FILTERS = [
+  { key: 'all', label: 'Tout' },
+  { key: 'submitted', label: 'Soumis' },
+  { key: 'disputed', label: 'Contestés' },
+] as const;
+
+export default async function AdminResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filtre?: string }>;
+}) {
   const session = await requireCsfMember();
   if (!session.isStaff && session.championshipIds.length === 0) redirect('/csfmmph/dashboard?error=droits');
+  const { filtre } = await searchParams;
+  const active = FILTERS.some((filter) => filter.key === filtre) ? filtre : 'all';
+
   const supabase = await csfServerClient();
   const { data } = await supabase
     .from('csf_matches')
@@ -26,10 +39,14 @@ export default async function AdminResultsPage() {
     .in('status', ['submitted', 'disputed'])
     .order('updated_at', { ascending: false })
     .limit(100);
-  const rows = ((data ?? []) as unknown as PendingMatch[]).filter((match) => {
+
+  const scoped = ((data ?? []) as unknown as PendingMatch[]).filter((match) => {
     if (session.isPrincipal || session.isCouncil) return true;
     return match.csf_seasons?.championship_id ? session.championshipIds.includes(match.csf_seasons.championship_id) : false;
   });
+  const disputed = scoped.filter((match) => match.status === 'disputed');
+  const submitted = scoped.filter((match) => match.status === 'submitted');
+  const rows = active === 'all' ? scoped : scoped.filter((match) => match.status === active);
 
   return (
     <>
@@ -42,12 +59,32 @@ export default async function AdminResultsPage() {
           </div>
           <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost">Vue d’ensemble</Link>
         </div>
+        <div className="csf-stats">
+          <div className="csf-stat"><b>{scoped.length}</b><span>À traiter</span></div>
+          <div className="csf-stat"><b>{submitted.length}</b><span>Soumis</span></div>
+          <div className="csf-stat"><b>{disputed.length}</b><span>Contestés</span></div>
+        </div>
       </section>
 
       <section className="csf-section" data-csf-tour="admin-results-list">
         <SectionHead kicker="À traiter" title={`${rows.length} match(s)`} />
+        <nav className="csf-admin-toolbar" aria-label="Filtrer les résultats">
+          {FILTERS.map((filter) => {
+            const count = filter.key === 'all' ? scoped.length : filter.key === 'submitted' ? submitted.length : disputed.length;
+            return (
+              <Link
+                key={filter.key}
+                href={filter.key === 'all' ? '/csfmmph/admin/results' : `/csfmmph/admin/results?filtre=${filter.key}`}
+                className={`csf-admin-toolbar__tab${active === filter.key ? ' is-active' : ''}`}
+                aria-current={active === filter.key ? 'page' : undefined}
+              >
+                {filter.label} <b>{count}</b>
+              </Link>
+            );
+          })}
+        </nav>
         {rows.length === 0 ? (
-          <Empty>Aucun résultat en attente.</Empty>
+          <Empty>{active === 'all' ? 'Aucun résultat en attente.' : 'Aucun match dans ce filtre.'}</Empty>
         ) : (
           <div className="csf-admin-list">
             {rows.map((match) => (
@@ -57,9 +94,13 @@ export default async function AdminResultsPage() {
                   <small>
                     {match.status === 'disputed' ? 'Contesté' : 'Soumis'}
                     {match.updated_at ? ` · ${formatDate(match.updated_at)}` : ''}
+                    {match.scheduled_at ? ` · joué le ${formatDate(match.scheduled_at)}` : ''}
                   </small>
                 </span>
-                <span className="csf-admin-list__meta"><StatusBadge status={match.status} /></span>
+                <span className="csf-admin-list__meta">
+                  <StatusBadge status={match.status} />
+                  <span className="csf-admin-list__cta">Traiter →</span>
+                </span>
               </Link>
             ))}
           </div>

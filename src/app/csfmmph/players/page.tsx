@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
-import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
-import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
+import { PlayerCard } from '@/components/csfmmph/premium/cards';
+import { Empty, SectionHead } from '@/components/csfmmph/ui';
+import { csfPublicClient } from '@/server/csfmmph/client';
 import { listMembers } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { SearchForm } from '@/components/csfmmph/SearchForm';
 
 export const metadata: Metadata = { title: 'Players' };
+
+type Aggregate = { played: number; wins: number; goals: number; leagues: number };
 
 export default async function PlayersPage({
   searchParams,
@@ -17,6 +20,38 @@ export default async function PlayersPage({
   const { q } = await searchParams;
   const session = await getCsfSession();
   const members = await listMembers(q?.trim() || undefined);
+
+  // Bilan agrégé de tous les players affichés : deux requêtes, pas de N+1.
+  const aggregates = new Map<string, Aggregate>();
+  const db = csfPublicClient();
+  if (db && members.length > 0) {
+    const { data: participations } = await db
+      .from('csf_participations')
+      .select('id, member_id')
+      .in('member_id', members.map((member) => member.id));
+    const byParticipation = new Map((participations ?? []).map((row) => [row.id as string, row.member_id as string]));
+    const participationIds = Array.from(byParticipation.keys());
+    if (participationIds.length > 0) {
+      const { data: stats } = await db
+        .from('csf_participation_stats')
+        .select('participation_id, played, wins, goals_for')
+        .in('participation_id', participationIds);
+      for (const row of stats ?? []) {
+        const memberId = byParticipation.get(row.participation_id as string);
+        if (!memberId) continue;
+        const current = aggregates.get(memberId) ?? { played: 0, wins: 0, goals: 0, leagues: 0 };
+        current.played += Number(row.played ?? 0);
+        current.wins += Number(row.wins ?? 0);
+        current.goals += Number(row.goals_for ?? 0);
+        aggregates.set(memberId, current);
+      }
+    }
+    for (const memberId of byParticipation.values()) {
+      const current = aggregates.get(memberId) ?? { played: 0, wins: 0, goals: 0, leagues: 0 };
+      current.leagues += 1;
+      aggregates.set(memberId, current);
+    }
+  }
 
   return (
     <>
@@ -46,22 +81,32 @@ export default async function PlayersPage({
           <Empty title="Aucun player trouvé." action={<Link href="/csfmmph/players" className="csf-text-link">Réinitialiser la recherche <span aria-hidden>→</span></Link>}>Essayez un autre pseudonyme ou un autre identifiant communautaire.</Empty>
         ) : (
           <div className="csf-grid">
-            {members.map((member) => (
-              <Link key={member.id} href={`/csfmmph/players/${member.community_code}`} className="csf-card csf-card--link">
-                <div className="csf-team">
-                  <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="lg" />
-                  <div>
-                    <h3 className="csf-card-title">{member.nickname}</h3>
-                    <div className="csf-small csf-muted">{member.community_code}</div>
-                  </div>
-                </div>
-                {member.bio ? <p className="csf-card-text">{member.bio.slice(0, 120)}</p> : null}
-                <div className="csf-card-foot">
-                  <span className="csf-small csf-muted">Membre depuis {formatDate(member.joined_at)}</span>
-                  <span className="csf-gold">Profil ›</span>
-                </div>
-              </Link>
-            ))}
+            {members.map((member) => {
+              const aggregate = aggregates.get(member.id);
+              const played = aggregate?.played ?? 0;
+              const winRate = played > 0 ? Math.round(((aggregate?.wins ?? 0) / played) * 100) : null;
+              return (
+                <PlayerCard
+                  key={member.id}
+                  href={`/csfmmph/players/${member.community_code}`}
+                  nickname={member.nickname}
+                  code={member.community_code}
+                  logoPath={member.avatar_path}
+                  rating={winRate}
+                  stats={[
+                    { label: 'Ligues', value: aggregate?.leagues ?? 0 },
+                    { label: 'Matchs', value: played },
+                    { label: 'Victoires', value: aggregate?.wins ?? 0 },
+                    { label: 'Buts', value: aggregate?.goals ?? 0 },
+                  ]}
+                  footer={
+                    <span className="csf-pcard__bio">
+                      {member.bio ? member.bio.slice(0, 90) : 'Profil public CSFMMPH'}
+                    </span>
+                  }
+                />
+              );
+            })}
           </div>
         )}
       </section>

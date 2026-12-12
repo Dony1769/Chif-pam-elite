@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
-import { CsfLogo, Empty, MatchMeta, MatchRow, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { CsfLogo, Empty, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { MatchScoreCard } from '@/components/csfmmph/premium/cards';
+import { competitionAccent } from '@/lib/csfmmph/identity';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import type { CsfChampionship, CsfPhaseStandingRow, CsfSeasonApplication } from '@/lib/csfmmph/types';
@@ -106,8 +108,9 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <>
-      <section className="csf-hero csf-hero--compact csf-season-hero">
+    <div className="csf-page-enter" data-accent={competitionAccent(championship ?? {})}>
+      <section className="csf-cinema csf-comp-hero">
+        <div className="csf-cinema__inner">
         <Breadcrumbs items={[
           { href: '/csfmmph/championships', label: 'Championnats' },
           ...(championship ? [{ href: `/csfmmph/championships/${championship.slug}`, label: championship.name }] : []),
@@ -146,11 +149,12 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
               ) : null}
             </div>
           </div>
-          <div className="csf-stats" style={{ minWidth: 280 }}>
-            <div className="csf-stat"><b>{season.participant_count}</b><span>Participants</span></div>
-            <div className="csf-stat"><b>{season.match_count}</b><span>Matchs</span></div>
-            <div className="csf-stat"><b>{standings.filter((row) => row.played > 0).length}</b><span>Actifs</span></div>
-          </div>
+        </div>
+        </div>
+        <div className="csf-cinema__kpis">
+          <div className="csf-kpi"><b className="csf-kpi__value">{season.participant_count}</b><span className="csf-kpi__label">Participants</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{season.match_count}</b><span className="csf-kpi__label">Matchs</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{standings.filter((row) => row.played > 0).length}</b><span className="csf-kpi__label">Actifs</span></div>
         </div>
       </section>
 
@@ -298,15 +302,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
                   <span className="csf-small csf-muted">{group.length} match(s)</span>
                 </div>
                 <div className="csf-section">
-                  {group.map((match) => (
-                    <div key={match.id}>
-                      <MatchRow match={match} />
-                      <div className="csf-spread" style={{ marginTop: 6 }}>
-                        <MatchMeta match={match} />
-                        <StatusBadge status={match.status} />
-                      </div>
-                    </div>
-                  ))}
+                  {group.map((match) => <MatchScoreCard key={match.id} match={match} />)}
                 </div>
               </div>
             ))}
@@ -355,6 +351,6 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           </div>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }
