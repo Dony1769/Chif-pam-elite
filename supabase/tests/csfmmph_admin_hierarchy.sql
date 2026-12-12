@@ -57,6 +57,7 @@ on conflict (id) do nothing;
 
 \i supabase/migrations/20261212120000_csfmmph_admin_hierarchy.sql
 \i supabase/migrations/20261213100000_csfmmph_admin_grant_friendly.sql
+\i supabase/migrations/20261213120000_csfmmph_participation_logo_reason.sql
 
 -- Les deux ADM principaux fondateurs ------------------------------------------
 
@@ -294,6 +295,45 @@ begin
   end;
   if v_message is null or v_message not like '%déjà partie du conseil%' then
     raise exception 'ÉCHEC: message de doublon de conseil inattendu (%).', coalesce(v_message, 'aucun');
+  end if;
+end $$;
+
+
+-- Signatures des logos : mêmes arguments nommés que le client ----------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+
+do $$
+declare
+  v_participation uuid;
+  v_asset uuid;
+begin
+  select id into v_participation from public.csf_participations
+  where season_id = '00000000-0000-0000-0000-0000000000aa'
+  limit 1;
+  if v_participation is null then
+    raise exception 'ÉCHEC: participation de test absente.';
+  end if;
+
+  v_asset := public.csf_attach_participation_logo(
+    p_participation_id => v_participation,
+    p_storage_path => 'participations/test/logo.png',
+    p_mime_type => 'image/png',
+    p_byte_size => 1024,
+    p_reason => 'Signature de test'
+  );
+  if v_asset is null then
+    raise exception 'ÉCHEC: le logo de participation n''a pas été enregistré.';
+  end if;
+
+  perform public.csf_clear_participation_logo(
+    p_participation_id => v_participation,
+    p_reason => 'Signature de test'
+  );
+
+  if exists (select 1 from public.csf_participations
+             where id = v_participation and logo_asset_id is not null) then
+    raise exception 'ÉCHEC: le logo de participation n''a pas été retiré.';
   end if;
 end $$;
 

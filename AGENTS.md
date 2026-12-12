@@ -20,6 +20,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   déclencheur ligne `INSERT`/`UPDATE`, pas exactement un.
 - `noindex, nofollow` sur toutes les pages CSFMMPH au lancement, et `Disallow: /csfmmph` dans `robots.ts`.
 - Runbook : `supabase/CSFMMPH_DEPLOY.md`. Ne pas appliquer les migrations en production sans validation.
+- Contrôle des signatures RPC : `python3 scripts/csfmmph-check-rpc-signatures.py`
+  (PostgREST résout une fonction par le nom de ses arguments ; une clé inconnue
+  renvoie « Could not find the function … in the schema cache »).
 - Tests moteurs : `npm run test -- src/lib/csfmmph/tests/unit`.
 - Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_functional.sql` (base complète) et
   `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_admin_hierarchy.sql` (hiérarchie, rejouable).
