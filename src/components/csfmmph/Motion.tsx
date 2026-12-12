@@ -213,11 +213,14 @@ export function CsfMotionRuntime() {
       );
       if (changed) scheduleScan();
     });
-    scheduleScan();
+    // Deux frames : laisse React terminer l'hydratation avant de marquer les
+    // éléments visibles, sinon les classes ajoutées divergent du HTML serveur.
+    const boot = requestAnimationFrame(() => requestAnimationFrame(scheduleScan));
     mutation.observe(root, { childList: true, subtree: true });
 
     return () => {
       mutation.disconnect();
+      cancelAnimationFrame(boot);
       if (scanFrame) cancelAnimationFrame(scanFrame);
       revealObserver?.disconnect();
       countObserver?.disconnect();
