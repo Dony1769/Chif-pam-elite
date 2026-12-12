@@ -63,6 +63,9 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const activeSeason = seasons.find((s) => s.status === 'running' || s.status === 'scheduled' || s.status === 'registration');
   const focusSeason = activeSeason ?? seasons.find((s) => s.status !== 'draft') ?? null;
+  const otherSeasons = seasons.filter(
+    (season) => season.id !== focusSeason?.id && !season.closed_at && season.status !== 'archived',
+  );
   const [standings, matches] = focusSeason
     ? await Promise.all([getSeasonStandings(focusSeason.id), listSeasonMatches(focusSeason.id)])
     : [[], []];
@@ -130,6 +133,17 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
       </section>
 
       <ChampionshipTabs slug={championship.slug} />
+
+      {otherSeasons.length > 0 ? (
+        <nav className="csf-season-switch" aria-label="Autres saisons ouvertes">
+          <span className="csf-kicker">Autres saisons</span>
+          {otherSeasons.map((season) => (
+            <Link key={season.id} href={`/csfmmph/seasons/${season.id}`} className="csf-season-switch__link">
+              {season.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {champion && latestChampionSeason ? (
         <section className="csf-card csf-card--gold">
@@ -212,51 +226,6 @@ export default async function ChampionshipPage({ params }: { params: Promise<{ s
         </section>
       ) : null}
 
-      <section className="csf-section">
-        <SectionHead kicker="Éditions" title="Saisons du championnat" id="saisons" />
-        {seasons.length === 0 ? (
-          <Empty title="La première saison de ce championnat reste à écrire.">Les saisons publiées apparaîtront ici avec leurs participants, leurs matchs et leur champion.</Empty>
-        ) : (
-          <div className="csf-table-wrap">
-            <table className="csf-table">
-              <thead>
-                <tr>
-                  <th scope="col">Saison</th>
-                  <th scope="col">Statut</th>
-                  <th scope="col" className="num">Participants</th>
-                  <th scope="col" className="num">Matchs</th>
-                  <th scope="col">Période</th>
-                  <th scope="col">Champion</th>
-                </tr>
-              </thead>
-              <tbody>
-                {seasons.map((season) => (
-                  <tr key={season.id}>
-                    <td className="csf-cell-team">
-                      <Link className="csf-team" href={`/csfmmph/seasons/${season.id}`}>
-                        <span className="csf-team-name">{season.label}</span>
-                      </Link>
-                    </td>
-                    <td data-label="Statut"><StatusBadge status={season.status} /></td>
-                    <td className="num" data-label="Participants">{season.participant_count}</td>
-                    <td className="num" data-label="Matchs">{season.match_count}</td>
-                    <td data-label="Période" className="csf-small csf-muted">
-                      {formatDate(season.start_date)} → {formatDate(season.end_date)}
-                    </td>
-                    <td data-label="Champion">
-                      {season.champion_participation_id ? (
-                        <Link href={`/csfmmph/seasons/${season.id}`} className="csf-gold csf-small">Consulter</Link>
-                      ) : (
-                        <span className="csf-small csf-muted">En cours</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </>
   );
 }
