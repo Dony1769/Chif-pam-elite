@@ -17,3 +17,16 @@ export function competitionAccent(input: { slug?: string | null; name?: string |
 export function accentStyle(accent: CompetitionAccent) {
   return { 'data-accent': accent } as Record<string, string>;
 }
+
+/** Libellé court pour les cartes repliées du deck (jamais tronqué par le CSS). */
+export function competitionShortLabel(name: string, shortName?: string | null) {
+  const explicit = shortName?.trim();
+  if (explicit) return explicit;
+  const cleaned = name
+    .replace(/CSFMMPH/gi, '')
+    .replace(/[—–-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return name.slice(0, 14);
+  return cleaned.length > 18 ? `${cleaned.slice(0, 17).trimEnd()}…` : cleaned;
+}

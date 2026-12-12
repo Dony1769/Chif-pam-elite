@@ -4,7 +4,7 @@ import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfLogo, Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { CompetitionDeck, type CompetitionDeckItem } from '@/components/csfmmph/premium/CompetitionDeck';
 import { MatchScoreCard, Podium } from '@/components/csfmmph/premium/cards';
-import { competitionAccent } from '@/lib/csfmmph/identity';
+import { competitionAccent, competitionShortLabel } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listAnnouncements, listSeasons } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -59,7 +59,7 @@ export default async function CsfHomePage() {
       id: championship.id,
       href: `/csfmmph/championships/${championship.slug}`,
       name: championship.name,
-      shortName: championship.short_name,
+      shortName: competitionShortLabel(championship.name, championship.short_name),
       description: championship.description,
       logo: csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path),
       accent: competitionAccent(championship),

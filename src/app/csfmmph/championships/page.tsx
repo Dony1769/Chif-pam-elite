@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { CompetitionDeck, type CompetitionDeckItem } from '@/components/csfmmph/premium/CompetitionDeck';
 import { Empty } from '@/components/csfmmph/ui';
-import { competitionAccent } from '@/lib/csfmmph/identity';
+import { competitionAccent, competitionShortLabel } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listSeasons } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -36,7 +36,7 @@ export default async function ChampionshipsPage() {
       id: championship.id,
       href: `/csfmmph/championships/${championship.slug}`,
       name: championship.name,
-      shortName: championship.short_name,
+      shortName: competitionShortLabel(championship.name, championship.short_name),
       description: championship.description,
       logo: csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path),
       accent: competitionAccent(championship),
