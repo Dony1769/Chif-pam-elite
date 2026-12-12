@@ -23,7 +23,7 @@ export default async function ApplicationsAdminPage({
 
   let query = supabase
     .from('csf_season_applications')
-    .select('*, csf_members(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id, csf_championships(name))')
+    .select('*, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id, csf_championships(name))')
     .order('created_at', { ascending: false })
     .limit(200);
   if (statusFilter) query = query.eq('status', statusFilter);

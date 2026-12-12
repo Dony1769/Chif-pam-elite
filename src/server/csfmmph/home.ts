@@ -43,7 +43,7 @@ async function hydrateMatches(db: SupabaseClient, rows: MatchRow[]): Promise<Mat
 
   const [{ data: participations }, { data: results }] = await Promise.all([
     db.from('csf_participations')
-      .select('id, member_id, logo_asset_id, club_name_snapshot, csf_members(nickname)')
+      .select('id, member_id, logo_asset_id, club_name_snapshot, csf_members!csf_participations_member_id_fkey(nickname)')
       .in('id', participationIds.length ? participationIds : [empty]),
     db.from('csf_match_results')
       .select('match_id, home_score, away_score')
@@ -163,7 +163,7 @@ export async function listLatestChampions(limit = 4) {
 
   const [{ data: parts }, { data: championships }] = await Promise.all([
     db.from('csf_participations')
-      .select('id, member_id, logo_asset_id, csf_members(*)')
+      .select('id, member_id, logo_asset_id, csf_members!csf_participations_member_id_fkey(*)')
       .in('id', participationIds.length ? participationIds : [empty]),
     db.from('csf_championships').select('id, name').in('id', championshipIds.length ? championshipIds : [empty]),
   ]);

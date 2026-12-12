@@ -37,6 +37,13 @@ export async function getChampionshipBySlug(slug: string): Promise<CsfChampionsh
   return (data as CsfChampionship) ?? null;
 }
 
+export async function getChampionshipById(id: string): Promise<CsfChampionship | null> {
+  const db = csfPublicClient();
+  if (!db) return null;
+  const { data } = await db.from('csf_championships').select('*').eq('id', id).maybeSingle();
+  return (data as CsfChampionship) ?? null;
+}
+
 export async function listSeasons(championshipId?: string): Promise<CsfSeason[]> {
   const db = csfPublicClient();
   if (!db) return [];
@@ -187,7 +194,7 @@ export async function listHallOfFame() {
   if (!db) return [];
   const { data } = await db
     .from('csf_hall_of_fame')
-    .select('*, csf_members(nickname, community_code, avatar_path)')
+    .select('*, csf_members!csf_hall_of_fame_member_id_fkey(nickname, community_code, avatar_path)')
     .order('induction_year', { ascending: false });
   return data ?? [];
 }
@@ -251,7 +258,7 @@ export async function getParticipationWithMember(participationId: string) {
   if (!db) return null;
   const { data } = await db
     .from('csf_participations')
-    .select('*, csf_members(nickname, community_code), csf_participation_assets(storage_path)')
+    .select('*, csf_members!csf_participations_member_id_fkey(nickname, community_code), csf_participation_assets(storage_path)')
     .eq('id', participationId)
     .maybeSingle();
   return data;
@@ -291,7 +298,7 @@ export async function listApplications(seasonId?: string): Promise<CsfSeasonAppl
   if (!db) return [];
   let query = db
     .from('csf_season_applications')
-    .select('*, csf_members(nickname, community_code), csf_clubs(name, logo_path), csf_seasons(label, championship_id)')
+    .select('*, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_clubs(name, logo_path), csf_seasons(label, championship_id)')
     .order('created_at', { ascending: false });
   if (seasonId) query = query.eq('season_id', seasonId);
   const { data } = await query;
@@ -390,7 +397,7 @@ export async function listSeasonApplicationsForAdmin(seasonId?: string) {
   if (!db) return [];
   let query = db
     .from('csf_season_applications')
-    .select('*, csf_members(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id)')
+    .select('*, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id)')
     .order('created_at', { ascending: false });
   if (seasonId) query = query.eq('season_id', seasonId);
   const { data } = await query;

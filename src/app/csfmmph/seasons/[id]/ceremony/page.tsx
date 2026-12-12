@@ -66,10 +66,10 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
   const [finalRanking, { data: participationRows }, { data: awardRows }] = await Promise.all([
     getSeasonFinalRanking(id),
     db.from('csf_participations')
-      .select('id, display_name, logo_asset_id, csf_members(nickname, community_code, avatar_path)')
+      .select('id, display_name, logo_asset_id, csf_members!csf_participations_member_id_fkey(nickname, community_code, avatar_path)')
       .eq('season_id', id),
     db.from('csf_trophy_awards')
-      .select('id, note, awarded_at, csf_trophies(name, category, description), csf_members(nickname, community_code, avatar_path), csf_participations(display_name)')
+      .select('id, note, awarded_at, csf_trophies(name, category, description), csf_members!csf_participations_member_id_fkey(nickname, community_code, avatar_path), csf_participations(display_name)')
       .eq('season_id', id)
       .order('awarded_at', { ascending: true }),
   ]);

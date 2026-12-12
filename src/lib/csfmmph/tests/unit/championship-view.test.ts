@@ -1,0 +1,245 @@
+import type { CsfStandingRow } from '../../types';
+import {
+  buildDefences, buildPhaseTables, buildScorers, buildSeasonSummary, buildStandingViews, buildZones,
+  computeForm, computeTeamExtras, filterMatches, matchCounts, matchOutcome, matchdaysOf, nextMatches,
+  recentResults, splitRounds,
+  type ChampionshipMatch, type ChampionshipSide,
+} from '../../championship-view';
+
+const side = (id: string, name = id): ChampionshipSide => ({
+  participationId: id,
+  name,
+  nickname: name,
+  code: `CSF-${id}`,
+  clubName: null,
+  logoPath: null,
+});
+
+function match(
+  id: string,
+  home: string,
+  away: string,
+  homeScore: number | null,
+  awayScore: number | null,
+  extra: Partial<ChampionshipMatch> = {},
+): ChampionshipMatch {
+  const counted = extra.counted ?? (homeScore !== null && awayScore !== null);
+  return {
+    id,
+    matchday: extra.matchday ?? null,
+    roundLabel: extra.roundLabel ?? null,
+    stage: extra.stage ?? 'league',
+    groupName: extra.groupName ?? null,
+    status: extra.status ?? (counted ? 'validated' : 'scheduled'),
+    scheduledAt: extra.scheduledAt ?? null,
+    leg: 1,
+    bracketSlot: extra.bracketSlot ?? null,
+    home: side(home),
+    away: side(away),
+    homeScore,
+    awayScore,
+    counted,
+  };
+}
+
+const standings: CsfStandingRow[] = [
+  {
+    position: 1, participation_id: 'a', member_id: 'ma', nickname: 'Alpha', community_code: 'CSF-1',
+    display_name: null, logo_path: null, club_name: 'Club A', played: 3, wins: 3, draws: 0, losses: 0,
+    goals_for: 7, goals_against: 1, goal_diff: 6, points: 9, h2h_points: 0,
+  },
+  {
+    position: 2, participation_id: 'b', member_id: 'mb', nickname: 'Bravo', community_code: 'CSF-2',
+    display_name: null, logo_path: null, club_name: null, played: 3, wins: 1, draws: 1, losses: 1,
+    goals_for: 3, goals_against: 3, goal_diff: 0, points: 4, h2h_points: 0,
+  },
+  {
+    position: 3, participation_id: 'c', member_id: 'mc', nickname: 'Charlie', community_code: 'CSF-3',
+    display_name: null, logo_path: null, club_name: null, played: 0, wins: 0, draws: 0, losses: 0,
+    goals_for: 0, goals_against: 0, goal_diff: 0, points: 0, h2h_points: 0,
+  },
+];
+
+describe('matchCounts / matchOutcome', () => {
+  it('ne compte que les matchs validés ou gagnés par forfait', () => {
+    expect(matchCounts('validated')).toBe(true);
+    expect(matchCounts('forfeit')).toBe(true);
+    expect(matchCounts('submitted')).toBe(false);
+    expect(matchCounts('scheduled')).toBe(false);
+  });
+
+  it('calcule le résultat du point de vue de chaque camp', () => {
+    const game = match('m1', 'a', 'b', 2, 1);
+    expect(matchOutcome(game, 'a')).toBe('W');
+    expect(matchOutcome(game, 'b')).toBe('L');
+    expect(matchOutcome(match('m2', 'a', 'b', 1, 1), 'b')).toBe('D');
+    expect(matchOutcome(match('m3', 'a', 'b', null, null), 'a')).toBeNull();
+    expect(matchOutcome(match('m4', 'a', 'b', 2, 0, { counted: false }), 'a')).toBeNull();
+  });
+});
+
+describe('computeForm', () => {
+  it('renvoie les cinq derniers résultats, du plus récent au plus ancien', () => {
+    const games = [
+      match('m1', 'a', 'b', 1, 0, { matchday: 1 }),
+      match('m2', 'a', 'b', 0, 2, { matchday: 2 }),
+      match('m3', 'a', 'b', 3, 3, { matchday: 3 }),
+      match('m4', 'a', 'b', 2, 1, { matchday: 4 }),
+      match('m5', 'a', 'b', 0, 1, { matchday: 5 }),
+      match('m6', 'a', 'b', 4, 0, { matchday: 6 }),
+    ];
+    expect(computeForm(games, 'a')).toEqual(['W', 'L', 'W', 'D', 'L']);
+  });
+
+  it('ignore les matchs non comptés', () => {
+    const games = [match('m1', 'a', 'b', 1, 0, { matchday: 1 }), match('m2', 'a', 'b', 0, 5, { matchday: 2, counted: false })];
+    expect(computeForm(games, 'a')).toEqual(['W']);
+  });
+});
+
+describe('computeTeamExtras', () => {
+  it('compte les clean sheets et la plus large victoire', () => {
+    const games = [
+      match('m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('m2', 'a', 'c', 5, 1, { matchday: 2 }),
+      match('m3', 'a', 'b', 0, 0, { matchday: 3 }),
+    ];
+    const extras = computeTeamExtras(games, 'a');
+    expect(extras.cleanSheets).toBe(2);
+    expect(extras.biggestWin).toEqual({ margin: 4, label: '5–1 vs c' });
+  });
+});
+
+describe('buildZones', () => {
+  it('déploie les règles de qualification sur les positions concernées', () => {
+    const zones = buildZones(
+      [
+        { position_from: 1, position_to: 2, qualification_type: 'direct', target_championship_id: 'champions' },
+        { position_from: 5, position_to: 5, qualification_type: 'playoff', target_championship_id: 'champions' },
+      ],
+      { champions: 'Ligue des Champions' },
+    );
+    expect(zones[1]).toEqual([{ type: 'direct', label: 'Qualification · Ligue des Champions' }]);
+    expect(zones[2]).toHaveLength(1);
+    expect(zones[5]).toEqual([{ type: 'playoff', label: 'Barrage · Ligue des Champions' }]);
+    expect(zones[3]).toBeUndefined();
+  });
+});
+
+describe('buildStandingViews', () => {
+  it('attache forme, clean sheets et zones à chaque ligne', () => {
+    const games = [match('m1', 'a', 'b', 2, 0, { matchday: 1 })];
+    const rows = buildStandingViews(standings, games, { 1: [{ type: 'direct', label: 'Qualification' }] });
+    expect(rows[0].form).toEqual(['W']);
+    expect(rows[0].cleanSheets).toBe(1);
+    expect(rows[0].zones).toHaveLength(1);
+    expect(rows[1].form).toEqual(['L']);
+    expect(rows[2].zones).toEqual([]);
+  });
+});
+
+describe('splitRounds', () => {
+  it('regroupe par libellé et trie par journée', () => {
+    const rounds = splitRounds([
+      match('m3', 'a', 'b', null, null, { matchday: 3, roundLabel: 'Journée 3' }),
+      match('m1', 'a', 'b', null, null, { matchday: 1, roundLabel: 'Journée 1' }),
+      match('m2', 'a', 'b', null, null, { matchday: 2 }),
+    ]);
+    expect(rounds.map((round) => round.label)).toEqual(['Journée 1', 'Journée 2', 'Journée 3']);
+  });
+});
+
+describe('buildSeasonSummary', () => {
+  it('agrège buts, moyenne, nuls et plus large écart', () => {
+    const summary = buildSeasonSummary([
+      match('m1', 'a', 'b', 4, 0, { matchday: 1 }),
+      match('m2', 'a', 'c', 1, 1, { matchday: 2 }),
+      match('m3', 'b', 'c', null, null, { matchday: 3 }),
+    ], 3);
+    expect(summary.matchesPlayed).toBe(2);
+    expect(summary.matchesScheduled).toBe(1);
+    expect(summary.goals).toBe(6);
+    expect(summary.goalsPerMatch).toBe(3);
+    expect(summary.drawRate).toBe(50);
+    expect(summary.currentMatchday).toBe(2);
+    expect(summary.totalMatchdays).toBe(3);
+    expect(summary.biggestWin?.margin).toBe(4);
+  });
+
+  it('reste neutre sans match', () => {
+    const summary = buildSeasonSummary([], 0);
+    expect(summary).toMatchObject({ matchesPlayed: 0, goals: 0, goalsPerMatch: 0, drawRate: 0, currentMatchday: null });
+  });
+});
+
+describe('buildScorers / buildDefences', () => {
+  it('classe les buteurs et écarte ceux qui n’ont pas marqué', () => {
+    const scorers = buildScorers(standings);
+    expect(scorers.map((row) => row.participationId)).toEqual(['a', 'b']);
+    expect(scorers[0]).toMatchObject({ goals: 7, goalsPerMatch: 2.33 });
+  });
+
+  it('classe les défenses par buts encaissés', () => {
+    const defences = buildDefences(standings);
+    expect(defences.map((row) => row.participationId)).toEqual(['a', 'b']);
+  });
+});
+
+describe('buildPhaseTables', () => {
+  it('sépare les groupes quand ils existent', () => {
+    const tables = buildPhaseTables(
+      [{ id: 'ph1', name: 'Phase de groupes', ordinal: 1, phase_type: 'group' }],
+      {
+        ph1: [
+          { ...standings[0], club_name: null, group_id: 'g1', group_name: 'Groupe A' },
+          { ...standings[1], club_name: null, group_id: 'g2', group_name: 'Groupe B' },
+        ],
+      },
+    );
+    expect(tables[0].groups.map((group) => group.name)).toEqual(['Groupe A', 'Groupe B']);
+  });
+});
+
+describe('nextMatches / recentResults', () => {
+  it('trie les prochains matchs par date puis journée', () => {
+    const games = [
+      match('m1', 'a', 'b', null, null, { matchday: 2 }),
+      match('m2', 'a', 'b', null, null, { matchday: 1, scheduledAt: '2027-01-05T18:00:00Z' }),
+      match('m3', 'a', 'b', 1, 0, { matchday: 1 }),
+    ];
+    expect(nextMatches(games).map((game) => game.id)).toEqual(['m2', 'm1']);
+  });
+
+  it('renvoie les résultats les plus récents', () => {
+    const games = [
+      match('m1', 'a', 'b', 1, 0, { matchday: 1 }),
+      match('m2', 'a', 'b', 2, 2, { matchday: 2 }),
+      match('m3', 'a', 'b', null, null, { matchday: 3 }),
+    ];
+    expect(recentResults(games).map((game) => game.id)).toEqual(['m2', 'm1']);
+  });
+});
+
+describe('filterMatches', () => {
+  const games = [
+    match('m1', 'a', 'b', 2, 1, { matchday: 1 }),
+    match('m2', 'a', 'c', null, null, { matchday: 2 }),
+    match('m3', 'b', 'c', null, null, { matchday: 2, status: 'cancelled' }),
+  ];
+
+  it('filtre par portée', () => {
+    expect(filterMatches(games, { scope: 'results', matchday: null, teamId: null }).map((g) => g.id)).toEqual(['m1']);
+    expect(filterMatches(games, { scope: 'upcoming', matchday: null, teamId: null }).map((g) => g.id)).toEqual(['m2']);
+    expect(filterMatches(games, { scope: 'all', matchday: null, teamId: null })).toHaveLength(3);
+  });
+
+  it('filtre par journée et par équipe', () => {
+    expect(filterMatches(games, { scope: 'all', matchday: 2, teamId: null }).map((g) => g.id)).toEqual(['m2', 'm3']);
+    expect(filterMatches(games, { scope: 'all', matchday: null, teamId: 'c' }).map((g) => g.id)).toEqual(['m2', 'm3']);
+    expect(filterMatches(games, { scope: 'all', matchday: 1, teamId: 'c' })).toHaveLength(0);
+  });
+
+  it('liste les journées triées', () => {
+    expect(matchdaysOf(games)).toEqual([1, 2]);
+  });
+});

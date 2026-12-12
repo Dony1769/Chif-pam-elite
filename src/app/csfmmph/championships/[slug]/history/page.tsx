@@ -27,7 +27,7 @@ export default async function ChampionshipHistoryPage({ params }: { params: Prom
     const ids = seasons.map((s) => s.champion_participation_id).filter(Boolean) as string[];
     const { data: parts } = await db
       .from('csf_participations')
-      .select('id, logo_asset_id, csf_members(nickname, community_code)')
+      .select('id, logo_asset_id, csf_members!csf_participations_member_id_fkey(nickname, community_code)')
       .in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
     const assetIds = (parts ?? []).map((p) => p.logo_asset_id).filter(Boolean) as string[];
     const { data: assets } = await db
@@ -73,7 +73,7 @@ export default async function ChampionshipHistoryPage({ params }: { params: Prom
         ) : (
           <div className="csf-grid">
             {entries.map(({ season, nickname, code, logo }) => (
-              <Link key={season.id} href={`/csfmmph/seasons/${season.id}`} className="csf-card csf-card--gold csf-card--link">
+              <Link key={season.id} href={`/csfmmph/championships/${slug}?season=${season.id}`} className="csf-card csf-card--gold csf-card--link">
                 <div className="csf-crown">Saison {season.label}</div>
                 <div className="csf-hero-champion">
                   <CsfLogo path={logo} name={nickname} size="lg" />

@@ -39,7 +39,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const { data: parts } = db
     ? await db
       .from('csf_participations')
-      .select('id, logo_asset_id, club_name_snapshot, csf_members(nickname, community_code)')
+      .select('id, logo_asset_id, club_name_snapshot, csf_members!csf_participations_member_id_fkey(nickname, community_code)')
       .in('id', participationIds.length ? participationIds : [empty])
     : { data: [] };
   const assetIds = (parts ?? []).map((p) => p.logo_asset_id).filter(Boolean) as string[];

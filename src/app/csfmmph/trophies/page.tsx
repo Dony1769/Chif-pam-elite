@@ -12,7 +12,7 @@ export default async function TrophiesPage() {
   const { data: awards } = db
     ? await db
       .from('csf_trophy_awards')
-      .select('*, csf_trophies(name, category, description), csf_seasons(label), csf_members(nickname, community_code)')
+      .select('*, csf_trophies(name, category, description), csf_seasons(label), csf_members!csf_trophy_awards_member_id_fkey(nickname, community_code)')
       .order('awarded_at', { ascending: false })
       .limit(80)
     : { data: [] };

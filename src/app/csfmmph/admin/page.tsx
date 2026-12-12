@@ -69,7 +69,7 @@ export default async function AdminPage({
       .limit(8),
     supabase
       .from('csf_season_applications')
-      .select('id, created_at, csf_members(nickname, community_code), csf_seasons(label, championship_id)')
+      .select('id, created_at, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_seasons(label, championship_id)')
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(8),

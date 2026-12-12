@@ -1,0 +1,370 @@
+import type {
+  CsfChampionship, CsfFinalRankingRow, CsfMatchStatus, CsfPhaseStandingRow, CsfStandingRow,
+} from './types';
+
+/** Résultat d'un match pour un camp donné. */
+export type MatchOutcome = 'W' | 'D' | 'L';
+
+export type ChampionshipSide = {
+  participationId: string;
+  name: string;
+  nickname: string;
+  code: string;
+  clubName: string | null;
+  logoPath: string | null;
+};
+
+export type ChampionshipMatch = {
+  id: string;
+  matchday: number | null;
+  roundLabel: string | null;
+  stage: string;
+  groupName: string | null;
+  status: CsfMatchStatus;
+  scheduledAt: string | null;
+  leg: number;
+  bracketSlot: number | null;
+  home: ChampionshipSide | null;
+  away: ChampionshipSide | null;
+  homeScore: number | null;
+  awayScore: number | null;
+  counted: boolean;
+};
+
+export type ChampionshipTeam = {
+  participationId: string;
+  memberId: string;
+  name: string;
+  nickname: string;
+  code: string;
+  clubName: string | null;
+  logoPath: string | null;
+};
+
+export type StandingRowView = CsfStandingRow & {
+  form: MatchOutcome[];
+  cleanSheets: number;
+  biggestWin: { margin: number; label: string } | null;
+  zones: StandingZone[];
+};
+
+export type StandingZoneType = 'direct' | 'playoff' | 'other';
+
+export type StandingZone = {
+  type: StandingZoneType;
+  label: string;
+};
+
+export type RoundGroup = {
+  key: string;
+  label: string;
+  matchday: number | null;
+  matches: ChampionshipMatch[];
+};
+
+export type SeasonSummary = {
+  participants: number;
+  matchesPlayed: number;
+  matchesScheduled: number;
+  goals: number;
+  goalsPerMatch: number;
+  currentMatchday: number | null;
+  totalMatchdays: number | null;
+  biggestWin: { label: string; margin: number } | null;
+  drawRate: number;
+};
+
+export type ScorerRow = {
+  participationId: string;
+  name: string;
+  code: string;
+  clubName: string | null;
+  logoPath: string | null;
+  goals: number;
+  played: number;
+  goalsPerMatch: number;
+};
+
+export type DefenceRow = {
+  participationId: string;
+  name: string;
+  code: string;
+  clubName: string | null;
+  logoPath: string | null;
+  conceded: number;
+  played: number;
+  cleanSheets: number;
+};
+
+export type FinalRankingView = CsfFinalRankingRow & {
+  team: ChampionshipTeam | null;
+};
+
+/** Statuts qui comptent au classement (aligné sur la vue csf_match_outcomes). */
+const COUNTED_STATUSES: CsfMatchStatus[] = ['validated', 'forfeit'];
+
+export function matchCounts(status: CsfMatchStatus): boolean {
+  return COUNTED_STATUSES.includes(status);
+}
+
+export function matchOutcome(match: ChampionshipMatch, participationId: string): MatchOutcome | null {
+  if (!match.counted || match.homeScore === null || match.awayScore === null) return null;
+  const home = match.home?.participationId === participationId;
+  const away = match.away?.participationId === participationId;
+  if (!home && !away) return null;
+  const own = home ? match.homeScore : match.awayScore;
+  const other = home ? match.awayScore : match.homeScore;
+  if (own > other) return 'W';
+  if (own === other) return 'D';
+  return 'L';
+}
+
+function sideGoals(match: ChampionshipMatch, participationId: string) {
+  const home = match.home?.participationId === participationId;
+  if (home) return { own: match.homeScore ?? 0, other: match.awayScore ?? 0 };
+  return { own: match.awayScore ?? 0, other: match.homeScore ?? 0 };
+}
+
+export function computeForm(matches: ChampionshipMatch[], participationId: string, limit = 5): MatchOutcome[] {
+  const played = matches
+    .filter((match) => match.counted && matchOutcome(match, participationId) !== null)
+    .sort((a, b) => orderOf(a) - orderOf(b));
+  return played
+    .slice(-limit)
+    .map((match) => matchOutcome(match, participationId))
+    .filter((outcome): outcome is MatchOutcome => outcome !== null)
+    .reverse();
+}
+
+function orderOf(match: ChampionshipMatch): number {
+  if (match.scheduledAt) return new Date(match.scheduledAt).getTime();
+  return (match.matchday ?? 0) * 1e9 + (match.bracketSlot ?? 0);
+}
+
+export function computeTeamExtras(matches: ChampionshipMatch[], participationId: string) {
+  let cleanSheets = 0;
+  let biggestWin: { margin: number; label: string } | null = null;
+  for (const match of matches) {
+    if (!match.counted || matchOutcome(match, participationId) === null) continue;
+    const { own, other } = sideGoals(match, participationId);
+    if (other === 0) cleanSheets += 1;
+    const margin = own - other;
+    const opponent = match.home?.participationId === participationId ? match.away : match.home;
+    if (margin > 0 && (!biggestWin || margin > biggestWin.margin)) {
+      biggestWin = {
+        margin,
+        label: `${own}–${other} vs ${opponent?.name ?? 'adversaire'}`,
+      };
+    }
+  }
+  return { cleanSheets, biggestWin };
+}
+
+export function buildStandingViews(
+  standings: CsfStandingRow[],
+  matches: ChampionshipMatch[],
+  zonesByPosition: Record<number, StandingZone[]>,
+): StandingRowView[] {
+  return standings.map((row) => {
+    const extras = computeTeamExtras(matches, row.participation_id);
+    return {
+      ...row,
+      form: computeForm(matches, row.participation_id),
+      cleanSheets: extras.cleanSheets,
+      biggestWin: extras.biggestWin,
+      zones: zonesByPosition[row.position] ?? [],
+    };
+  });
+}
+
+export type ZoneRule = {
+  position_from: number;
+  position_to: number;
+  qualification_type: StandingZoneType;
+  target_championship_id: string;
+};
+
+export function buildZones(
+  rules: ZoneRule[],
+  championshipNames: Record<string, string>,
+): Record<number, StandingZone[]> {
+  const zones: Record<number, StandingZone[]> = {};
+  for (const rule of rules) {
+    const target = championshipNames[rule.target_championship_id] ?? 'la phase suivante';
+    const label = rule.qualification_type === 'playoff' ? `Barrage · ${target}` : `Qualification · ${target}`;
+    for (let position = rule.position_from; position <= rule.position_to; position += 1) {
+      zones[position] = [...(zones[position] ?? []), { type: rule.qualification_type, label }];
+    }
+  }
+  return zones;
+}
+
+export function splitRounds(matches: ChampionshipMatch[]): RoundGroup[] {
+  const groups = new Map<string, RoundGroup>();
+  for (const match of matches) {
+    const key = match.roundLabel
+      || (match.matchday ? `Journée ${match.matchday}` : match.groupName ? `Groupe ${match.groupName}` : 'Matchs');
+    const group = groups.get(key) ?? {
+      key,
+      label: key,
+      matchday: match.matchday,
+      matches: [],
+    };
+    group.matches.push(match);
+    if (group.matchday === null) group.matchday = match.matchday;
+    groups.set(key, group);
+  }
+  return Array.from(groups.values()).sort((a, b) => {
+    if (a.matchday !== null && b.matchday !== null) return a.matchday - b.matchday;
+    return a.key.localeCompare(b.key, 'fr');
+  });
+}
+
+export type MatchScope = 'all' | 'upcoming' | 'results';
+
+export type MatchFilter = {
+  scope: MatchScope;
+  matchday: number | null;
+  teamId: string | null;
+};
+
+export function matchdaysOf(matches: ChampionshipMatch[]): number[] {
+  const values = new Set<number>();
+  for (const match of matches) if (match.matchday !== null) values.add(match.matchday);
+  return Array.from(values).sort((a, b) => a - b);
+}
+
+export function filterMatches(matches: ChampionshipMatch[], filter: MatchFilter): ChampionshipMatch[] {
+  return matches.filter((match) => {
+    if (filter.scope === 'upcoming' && (match.counted || match.status === 'cancelled')) return false;
+    if (filter.scope === 'results' && !match.counted) return false;
+    if (filter.matchday !== null && match.matchday !== filter.matchday) return false;
+    if (filter.teamId !== null
+      && match.home?.participationId !== filter.teamId
+      && match.away?.participationId !== filter.teamId) return false;
+    return true;
+  });
+}
+
+export function nextMatches(matches: ChampionshipMatch[], limit = 4): ChampionshipMatch[] {
+  return matches
+    .filter((match) => !match.counted && match.status !== 'cancelled')
+    .sort((a, b) => {
+      const left = a.scheduledAt ? new Date(a.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER;
+      const right = b.scheduledAt ? new Date(b.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER;
+      return left - right || (a.matchday ?? 0) - (b.matchday ?? 0);
+    })
+    .slice(0, limit);
+}
+
+export function recentResults(matches: ChampionshipMatch[], limit = 6): ChampionshipMatch[] {
+  return matches
+    .filter((match) => match.counted && match.homeScore !== null && match.awayScore !== null)
+    .sort((a, b) => orderOf(b) - orderOf(a))
+    .slice(0, limit);
+}
+
+export function buildSeasonSummary(matches: ChampionshipMatch[], participants: number): SeasonSummary {
+  const counted = matches.filter((match) => match.counted && match.homeScore !== null && match.awayScore !== null);
+  const goals = counted.reduce((total, match) => total + (match.homeScore ?? 0) + (match.awayScore ?? 0), 0);
+  const draws = counted.filter((match) => match.homeScore === match.awayScore).length;
+  const matchdays = matches.map((match) => match.matchday).filter((value): value is number => value !== null);
+  const playedDays = counted.map((match) => match.matchday).filter((value): value is number => value !== null);
+
+  let biggestWin: { label: string; margin: number } | null = null;
+  for (const match of counted) {
+    const margin = Math.abs((match.homeScore ?? 0) - (match.awayScore ?? 0));
+    if (!biggestWin || margin > biggestWin.margin) {
+      biggestWin = {
+        margin,
+        label: `${match.home?.name ?? '?'} ${match.homeScore}–${match.awayScore} ${match.away?.name ?? '?'}`,
+      };
+    }
+  }
+
+  return {
+    participants,
+    matchesPlayed: counted.length,
+    matchesScheduled: matches.filter((match) => !match.counted && match.status !== 'cancelled').length,
+    goals,
+    goalsPerMatch: counted.length === 0 ? 0 : Number((goals / counted.length).toFixed(2)),
+    currentMatchday: playedDays.length > 0 ? Math.max(...playedDays) : (matchdays.length > 0 ? Math.min(...matchdays) : null),
+    totalMatchdays: matchdays.length > 0 ? Math.max(...matchdays) : null,
+    biggestWin,
+    drawRate: counted.length === 0 ? 0 : Math.round((draws / counted.length) * 100),
+  };
+}
+
+export function buildScorers(standings: CsfStandingRow[], limit = 8): ScorerRow[] {
+  return standings
+    .filter((row) => row.goals_for > 0)
+    .sort((a, b) => b.goals_for - a.goals_for || b.played - a.played || a.position - b.position)
+    .slice(0, limit)
+    .map((row) => ({
+      participationId: row.participation_id,
+      name: row.display_name || row.nickname,
+      code: row.community_code,
+      clubName: row.club_name ?? null,
+      logoPath: row.logo_path,
+      goals: row.goals_for,
+      played: row.played,
+      goalsPerMatch: row.played === 0 ? 0 : Number((row.goals_for / row.played).toFixed(2)),
+    }));
+}
+
+export function buildDefences(standings: CsfStandingRow[], limit = 8): DefenceRow[] {
+  return standings
+    .filter((row) => row.played > 0)
+    .sort((a, b) => a.goals_against - b.goals_against || b.played - a.played)
+    .slice(0, limit)
+    .map((row) => ({
+      participationId: row.participation_id,
+      name: row.display_name || row.nickname,
+      code: row.community_code,
+      clubName: row.club_name ?? null,
+      logoPath: row.logo_path,
+      conceded: row.goals_against,
+      played: row.played,
+      cleanSheets: 0,
+    }));
+}
+
+export type PhaseTableView = {
+  phaseId: string;
+  phaseName: string;
+  ordinal: number;
+  phaseType: string;
+  groups: Array<{ name: string | null; rows: CsfPhaseStandingRow[] }>;
+};
+
+export function buildPhaseTables(
+  phases: Array<{ id: string; name: string; ordinal: number; phase_type: string }>,
+  rowsByPhase: Record<string, CsfPhaseStandingRow[]>,
+): PhaseTableView[] {
+  return phases.map((phase) => {
+    const rows = rowsByPhase[phase.id] ?? [];
+    const groupNames = Array.from(new Set(rows.map((row) => row.group_name).filter(Boolean))) as string[];
+    const groups = groupNames.length > 0
+      ? groupNames.map((name) => ({ name, rows: rows.filter((row) => row.group_name === name) }))
+      : [{ name: null, rows }];
+    return {
+      phaseId: phase.id,
+      phaseName: phase.name,
+      ordinal: phase.ordinal,
+      phaseType: phase.phase_type,
+      groups,
+    };
+  });
+}
+
+export function isChampionshipActive(championship: CsfChampionship): boolean {
+  return championship.status === 'running' || championship.status === 'registration_open';
+}
+
+/** Résumé de la saison pour l'en-tête : libellé lisible d'une plage de dates. */
+export function seasonPeriod(start: string | null, end: string | null): string | null {
+  if (!start && !end) return null;
+  const format = (value: string | null) =>
+    value ? new Date(value).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : '…';
+  return `${format(start)} → ${format(end)}`;
+}

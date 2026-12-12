@@ -1,4 +1,4 @@
-import { competitionAccent, competitionShortLabel } from '@/lib/csfmmph/identity';
+import { competitionAccent, competitionCrestCode, competitionShortLabel } from '@/lib/csfmmph/identity';
 
 describe('competitionAccent', () => {
   it('reconnaît chaque compétition permanente', () => {
@@ -26,5 +26,21 @@ describe('competitionShortLabel', () => {
   it('tronque les libellés trop longs et gère l’absence de short_name', () => {
     expect(competitionShortLabel('Ligue des Champions CSFMMPH', 'LIGUE DES CHAMPIONS CSFMMPH')).toBe('LIGUE DES CHAMPIO…');
     expect(competitionShortLabel('CSFMMPH Ligue 1', null)).toBe('Ligue 1');
+  });
+});
+
+describe('competitionCrestCode', () => {
+  it('prend les initiales des noms composés', () => {
+    expect(competitionCrestCode('CSFMMPH Ligue des Champions')).toBe('LDC');
+    expect(competitionCrestCode('CSFMMPH Premier league')).toBe('PL');
+  });
+
+  it('garde trois lettres pour les noms simples', () => {
+    expect(competitionCrestCode('CSFMMPH Bundesliga')).toBe('BUN');
+    expect(competitionCrestCode('CSFMMPH Serie A')).toBe('SER');
+  });
+
+  it('replie sur CSF quand tout est vide', () => {
+    expect(competitionCrestCode('CSFMMPH')).toBe('CSF');
   });
 });

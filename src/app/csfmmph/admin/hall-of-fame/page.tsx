@@ -18,7 +18,7 @@ export default async function AdminHallOfFamePage({
   const supabase = await csfServerClient();
   const [{ data: members }, { data: entries }] = await Promise.all([
     supabase.from('csf_members').select('*').eq('status', 'active').order('nickname'),
-    supabase.from('csf_hall_of_fame').select('*, csf_members(nickname, community_code)').order('inducted_at', { ascending: false }),
+    supabase.from('csf_hall_of_fame').select('*, csf_members!csf_hall_of_fame_member_id_fkey(nickname, community_code)').order('inducted_at', { ascending: false }),
   ]);
 
   return (
