@@ -1,4 +1,4 @@
-import { countLegacyFinals, countLegacyTitles, type LegacyHonour } from '../../legacy-honours';
+import { countLegacyFinals, countLegacyTitles, groupLegacyHonours, type LegacyHonour } from '../../legacy-honours';
 
 const honour = (overrides: Partial<LegacyHonour> = {}): LegacyHonour => ({
   id: 'h1',
@@ -37,5 +37,40 @@ describe('palmarès historique', () => {
       honour({ id: 'h3', trophy: { code: 'third_place', name: 'Troisième place', category: 'third_place' }, titles_count: 5 }),
     ];
     expect(countLegacyFinals(rows)).toBe(3);
+  });
+});
+
+describe('groupement du palmarès par championnat', () => {
+  it('regroupe les distinctions du même championnat sur une ligne', () => {
+    const rows = [
+      honour({ id: 'a', titles_count: 2 }),
+      honour({ id: 'b', trophy: { code: 'top_scorer', name: 'Meilleur buteur', category: 'top_scorer' } }),
+    ];
+    const groups = groupLegacyHonours(rows);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].honours.map((row) => row.id)).toEqual(['a', 'b']);
+  });
+
+  it('garde une ligne par championnat', () => {
+    const rows = [
+      honour({ id: 'a' }),
+      honour({ id: 'b', championship_id: 'c2', championship: { name: 'Ligue des Champions', slug: 'ldc' } }),
+    ];
+    expect(groupLegacyHonours(rows).map((group) => group.championshipId)).toEqual(['c1', 'c2']);
+  });
+
+  it('sépare les membres quand la page affiche plusieurs joueurs', () => {
+    const rows = [honour({ id: 'a', member_id: 'm1' }), honour({ id: 'b', member_id: 'm2' })];
+    expect(groupLegacyHonours(rows, true)).toHaveLength(2);
+    expect(groupLegacyHonours(rows, false)).toHaveLength(1);
+  });
+
+  it('conserve l’ordre d’apparition', () => {
+    const rows = [
+      honour({ id: 'a', championship_id: 'c2', championship: { name: 'Ligue des Champions', slug: 'ldc' } }),
+      honour({ id: 'b', championship_id: 'c1' }),
+      honour({ id: 'c', championship_id: 'c2', championship: { name: 'Ligue des Champions', slug: 'ldc' } }),
+    ];
+    expect(groupLegacyHonours(rows).map((group) => group.championshipId)).toEqual(['c2', 'c1']);
   });
 });

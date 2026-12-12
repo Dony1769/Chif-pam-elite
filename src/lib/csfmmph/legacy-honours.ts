@@ -39,3 +39,38 @@ export function countLegacyFinals(honours: Pick<LegacyHonour, 'titles_count' | '
     return category === 'title' || category === 'runner_up' ? total + Number(honour.titles_count ?? 0) : total;
   }, 0);
 }
+
+export type LegacyHonourGroup = {
+  key: string;
+  memberId: string;
+  championshipId: string;
+  member: LegacyHonour['member'];
+  championship: LegacyHonour['championship'];
+  honours: LegacyHonour[];
+};
+
+/**
+ * Une ligne de palmarès par championnat : plusieurs distinctions dans le même
+ * championnat (Champion ×2, Meilleur buteur ×1) partagent une seule ligne.
+ * L'ordre d'apparition est conservé.
+ */
+export function groupLegacyHonours(honours: LegacyHonour[], byMember = false): LegacyHonourGroup[] {
+  const groups = new Map<string, LegacyHonourGroup>();
+  for (const honour of honours) {
+    const key = `${byMember ? honour.member_id : ''}|${honour.championship_id}`;
+    const existing = groups.get(key);
+    if (existing) {
+      existing.honours.push(honour);
+      continue;
+    }
+    groups.set(key, {
+      key,
+      memberId: honour.member_id,
+      championshipId: honour.championship_id,
+      member: honour.member ?? null,
+      championship: honour.championship ?? null,
+      honours: [honour],
+    });
+  }
+  return [...groups.values()];
+}

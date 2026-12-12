@@ -114,7 +114,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les relations PostgREST sont aliasées via `LEGACY_HONOUR_SELECT[_WITH_MEMBER]` (`trophy:`,
   `championship:`, `member:`) : sans alias, les libellés retombent sur « Distinction » / « CSFMMPH »
   et les titres historiques ne sont pas comptés.
-- Rendu : `LegacyHonourList` (lignes compactes, championnat en titre, distinction en second, `×N` doré).
+- Rendu : `LegacyHonourList` groupe par championnat (`groupLegacyHonours`) : une ligne par membre +
+  championnat, distinctions en pastilles `×N`. Le tableau admin reste une ligne par saisie.
   L'annuaire `/csfmmph/players` reste volontairement nu : avatar, pseudonyme, code, clic vers le profil.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
 
