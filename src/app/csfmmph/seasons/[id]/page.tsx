@@ -185,7 +185,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
               {topScorer ? (
                 <div className="csf-stat"><b>{topScorer.goals}</b><span>Meilleur buteur · {topScorer.nickname}</span></div>
               ) : null}
-              <div className="csf-stat"><b>{formatDate(season.closed_at)}</b><span>Clôture</span></div>
+              {season.closed_at ? <div className="csf-stat"><b>{formatDate(season.closed_at)}</b><span>Clôture</span></div> : null}
             </div>
           </div>
         </section>
@@ -196,7 +196,8 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           <SectionHead kicker="Candidatures" title="Rejoindre cette compétition" />
           <div className="csf-card">
             <p className="csf-small csf-muted">
-              Places : {season.participant_count} / {registration.max_participants ?? 'illimité'} · Clôture : {formatDate(registration.registration_closes_at)}
+              Places : {season.participant_count} / {registration.max_participants ?? 'illimité'}
+              {registration.registration_closes_at ? ` · Clôture : ${formatDate(registration.registration_closes_at)}` : ''}
             </p>
             {championship && isChampionsLeague(championship) ? (
               <p className="csf-card-text">
