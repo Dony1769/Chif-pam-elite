@@ -1,6 +1,7 @@
 import type { CsfStandingRow } from '../../types';
 import {
-  buildDefences, buildPhaseTables, buildScorers, buildSeasonSummary, buildStandingViews, buildZones,
+  applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  buildStandingViews, buildZones,
   computeForm, computeTeamExtras, filterMatches, matchCounts, matchOutcome, matchdaysOf, nextMatches,
   recentResults, splitRounds,
   type ChampionshipMatch, type ChampionshipSide,
@@ -38,6 +39,8 @@ function match(
     away: side(away),
     homeScore,
     awayScore,
+    homePenalties: extra.homePenalties ?? null,
+    awayPenalties: extra.awayPenalties ?? null,
     counted,
   };
 }
@@ -241,5 +244,70 @@ describe('filterMatches', () => {
 
   it('liste les journées triées', () => {
     expect(matchdaysOf(games)).toEqual([1, 2]);
+  });
+});
+
+describe('applyLeagueZones', () => {
+  it('met le champion en or, la qualification LDC de 2 à 4 et garde le barrage', () => {
+    const zones = applyLeagueZones(
+      { 5: [{ type: 'playoff', label: 'Barrage · CSFMMPH Ligue des Champions' }] },
+      { participants: 8 },
+    );
+    expect(zones[1].map((zone) => zone.type)).toEqual(['champion']);
+    expect(zones[2][0].type).toBe('direct');
+    expect(zones[4][0].type).toBe('direct');
+    expect(zones[5][0].type).toBe('playoff');
+    expect(zones[6]).toBeUndefined();
+  });
+
+  it('borne la qualification directe au nombre de participants', () => {
+    const zones = applyLeagueZones({}, { participants: 3 });
+    expect(zones[3][0].type).toBe('direct');
+    expect(zones[4]).toBeUndefined();
+  });
+
+  it('ne décore pas une compétition continentale', () => {
+    expect(applyLeagueZones({}, { participants: 8, continental: true })).toEqual({});
+  });
+});
+
+describe('buildLineup', () => {
+  it('place le joueur qui encaisse le moins dans les buts', () => {
+    const lineup = buildLineup(standings, []);
+    expect(lineup).toHaveLength(11);
+    const keeper = lineup.find((slot) => slot.role === 'GK');
+    expect(keeper?.player?.participationId).toBe('a');
+  });
+
+  it('ne place jamais deux fois le même joueur', () => {
+    const lineup = buildLineup(standings, []);
+    const ids = lineup.map((slot) => slot.player?.participationId).filter(Boolean);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('laisse des postes libres quand il y a moins de onze joueurs', () => {
+    const lineup = buildLineup(standings, []);
+    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(8);
+  });
+
+  it('préfère les joueurs qui ont joué aux joueurs sans match', () => {
+    const lineup = buildLineup(standings, []);
+    const keeper = lineup.find((slot) => slot.role === 'GK');
+    expect(keeper?.player?.participationId).not.toBe('c');
+  });
+
+  it('donne une note entre 3 et 10', () => {
+    const lineup = buildLineup(standings, []);
+    for (const slot of lineup) {
+      if (!slot.player) continue;
+      expect(slot.player.rating).toBeGreaterThanOrEqual(3);
+      expect(slot.player.rating).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('renvoie onze postes vides sans participant', () => {
+    const lineup = buildLineup([], []);
+    expect(lineup).toHaveLength(11);
+    expect(lineup.every((slot) => slot.player === null)).toBe(true);
   });
 });

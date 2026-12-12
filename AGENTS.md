@@ -70,6 +70,30 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les chiffres (scores, points, KPI) utilisent `--csf-body` : le zéro de Hubot Sans se lit comme un 9.
 - Forme affichée en `V/N/D`, comme les colonnes du classement.
 
+### Zones du classement
+
+- `applyLeagueZones` complète les règles SQL : 1er = `champion` (or), 2e à 4e = `direct` (vert,
+  qualification Ligue des Champions), 5e = `playoff` (bleu, barrage). Une compétition continentale
+  (`competitionAccent === 'champions'`) n'a pas de zone par défaut : seules ses règles SQL comptent.
+- La légende colore ses points via `.csf-ch-legend__item.is-<type>` : le parent n'est pas `.csf-ch-zone`.
+
+### Journées et saisie de résultat
+
+- Les pastilles `J1..Jn` vivent dans `ChampionshipExperience` (`.csf-ch-matchdays`), sous les onglets
+  et seulement sur l'onglet Matchs ; l'état `matchday` est passé à `MatchesPanel`.
+- `MatchList` ouvre `ResultDialog` (superposition) pour les admins : la server action
+  `saveMatchResultAction` (`championships/[slug]/result-actions.ts`) vérifie
+  `canManageChampionship`, puis `csf_submit_result_v2` + `csf_validate_result_v2` sur un match neuf,
+  ou `csf_correct_result_v2` (avec motif) sur un résultat validé.
+- Le dialogue est monté dans un portail (`document.body`) : un ancêtre avec `transform` animé
+  capture `position: fixed` et la carte se retrouve hors écran.
+
+### Onze type
+
+- `buildLineup` place 11 joueurs en 4-3-3 : gardien = le moins de buts encaissés, attaquants = buteurs,
+  milieux/défenseurs = régularité. Les joueurs sans match jouent en dernier ; les postes libres
+  restent visibles pour que la composition reste lisible à effectif réduit.
+
 ## Codes HTTP et streaming
 
 - Avec `loading.tsx`, la réponse est streamée : un `notFound()` tardif rend la page 404 avec un code 200.

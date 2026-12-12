@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { StatusBadge } from '@/components/csfmmph/ui';
 import { CHAMPIONSHIP_TABS as TABS, type TabId } from '@/lib/csfmmph/championship-tabs';
+import { matchdaysOf } from '@/lib/csfmmph/championship-view';
 import { competitionAccent, competitionCrestCode, competitionIdentity } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
@@ -28,11 +29,13 @@ export function ChampionshipExperience({
   shareUrl: string;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  const [matchday, setMatchday] = useState<number | 'all'>('all');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { championship, season, summary } = data;
   const identity = competitionIdentity(championship);
   const accent = competitionAccent(championship);
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
+  const matchdays = useMemo(() => matchdaysOf(data.matches), [data.matches]);
 
   const selectTab = useCallback((next: TabId) => {
     setTab(next);
@@ -158,23 +161,51 @@ export function ChampionshipExperience({
         </dl>
       </header>
 
-      <div className="csf-ch-tabs" role="tablist" aria-label="Sections du championnat" onKeyDown={onKeyDown}>
-        {TABS.map((item, index) => (
-          <button
-            key={item.id}
-            ref={(element) => { tabRefs.current[index] = element; }}
-            type="button"
-            role="tab"
-            id={`csf-ch-tab-${item.id}`}
-            aria-controls="csf-ch-panel"
-            aria-selected={tab === item.id}
-            tabIndex={tab === item.id ? 0 : -1}
-            className={`csf-ch-tabs__btn${tab === item.id ? ' is-active' : ''}`}
-            onClick={() => selectTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="csf-ch-tabbar">
+        <div className="csf-ch-tabs" role="tablist" aria-label="Sections du championnat" onKeyDown={onKeyDown}>
+          {TABS.map((item, index) => (
+            <button
+              key={item.id}
+              ref={(element) => { tabRefs.current[index] = element; }}
+              type="button"
+              role="tab"
+              id={`csf-ch-tab-${item.id}`}
+              aria-controls="csf-ch-panel"
+              aria-selected={tab === item.id}
+              tabIndex={tab === item.id ? 0 : -1}
+              className={`csf-ch-tabs__btn${tab === item.id ? ' is-active' : ''}`}
+              onClick={() => selectTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'matches' && matchdays.length > 0 ? (
+          <div className="csf-ch-matchdays" role="group" aria-label="Filtrer les matchs par journée">
+            <span className="csf-ch-matchdays__label">Journées</span>
+            <button
+              type="button"
+              className={`csf-ch-matchday${matchday === 'all' ? ' is-active' : ''}`}
+              aria-pressed={matchday === 'all'}
+              onClick={() => setMatchday('all')}
+            >
+              Toutes
+            </button>
+            {matchdays.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`csf-ch-matchday${matchday === value ? ' is-active' : ''}${summary.currentMatchday === value ? ' is-current' : ''}`}
+                aria-pressed={matchday === value}
+                aria-label={`Journée ${value}`}
+                onClick={() => setMatchday(value)}
+              >
+                J{value}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div
@@ -185,9 +216,24 @@ export function ChampionshipExperience({
         tabIndex={0}
         key={tab}
       >
-        {tab === 'overview' ? <OverviewPanel data={data} /> : null}
+        {tab === 'overview' ? (
+          <OverviewPanel
+            data={data}
+            canManage={canManage}
+            slug={championship.slug}
+            seasonId={season?.id ?? null}
+          />
+        ) : null}
         {tab === 'standings' ? <StandingsPanel data={data} canManage={canManage} manageHref={manageHref} /> : null}
-        {tab === 'matches' ? <MatchesPanel data={data} /> : null}
+        {tab === 'matches' ? (
+          <MatchesPanel
+            data={data}
+            matchday={matchday}
+            canManage={canManage}
+            slug={championship.slug}
+            seasonId={season?.id ?? null}
+          />
+        ) : null}
         {tab === 'stats' ? <StatsPanel data={data} /> : null}
       </div>
     </div>

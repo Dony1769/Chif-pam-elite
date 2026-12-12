@@ -3,10 +3,22 @@
 import Link from 'next/link';
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
-import { FormDots, MatchLine, TeamIdentity, teamHref } from './parts';
+import { Lineup } from './Lineup';
+import { MatchList } from './MatchList';
+import { FormDots, TeamIdentity, teamHref } from './parts';
 
-export function OverviewPanel({ data }: { data: ChampionshipPageData }) {
-  const { standings, matches, summary, scorers, podium, archived, zoneLegend } = data;
+export function OverviewPanel({
+  data,
+  canManage = false,
+  slug,
+  seasonId = null,
+}: {
+  data: ChampionshipPageData;
+  canManage?: boolean;
+  slug: string;
+  seasonId?: string | null;
+}) {
+  const { standings, matches, summary, scorers, podium, archived, zoneLegend, lineup } = data;
   const played = matches.filter((match) => match.counted && match.homeScore !== null);
   const recent = [...played].sort((a, b) => matchOrder(b) - matchOrder(a)).slice(0, 5);
   const upcoming = matches
@@ -15,8 +27,29 @@ export function OverviewPanel({ data }: { data: ChampionshipPageData }) {
     .slice(0, 5);
   const top = standings.slice(0, 5);
 
+  const filled = lineup.filter((slot) => slot.player).length;
+
   return (
     <div className="csf-ch-overview">
+      <section className="csf-ch-block csf-ch-block--wide">
+        <header className="csf-ch-block__head">
+          <h2 className="csf-ch-block__title">Onze type</h2>
+          <span className="csf-ch-block__hint">
+            4-3-3 · {filled}/11 · notes cumulées
+            {summary.currentMatchday ? ` · journée ${summary.currentMatchday}` : ''}
+          </span>
+        </header>
+        {filled === 0 ? (
+          <p className="csf-ch-note">La composition se dessine dès les premiers résultats validés.</p>
+        ) : (
+          <Lineup slots={lineup} />
+        )}
+        <p className="csf-ch-note csf-ch-note--muted">
+          Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
+          Milieux et défenseurs : les plus réguliers. Une note par joueur, cumulée sur la saison.
+        </p>
+      </section>
+
       <section className="csf-ch-block">
         <header className="csf-ch-block__head">
           <h2 className="csf-ch-block__title">Course au titre</h2>
@@ -91,9 +124,7 @@ export function OverviewPanel({ data }: { data: ChampionshipPageData }) {
         {recent.length === 0 ? (
           <p className="csf-ch-note">Les premiers résultats validés apparaîtront ici.</p>
         ) : (
-          <div className="csf-ch-list">
-            {recent.map((match) => <MatchLine key={match.id} match={match} />)}
-          </div>
+          <MatchList matches={recent} canManage={canManage} seasonId={seasonId} slug={slug} />
         )}
       </section>
 
@@ -105,9 +136,7 @@ export function OverviewPanel({ data }: { data: ChampionshipPageData }) {
         {upcoming.length === 0 ? (
           <p className="csf-ch-note">Le calendrier sera publié par la direction du championnat.</p>
         ) : (
-          <div className="csf-ch-list">
-            {upcoming.map((match) => <MatchLine key={match.id} match={match} />)}
-          </div>
+          <MatchList matches={upcoming} canManage={canManage} seasonId={seasonId} slug={slug} />
         )}
       </section>
 

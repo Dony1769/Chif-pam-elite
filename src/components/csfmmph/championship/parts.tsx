@@ -63,20 +63,29 @@ function outcomeLetter(outcome: MatchOutcome) {
   return outcome === 'W' ? 'V' : outcome === 'D' ? 'N' : 'D';
 }
 
-export function MatchLine({ match, href }: { match: ChampionshipMatch; href?: string }) {
+export function MatchLine({ match, href, onEdit }: { match: ChampionshipMatch; href?: string; onEdit?: () => void }) {
   const played = match.homeScore !== null && match.awayScore !== null;
   const homeWon = played && (match.homeScore ?? 0) > (match.awayScore ?? 0);
   const awayWon = played && (match.awayScore ?? 0) > (match.homeScore ?? 0);
   const date = match.scheduledAt ? formatMatchDate(match.scheduledAt) : null;
 
-  return (
-    <Link href={href ?? `/csfmmph/matches/${match.id}`} className={`csf-ch-match${played ? ' is-played' : ''}`}>
+  const body = (
+    <>
       <span className="csf-ch-match__meta">
         <span className="csf-ch-match__round">
           {match.roundLabel ?? (match.matchday ? `J${match.matchday}` : match.groupName ?? 'Match')}
         </span>
         {date ? <span className="csf-ch-match__date">{date}</span> : null}
         <span className={`csf-ch-match__status is-${match.status}`}>{matchStatusLabel(match.status)}</span>
+        {onEdit ? (
+          <button
+            type="button"
+            className="csf-ch-match__edit"
+            onClick={(event) => { event.stopPropagation(); onEdit(); }}
+          >
+            Modifier
+          </button>
+        ) : null}
       </span>
       <span className={`csf-ch-match__side${homeWon ? ' is-winner' : ''}`}>
         <TeamIdentity team={match.home} align="start" />
@@ -86,6 +95,26 @@ export function MatchLine({ match, href }: { match: ChampionshipMatch; href?: st
         <span className="csf-ch-match__score">{played ? match.awayScore : '–'}</span>
         <TeamIdentity team={match.away} align="end" />
       </span>
+    </>
+  );
+
+  if (onEdit) {
+    return (
+      <div
+        className={`csf-ch-match is-editable${played ? ' is-played' : ''}`}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('a, button')) return;
+          onEdit();
+        }}
+      >
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Link href={href ?? `/csfmmph/matches/${match.id}`} className={`csf-ch-match${played ? ' is-played' : ''}`}>
+      {body}
     </Link>
   );
 }

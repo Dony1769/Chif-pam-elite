@@ -1,0 +1,99 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { csfServerClient } from '@/server/csfmmph/client';
+import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
+
+export type MatchResultState = { ok: boolean; message: string };
+
+export type MatchResultInput = {
+  matchId: string;
+  seasonId: string;
+  slug: string;
+  homeScore: number;
+  awayScore: number;
+  homePenalties: number | null;
+  awayPenalties: number | null;
+  reason?: string;
+};
+
+const COUNTED_STATUSES = new Set(['validated', 'forfeit', 'disputed']);
+
+function clampScore(value: number) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(99, Math.max(0, Math.trunc(value)));
+}
+
+function cleanMessage(message: string | undefined, fallback: string) {
+  const text = message?.replace(/^CSFMMPH:\s*/i, '').trim();
+  return text || fallback;
+}
+
+export async function saveMatchResultAction(input: MatchResultInput): Promise<MatchResultState> {
+  const session = await getCsfSession();
+  if (!session) return { ok: false, message: 'Session expirée : reconnectez-vous.' };
+
+  const supabase = await csfServerClient();
+  const { data: season } = await supabase
+    .from('csf_seasons')
+    .select('id, championship_id, status')
+    .eq('id', input.seasonId)
+    .maybeSingle();
+
+  if (!season) return { ok: false, message: 'Saison introuvable.' };
+  if (!canManageChampionship(session, season.championship_id as string)) {
+    return { ok: false, message: 'Droits insuffisants sur ce championnat.' };
+  }
+  if (season.status === 'archived') {
+    return { ok: false, message: 'Saison archivée : les résultats sont figés.' };
+  }
+
+  const { data: match } = await supabase
+    .from('csf_matches')
+    .select('id, season_id, status, phase_id')
+    .eq('id', input.matchId)
+    .maybeSingle();
+
+  if (!match || match.season_id !== input.seasonId) {
+    return { ok: false, message: 'Match introuvable dans cette saison.' };
+  }
+
+  const scores = {
+    p_match_id: input.matchId,
+    p_home_score: clampScore(input.homeScore),
+    p_away_score: clampScore(input.awayScore),
+    p_home_penalties: input.homePenalties,
+    p_away_penalties: input.awayPenalties,
+  };
+
+  const status = match.status as string;
+  const correcting = COUNTED_STATUSES.has(status);
+
+  if (correcting) {
+    const { error } = await supabase.rpc('csf_correct_result_v2', {
+      ...scores,
+      p_reason: input.reason?.trim() || 'Correction depuis la page du championnat',
+    });
+    if (error) return { ok: false, message: cleanMessage(error.message, 'Correction impossible.') };
+  } else {
+    const { error: submitError } = await supabase.rpc('csf_submit_result_v2', scores);
+    if (submitError) return { ok: false, message: cleanMessage(submitError.message, 'Saisie impossible.') };
+
+    const { error: validateError } = await supabase.rpc('csf_validate_result_v2', { p_match_id: input.matchId });
+    if (validateError) return { ok: false, message: cleanMessage(validateError.message, 'Validation impossible.') };
+
+    if (match.phase_id) {
+      await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
+    }
+    await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: input.seasonId });
+  }
+
+  revalidatePath(`/csfmmph/championships/${input.slug}`);
+  revalidatePath(`/csfmmph/seasons/${input.seasonId}`);
+  revalidatePath('/csfmmph');
+
+  return {
+    ok: true,
+    message: correcting ? 'Résultat corrigé et classement actualisé.' : 'Résultat enregistré et validé.',
+  };
+}

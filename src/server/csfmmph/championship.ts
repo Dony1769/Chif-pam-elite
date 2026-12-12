@@ -2,12 +2,13 @@ import { cache } from 'react';
 import type {
   CsfChampionship, CsfMatchStatus, CsfPhaseStandingRow, CsfSeason,
 } from '@/lib/csfmmph/types';
+import { competitionAccent } from '@/lib/csfmmph/identity';
 import {
-  buildDefences, buildPhaseTables, buildScorers, buildSeasonSummary, buildStandingViews, buildZones,
-  splitRounds,
+  applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  buildStandingViews, buildZones, splitRounds,
   type ChampionshipMatch, type ChampionshipSide, type ChampionshipTeam, type DefenceRow, type FinalRankingView,
-  type PhaseTableView, type RoundGroup, type ScorerRow, type SeasonSummary, type StandingRowView, type StandingZone,
-  type ZoneRule,
+  type LineupSlot, type PhaseTableView, type RoundGroup, type ScorerRow, type SeasonSummary, type StandingRowView,
+  type StandingZone, type ZoneRule,
 } from '@/lib/csfmmph/championship-view';
 import { csfPublicClient } from './client';
 import {
@@ -28,6 +29,7 @@ export type ChampionshipPageData = {
   phases: PhaseTableView[];
   finalRanking: FinalRankingView[];
   zoneLegend: StandingZone[];
+  lineup: LineupSlot[];
   podium: Array<{ position: number; name: string; code: string; logoPath: string | null }>;
   archived: boolean;
 };
@@ -123,7 +125,7 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
   const empty = '00000000-0000-0000-0000-000000000000';
   const { data: results } = await db
     .from('csf_match_results')
-    .select('match_id, home_score, away_score')
+    .select('match_id, home_score, away_score, home_penalties, away_penalties')
     .in('match_id', ids.length > 0 ? ids : [empty])
     .eq('is_current', true);
   const resultMap = new Map((results ?? []).map((result) => [result.match_id as string, result]));
@@ -146,6 +148,8 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
       away: toSide(teams.get(row.away_participation_id as string)),
       homeScore: counted && result ? (result.home_score as number) : null,
       awayScore: counted && result ? (result.away_score as number) : null,
+      homePenalties: counted && result ? ((result.home_penalties as number | null) ?? null) : null,
+      awayPenalties: counted && result ? ((result.away_penalties as number | null) ?? null) : null,
       counted,
     } satisfies ChampionshipMatch;
   });
@@ -197,6 +201,7 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
       phases: [],
       finalRanking: [],
       zoneLegend: [],
+      lineup: buildLineup([], []),
       podium: [],
       archived: false,
     };
@@ -225,7 +230,10 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     zoneRules = (data ?? []) as typeof zoneRules;
   }
   const championshipNames = Object.fromEntries(championshipList.map((item) => [item.id, item.name]));
-  const zonesByPosition = buildZones(zoneRules, championshipNames);
+  const zonesByPosition = applyLeagueZones(buildZones(zoneRules, championshipNames), {
+    participants: standings.length,
+    continental: competitionAccent(championship) === 'champions',
+  });
 
   const standingsView = buildStandingViews(standings, matches, zonesByPosition);
   const zoneLegend = Array.from(
@@ -264,6 +272,7 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     phases,
     finalRanking: finalRankingView,
     zoneLegend,
+    lineup: buildLineup(standings, matches),
     podium,
     archived: season.status === 'archived' || season.status === 'completed',
   };

@@ -28,6 +28,8 @@ export type ChampionshipMatch = {
   away: ChampionshipSide | null;
   homeScore: number | null;
   awayScore: number | null;
+  homePenalties: number | null;
+  awayPenalties: number | null;
   counted: boolean;
 };
 
@@ -48,7 +50,7 @@ export type StandingRowView = CsfStandingRow & {
   zones: StandingZone[];
 };
 
-export type StandingZoneType = 'direct' | 'playoff' | 'other';
+export type StandingZoneType = 'champion' | 'direct' | 'playoff' | 'other';
 
 export type StandingZone = {
   type: StandingZoneType;
@@ -197,6 +199,34 @@ export function buildZones(
     }
   }
   return zones;
+}
+
+/**
+ * Complète les zones issues des règles SQL avec la hiérarchie d'un championnat national :
+ * 1er = champion, 2e à 4e = qualification pour la Ligue des Champions.
+ */
+export function applyLeagueZones(
+  zones: Record<number, StandingZone[]>,
+  options: { participants: number; continental?: boolean; directLabel?: string },
+): Record<number, StandingZone[]> {
+  const { participants, continental = false, directLabel = 'Qualification · Ligue des Champions' } = options;
+  if (continental || participants < 2) return zones;
+
+  const next: Record<number, StandingZone[]> = {};
+  for (const [position, list] of Object.entries(zones)) next[Number(position)] = [...list];
+
+  next[1] = [
+    { type: 'champion', label: 'Champion CSFMMPH' },
+    ...(next[1] ?? []).filter((zone) => zone.type !== 'direct'),
+  ];
+
+  const lastDirect = Math.min(4, participants);
+  for (let position = 2; position <= lastDirect; position += 1) {
+    const existing = next[position] ?? [];
+    if (existing.some((zone) => zone.type === 'direct' || zone.type === 'champion')) continue;
+    next[position] = [{ type: 'direct', label: directLabel }, ...existing];
+  }
+  return next;
 }
 
 export function splitRounds(matches: ChampionshipMatch[]): RoundGroup[] {
@@ -367,4 +397,113 @@ export function seasonPeriod(start: string | null, end: string | null): string |
   const format = (value: string | null) =>
     value ? new Date(value).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : '…';
   return `${format(start)} → ${format(end)}`;
+}
+
+export type LineupRole = 'GK' | 'DEF' | 'MID' | 'ATT';
+
+export type LineupPlayer = {
+  participationId: string;
+  name: string;
+  code: string;
+  clubName: string | null;
+  logoPath: string | null;
+  rating: number;
+  played: number;
+  goals: number;
+  conceded: number;
+  cleanSheets: number;
+};
+
+export type LineupSlot = {
+  id: string;
+  role: LineupRole;
+  label: string;
+  player: LineupPlayer | null;
+};
+
+const SLOT_LABELS: Record<LineupRole, string[]> = {
+  GK: ['Gardien'],
+  DEF: ['Latéral gauche', 'Défenseur central', 'Défenseur central', 'Latéral droit'],
+  MID: ['Milieu gauche', 'Milieu axial', 'Milieu droit'],
+  ATT: ['Ailier gauche', 'Avant-centre', 'Ailier droit'],
+};
+
+const DISPLAY_ORDER: LineupRole[] = ['ATT', 'MID', 'DEF', 'GK'];
+const PICK_ORDER: LineupRole[] = ['GK', 'ATT', 'MID', 'DEF'];
+
+function emptySlots(): LineupSlot[] {
+  return DISPLAY_ORDER.flatMap((role) => SLOT_LABELS[role].map((label, index) => ({
+    id: `${role}-${index}`,
+    role,
+    label,
+    player: null,
+  })));
+}
+
+function ratingOf(row: CsfStandingRow, cleanSheets: number): number {
+  const played = Math.max(row.played, 1);
+  const raw = 6
+    + (row.wins / played) * 1.6
+    + (row.goals_for / played) * 0.45
+    - (row.goals_against / played) * 0.35
+    + Math.min(cleanSheets, 5) * 0.08;
+  return Math.round(Math.min(10, Math.max(3, raw)) * 10) / 10;
+}
+
+function roleScore(role: LineupRole, row: CsfStandingRow, cleanSheets: number): number {
+  if (row.played === 0) return Number.NEGATIVE_INFINITY;
+  const played = Math.max(row.played, 1);
+  const winRate = row.wins / played;
+  const attack = row.goals_for / played;
+  const defence = row.goals_against / played;
+  switch (role) {
+    case 'GK':
+      return -defence * 1.2 + cleanSheets * 0.4 - (row.losses / played) * 0.3;
+    case 'DEF':
+      return -defence * 1.0 + cleanSheets * 0.3 + winRate * 0.6;
+    case 'MID':
+      return winRate * 1.2 + attack * 0.5 + (row.points / played) * 0.15;
+    default:
+      return row.goals_for * 1.0 + attack * 0.8 + winRate * 0.4;
+  }
+}
+
+/**
+ * Onze type 4-3-3 : le gardien est le joueur qui encaisse le moins, les attaquants
+ * les meilleurs buteurs, les milieux et défenseurs les plus réguliers.
+ */
+export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMatch[]): LineupSlot[] {
+  const slots = emptySlots();
+  const pool = standings.map((row) => ({ row, cleanSheets: computeTeamExtras(matches, row.participation_id).cleanSheets }));
+  if (pool.length === 0) return slots;
+
+  const remaining = [...pool];
+  for (const role of PICK_ORDER) {
+    for (let index = 0; index < slots.length; index += 1) {
+      if (slots[index].role !== role || remaining.length === 0) continue;
+      let bestIndex = 0;
+      let bestScore = Number.NEGATIVE_INFINITY;
+      remaining.forEach((candidate, candidateIndex) => {
+        const score = roleScore(role, candidate.row, candidate.cleanSheets);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIndex = candidateIndex;
+        }
+      });
+      const [picked] = remaining.splice(bestIndex, 1);
+      slots[index].player = {
+        participationId: picked.row.participation_id,
+        name: picked.row.display_name || picked.row.nickname,
+        code: picked.row.community_code,
+        clubName: picked.row.club_name ?? null,
+        logoPath: picked.row.logo_path,
+        rating: ratingOf(picked.row, picked.cleanSheets),
+        played: picked.row.played,
+        goals: picked.row.goals_for,
+        conceded: picked.row.goals_against,
+        cleanSheets: picked.cleanSheets,
+      };
+    }
+  }
+  return slots;
 }

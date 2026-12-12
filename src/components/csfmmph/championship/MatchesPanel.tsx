@@ -3,19 +3,29 @@
 import { useMemo, useState } from 'react';
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
-import { filterMatches, matchdaysOf, splitRounds } from '@/lib/csfmmph/championship-view';
-import { MatchLine, teamOptions } from './parts';
+import { filterMatches, splitRounds } from '@/lib/csfmmph/championship-view';
+import { MatchList } from './MatchList';
+import { teamOptions } from './parts';
 
 type Filter = 'all' | 'upcoming' | 'results';
 
-export function MatchesPanel({ data }: { data: ChampionshipPageData }) {
+export function MatchesPanel({
+  data,
+  matchday,
+  canManage,
+  slug,
+  seasonId,
+}: {
+  data: ChampionshipPageData;
+  matchday: number | 'all';
+  canManage: boolean;
+  slug: string;
+  seasonId: string | null;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [matchday, setMatchday] = useState<number | 'all'>('all');
   const [teamId, setTeamId] = useState<string>('all');
 
   const { matches, rounds } = data;
-
-  const matchdays = useMemo(() => matchdaysOf(matches), [matches]);
 
   const visible = useMemo(
     () => filterMatches(matches, {
@@ -70,30 +80,6 @@ export function MatchesPanel({ data }: { data: ChampionshipPageData }) {
         </label>
       </div>
 
-      {matchdays.length > 0 ? (
-        <div className="csf-ch-chips" role="group" aria-label="Filtrer par journée">
-          <button
-            type="button"
-            className={`csf-ch-chip${matchday === 'all' ? ' is-active' : ''}`}
-            aria-pressed={matchday === 'all'}
-            onClick={() => setMatchday('all')}
-          >
-            Toutes
-          </button>
-          {matchdays.map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={`csf-ch-chip${matchday === value ? ' is-active' : ''}`}
-              aria-pressed={matchday === value}
-              onClick={() => setMatchday(value)}
-            >
-              J{value}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       {visible.length === 0 ? (
         <p className="csf-ch-note">Aucun match ne correspond à ces filtres.</p>
       ) : (
@@ -104,9 +90,12 @@ export function MatchesPanel({ data }: { data: ChampionshipPageData }) {
                 <h3 className="csf-ch-round__title">{round.label}</h3>
                 <span className="csf-ch-round__count">{round.matches.length} match{round.matches.length > 1 ? 's' : ''}</span>
               </header>
-              <div className="csf-ch-list">
-                {round.matches.map((match) => <MatchLine key={match.id} match={match} />)}
-              </div>
+              <MatchList
+                matches={round.matches}
+                canManage={canManage}
+                seasonId={seasonId}
+                slug={slug}
+              />
             </section>
           ))}
         </div>
