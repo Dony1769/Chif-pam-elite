@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
+import { TrophyCard } from '@/components/csfmmph/premium/cards';
 import { csfPublicClient } from '@/server/csfmmph/client';
 
 export const metadata: Metadata = { title: 'Palmarès' };
@@ -32,22 +33,19 @@ export default async function TrophiesPage() {
         {!awards || awards.length === 0 ? (
           <Empty title="La vitrine attend ses premiers trophées.">Les distinctions apparaîtront après la clôture des premières saisons.</Empty>
         ) : (
-          <div className="csf-trophy-grid">
+          <div className="csf-grid">
             {awards.map((award) => {
               const trophy = award.csf_trophies as { name?: string; category?: string; description?: string } | null;
               const season = award.csf_seasons as { label?: string } | null;
               const member = award.csf_members as { nickname?: string; community_code?: string } | null;
               return (
-                <div key={award.id} className="csf-trophy">
-                  <span className="csf-trophy-code">{trophy?.category ?? 'distinction'}</span>
-                  <span className="csf-trophy-name">{trophy?.name ?? 'Trophée'}</span>
-                  {member?.nickname ? (
-                    <Link href={`/csfmmph/players/${member.community_code}`} className="csf-gold">
-                      {member.nickname}
-                    </Link>
-                  ) : null}
-                  <span className="csf-trophy-meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
-                </div>
+                <TrophyCard
+                  key={award.id}
+                  label={trophy?.category ?? 'Distinction'}
+                  title={trophy?.name ?? 'Trophée'}
+                  meta={`${member?.nickname ? `${member.nickname} · ` : ''}Saison ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
+                  href={member?.community_code ? `/csfmmph/players/${member.community_code}` : undefined}
+                />
               );
             })}
           </div>

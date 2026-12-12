@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const hasAccess = session.isStaff || session.championshipIds.length > 0;
 
   return (
-    <div className="csf-admin-shell">
+    <div className="csf-admin-shell" data-density="compact">
       {hasAccess ? (
         <AdminNav
           isPrincipal={session.isPrincipal}

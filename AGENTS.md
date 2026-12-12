@@ -32,6 +32,22 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Pas de page « Classements » séparée : le classement et tous les matchs générés vivent sur
   `/csfmmph/championships/[slug]` (saison active), la page saison restant la vue détaillée.
 
+## Direction visuelle v2 « Night Stadium »
+
+- La couche de refonte est en fin de `src/app/csfmmph/csfmmph.css` : tokens v2, primitives surchargées
+  (`.csf-card`, `.csf-btn`, `.csf-hero`, `.csf-page-hero`, `.csf-std`) et composants premium
+  (`.csf-cinema`, `.csf-deck`, `.csf-msc`, `.csf-pcard`, `.csf-tcard`, `.csf-podium`, `.csf-kpi`).
+  Elle surcharge volontairement la v1 pour que toutes les routes héritent sans réécriture.
+- Accent par compétition : `data-accent="champions|premier|liga|seriea|bundesliga|ligue1|gold"`
+  posé sur un conteneur ; `competitionAccent()` (`src/lib/csfmmph/identity.ts`) le déduit du nom/slug.
+- Composants : `src/components/csfmmph/premium/` (`CompetitionDeck` client GSAP + `cards.tsx` serveur).
+- GSAP n'est utilisé que par `CompetitionDeck` (ouverture de carte + stagger), avec `gsap.context()`
+  et `ctx.revert()` au démontage. Reveals/compteurs/parallaxe restent en IntersectionObserver
+  (`CsfMotionRuntime`). Le reste est en CSS transitions.
+- `prefers-reduced-motion`, `hover: none` et `max-width: 860px` désactivent le deck animé
+  (il devient une pile statique lisible) et allègent les flous/ombres.
+- L'admin est en `data-density="compact"` : animations décoratives coupées, densité augmentée.
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

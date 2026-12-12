@@ -5,6 +5,7 @@ import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { CareerChart, type CareerChartPoint } from '@/components/csfmmph/CareerChart';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { TrophyCard } from '@/components/csfmmph/premium/cards';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
@@ -126,36 +127,57 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact csf-player-hero">
-        <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />
-        <div className="csf-hero-champion">
-          <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
-          <div>
-            <div className="csf-kicker">Player CSFMMPH</div>
-            <h1 className="csf-h1">{member.nickname}</h1>
-            <p className="csf-small csf-muted">
-              {member.community_code} · Membre depuis {formatDate(member.joined_at)}
-            </p>
-            {member.full_name ? <p className="csf-small csf-muted">{member.full_name}</p> : null}
-            {member.bio ? <p className="csf-lead">{member.bio}</p> : null}
+      <section className="csf-cinema csf-player-hero">
+        <div className="csf-cinema__inner">
+          <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />
+          <div className="csf-cinema__grid">
+            <div className="csf-hero-champion">
+              <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
+              <div>
+                <div className="csf-kicker">Player CSFMMPH</div>
+                <h1 className="csf-h1" style={{ margin: '6px 0 8px' }}>{member.nickname}</h1>
+                <p className="csf-small csf-muted">
+                  {member.community_code} · Membre depuis {formatDate(member.joined_at)}
+                </p>
+                {member.full_name ? <p className="csf-small csf-muted">{member.full_name}</p> : null}
+                {member.bio ? <p className="csf-cinema__lead">{member.bio}</p> : null}
+                <div className="csf-row" style={{ marginTop: 14 }}>
+                  <ShareLinks
+                    url={csfAbsoluteUrl(`/csfmmph/players/${member.community_code}`)}
+                    title={`${member.nickname} — palmarès et histoire`}
+                    text={`Découvrez la carrière de ${member.nickname} sur CSFMMPH.`}
+                    label="Partager le profil"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <aside className="csf-pcard">
+              <div className="csf-pcard__top">
+                <span className="csf-ring" style={{ ['--ring' as string]: String(winRate) }}>
+                  <span className="csf-ring__value">{winRate}</span>
+                </span>
+                <div className="csf-pcard__id">
+                  <div className="csf-kicker">Taux de victoire</div>
+                  <h2 className="csf-pcard__name">{totals.wins} / {totals.played}</h2>
+                  <span className="csf-pcard__code">{titles} titre{titles > 1 ? 's' : ''}</span>
+                </div>
+              </div>
+              <div className="csf-pcard__stats">
+                <span className="csf-pcard__stat"><b>{totals.goals}</b><span>Buts</span></span>
+                <span className="csf-pcard__stat"><b>{finals}</b><span>Finales</span></span>
+                <span className="csf-pcard__stat"><b>{participations?.length ?? 0}</b><span>Ligues</span></span>
+                <span className="csf-pcard__stat"><b>{totals.draws}</b><span>Nuls</span></span>
+              </div>
+            </aside>
           </div>
         </div>
-        <div className="csf-stats">
-          <div className="csf-stat"><b>{participations?.length ?? 0}</b><span>Championnats</span></div>
-          <div className="csf-stat"><b>{totals.played}</b><span>Matchs</span></div>
-          <div className="csf-stat"><b>{totals.wins}</b><span>Victoires</span></div>
-          <div className="csf-stat"><b>{winRate}%</b><span>Taux de victoire</span></div>
-          <div className="csf-stat"><b>{totals.goals}</b><span>Buts</span></div>
-          <div className="csf-stat"><b>{titles}</b><span>Titres</span></div>
-          <div className="csf-stat"><b>{finals}</b><span>Finales</span></div>
-        </div>
-        <div className="csf-row" style={{ marginTop: 14 }}>
-          <ShareLinks
-            url={csfAbsoluteUrl(`/csfmmph/players/${member.community_code}`)}
-            title={`${member.nickname} — palmarès et histoire`}
-            text={`Découvrez la carrière de ${member.nickname} sur CSFMMPH.`}
-            label="Partager le profil"
-          />
+        <div className="csf-cinema__kpis">
+          <div className="csf-kpi"><b className="csf-kpi__value">{participations?.length ?? 0}</b><span className="csf-kpi__label">Championnats</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{totals.played}</b><span className="csf-kpi__label">Matchs</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{totals.wins}</b><span className="csf-kpi__label">Victoires</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{totals.goals}</b><span className="csf-kpi__label">Buts</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value">{titles}</b><span className="csf-kpi__label">Titres</span></div>
         </div>
       </section>
 
@@ -164,16 +186,17 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
         {!awards || awards.length === 0 ? (
           <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
         ) : (
-          <div className="csf-trophy-grid">
+          <div className="csf-grid">
             {awards.map((award) => {
               const trophy = award.csf_trophies as { name?: string; category?: string } | null;
               const season = award.csf_seasons as { label?: string } | null;
               return (
-                <div key={award.id} className="csf-trophy">
-                  <span className="csf-trophy-code">{trophy?.category ?? 'distinction'}</span>
-                  <span className="csf-trophy-name">{trophy?.name ?? 'Trophée'}</span>
-                  <span className="csf-trophy-meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
-                </div>
+                <TrophyCard
+                  key={award.id}
+                  label={trophy?.category ?? 'Distinction'}
+                  title={trophy?.name ?? 'Trophée'}
+                  meta={`Saison ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
+                />
               );
             })}
           </div>
