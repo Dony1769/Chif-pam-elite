@@ -2,10 +2,11 @@ export type CompetitionAccent = 'champions' | 'premier' | 'liga' | 'seriea' | 'b
 
 const RULES: Array<{ accent: CompetitionAccent; test: RegExp }> = [
   { accent: 'champions', test: /champions|europe/i },
-  { accent: 'premier', test: /premier|england|angleterre/i },
-  { accent: 'liga', test: /liga|espagne|spain/i },
-  { accent: 'seriea', test: /serie\s*a|italie|italy/i },
+  // Bundesliga avant Liga : « Bunde|sliga » contient « liga ».
   { accent: 'bundesliga', test: /bundesliga|allemagne|germany/i },
+  { accent: 'premier', test: /premier|england|angleterre/i },
+  { accent: 'liga', test: /\bliga\b|espagne|spain/i },
+  { accent: 'seriea', test: /\bserie\s*a\b|italie|italy/i },
   { accent: 'ligue1', test: /ligue\s*1|france/i },
 ];
 
@@ -20,9 +21,8 @@ export function accentStyle(accent: CompetitionAccent) {
 
 /** Libellé court pour les cartes repliées du deck (jamais tronqué par le CSS). */
 export function competitionShortLabel(name: string, shortName?: string | null) {
-  const explicit = shortName?.trim();
-  if (explicit) return explicit;
-  const cleaned = name
+  const source = shortName?.trim() || name;
+  const cleaned = source
     .replace(/CSFMMPH/gi, '')
     .replace(/[—–-]/g, ' ')
     .replace(/\s+/g, ' ')
