@@ -126,7 +126,11 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
             <h1 className="csf-h1">Saison <span className="csf-figure">{season.label}</span></h1>
             <div className="csf-row">
               <StatusBadge status={season.status} />
-              <span className="csf-small csf-muted">{formatDate(season.start_date)} → {formatDate(season.end_date)}</span>
+              {season.start_date || season.end_date ? (
+                <span className="csf-small csf-muted">{formatDate(season.start_date)} → {formatDate(season.end_date)}</span>
+              ) : (
+                <span className="csf-small csf-muted">Dates à confirmer</span>
+              )}
             </div>
             <div className="csf-row" style={{ marginTop: 12 }}>
               <ShareLinks

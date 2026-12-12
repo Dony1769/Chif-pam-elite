@@ -76,7 +76,8 @@ export default async function CompetitionsPage({
                     <span className="csf-choice__body">
                       <span className="csf-choice__title">{championship?.name ?? 'Compétition'}</span>
                       <span className="csf-choice__meta">
-                        Saison {season.label} · {season.participant_count} participant(s) · début {formatDate(season.start_date)}
+                        Saison {season.label} · {season.participant_count} participant(s)
+                        {season.start_date ? ` · début ${formatDate(season.start_date)}` : ''}
                       </span>
                     </span>
                     <span className="csf-choice__end">
