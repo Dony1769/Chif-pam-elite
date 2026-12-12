@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { getMemberByCode } from '@/server/csfmmph/data';
+import { LEGACY_HONOUR_SELECT } from '@/lib/csfmmph/legacy-honours';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -24,7 +25,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       .eq('member_id', member.id)
       .order('awarded_at', { ascending: false }),
     db.from('csf_legacy_honours')
-      .select('id, titles_count, period_label, note, csf_trophies(code, name, category), csf_championships(name, slug)')
+      .select(LEGACY_HONOUR_SELECT)
       .eq('member_id', member.id)
       .order('created_at', { ascending: true }),
     db.from('csf_records')

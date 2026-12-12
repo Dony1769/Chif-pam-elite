@@ -4,7 +4,7 @@ import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
-import { legacyHonourTitle, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
+import { LEGACY_HONOUR_SELECT_WITH_MEMBER, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { removeLegacyHonourAction, saveLegacyHonourAction } from '../../actions';
 
 export const metadata: Metadata = { title: 'Palmarès historique · Administration', robots: { index: false, follow: false } };
@@ -25,13 +25,11 @@ export default async function AdminLegacyHonoursPage({
     supabase.from('csf_trophies').select('code, name, category').order('name'),
     supabase
       .from('csf_legacy_honours')
-      .select('*, csf_trophies(code, name, category), csf_championships(name, slug), csf_members!csf_legacy_honours_member_id_fkey(nickname, community_code)')
+      .select(LEGACY_HONOUR_SELECT_WITH_MEMBER)
       .order('created_at', { ascending: false }),
   ]);
 
-  const rows = (honours ?? []) as unknown as (LegacyHonour & {
-    csf_members: { nickname?: string; community_code?: string } | null;
-  })[];
+  const rows = (honours ?? []) as unknown as LegacyHonour[];
 
   return (
     <>
@@ -113,13 +111,14 @@ export default async function AdminLegacyHonoursPage({
                   <th>Player</th>
                   <th>Championnat</th>
                   <th>Distinction</th>
+                  <th>Titres</th>
                   <th>Période</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((honour) => {
-                  const member = honour.csf_members;
+                  const member = honour.member;
                   return (
                     <tr key={honour.id}>
                       <td className="csf-cell-team">
@@ -127,7 +126,8 @@ export default async function AdminLegacyHonoursPage({
                         <small className="csf-small csf-muted">{member?.community_code ?? ''}</small>
                       </td>
                       <td data-label="Championnat">{honour.championship?.name ?? '—'}</td>
-                      <td data-label="Distinction">{legacyHonourTitle(honour)}</td>
+                      <td data-label="Distinction">{honour.trophy?.name ?? '—'}</td>
+                      <td data-label="Titres"><span className="csf-honours__count">×{Number(honour.titles_count ?? 1)}</span></td>
                       <td data-label="Période">{honour.period_label ?? '—'}</td>
                       <td data-label="Action">
                         <ActionForm action={removeLegacyHonourAction} className="csf-row">

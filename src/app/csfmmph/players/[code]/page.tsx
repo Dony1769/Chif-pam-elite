@@ -7,7 +7,8 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { TrophyCard } from '@/components/csfmmph/premium/cards';
-import { countLegacyFinals, countLegacyTitles, legacyHonourMeta, legacyHonourTitle, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
+import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
+import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
@@ -42,7 +43,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const [{ data: participations }, { data: awards }, { data: honours }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
     db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
     db.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', member.id).order('awarded_at', { ascending: false }),
-    db.from('csf_legacy_honours').select('*, csf_trophies(code, name, category), csf_championships(name, slug)').eq('member_id', member.id).order('created_at', { ascending: true }),
+    db.from('csf_legacy_honours').select(LEGACY_HONOUR_SELECT).eq('member_id', member.id).order('created_at', { ascending: true }),
     db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
     db.from('csf_records').select('*').eq('holder_member_id', member.id),
     db.from('csf_hall_of_fame').select('*').eq('member_id', member.id),
@@ -207,23 +208,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           ) : undefined}
         />
         {legacyHonours.length > 0 ? (
-          <>
-            <div className="csf-kicker" style={{ marginBottom: 10 }}>Titres historiques</div>
-            <p className="csf-small csf-muted" style={{ marginTop: 0, marginBottom: 14 }}>
-              Distinctions obtenues avant l’ouverture de la plateforme, saisies par la direction.
+          <div className="csf-palmares-block">
+            <div className="csf-kicker">Titres historiques</div>
+            <p className="csf-small csf-muted">
+              Obtenus avant l’ouverture de la plateforme, vérifiés par la direction.
             </p>
-            <div className="csf-grid">
-              {legacyHonours.map((honour) => (
-                <TrophyCard
-                  key={honour.id}
-                  label={honour.championship?.name ?? 'CSFMMPH'}
-                  title={legacyHonourTitle(honour)}
-                  meta={legacyHonourMeta(honour)}
-                  href={honour.championship?.slug ? `/csfmmph/championships/${honour.championship.slug}` : undefined}
-                />
-              ))}
-            </div>
-          </>
+            <LegacyHonourList rows={legacyHonours} />
+          </div>
         ) : null}
         {!awards || awards.length === 0 ? (
           legacyHonours.length === 0 ? (
