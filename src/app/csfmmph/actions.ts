@@ -254,10 +254,11 @@ export async function grantRoleAction(formData: FormData) {
     const returnTo = adminReturnPath(formData);
     const supabase = await csfServerClient();
     const role = String(formData.get('role') ?? 'council');
+    const championshipId = String(formData.get('championshipId') ?? '').trim();
     const { error } = await supabase.rpc('csf_grant_role', {
       p_member_id: String(formData.get('memberId') ?? ''),
       p_role: role,
-      p_championship_id: role === 'championship' ? String(formData.get('championshipId') ?? '') : null,
+      p_championship_id: role === 'championship' && championshipId ? championshipId : null,
       p_note: String(formData.get('note') ?? '') || null,
     });
     if (error) back(returnTo, 'error', errorMessage(error, 'Nomination impossible.'));

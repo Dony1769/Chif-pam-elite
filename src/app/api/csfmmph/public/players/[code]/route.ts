@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
 
   const [{ data: participations }, { data: awards }, { data: records }] = await Promise.all([
     db.from('csf_participations')
-      .select('id, season_id, display_name, logo_asset_id, status, joined_at, csf_seasons(label, status, championship_id)')
+      .select('id, season_id, display_name, logo_asset_id, status, joined_at, csf_seasons!csf_participations_season_id_fkey(label, status, championship_id)')
       .eq('member_id', member.id)
       .order('joined_at', { ascending: false }),
     db.from('csf_trophy_awards')

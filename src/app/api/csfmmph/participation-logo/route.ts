@@ -19,16 +19,19 @@ function reply(kind: 'ok' | 'error', message: string, status = kind === 'ok' ? 2
   return NextResponse.json({ ok: kind === 'ok', message }, { status });
 }
 
-async function resolveTarget(participationId: string): Promise<Target | null> {
+async function resolveTarget(participationId: string): Promise<Target | { error: string }> {
   const admin = csfAdminClient();
-  if (!admin) return null;
-  const { data } = await admin
+  if (!admin) return { error: 'Stockage non configuré.' };
+  const { data, error } = await admin
     .from('csf_participations')
-    .select('id, season_id, csf_seasons(championship_id)')
+    .select('id, season_id, csf_seasons!csf_participations_season_id_fkey(championship_id)')
     .eq('id', participationId)
     .maybeSingle();
+  if (error) return { error: `Participation illisible : ${error.message}` };
   const season = data?.csf_seasons as { championship_id?: string } | null;
-  if (!data?.season_id || !season?.championship_id) return null;
+  if (!data?.season_id || !season?.championship_id) {
+    return { error: 'Participation introuvable pour ce championnat.' };
+  }
   return { championshipId: season.championship_id, seasonId: String(data.season_id), participationId };
 }
 
@@ -66,7 +69,10 @@ export async function POST(request: Request) {
   }
 
   const target = await resolveTarget(participationId);
-  if (!target || !canManageChampionship(session, target.championshipId)) {
+  if ('error' in target) {
+    return reply('error', target.error, target.error === 'Stockage non configuré.' ? 503 : 404);
+  }
+  if (!canManageChampionship(session, target.championshipId)) {
     return reply('error', 'Droits insuffisants pour ce championnat.', 403);
   }
 

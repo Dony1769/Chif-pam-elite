@@ -15,14 +15,18 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'head@csfmmph.test'),
   ('00000000-0000-0000-0000-000000000002', 'second@csfmmph.test'),
   ('00000000-0000-0000-0000-000000000003', 'council@csfmmph.test'),
-  ('00000000-0000-0000-0000-000000000004', 'outsider@csfmmph.test')
+  ('00000000-0000-0000-0000-000000000004', 'outsider@csfmmph.test'),
+  ('00000000-0000-0000-0000-000000000005', 'council2@csfmmph.test'),
+  ('00000000-0000-0000-0000-000000000006', 'council3@csfmmph.test')
 on conflict (id) do nothing;
 
 insert into public.csf_members (id, nickname) values
   ('00000000-0000-0000-0000-000000000001', 'IN_GOD_I_BELIEVE'),
   ('00000000-0000-0000-0000-000000000002', 'HUIKLOM'),
   ('00000000-0000-0000-0000-000000000003', 'Conseiller'),
-  ('00000000-0000-0000-0000-000000000004', 'Visiteur')
+  ('00000000-0000-0000-0000-000000000004', 'Visiteur'),
+  ('00000000-0000-0000-0000-000000000005', 'Conseiller Deux'),
+  ('00000000-0000-0000-0000-000000000006', 'Conseiller Trois')
 on conflict (id) do nothing;
 
 update public.csf_members set community_code = 'TMP-' || right(id::text, 4);
@@ -34,6 +38,10 @@ update public.csf_members set community_code = 'CSF-000100'
  where id = '00000000-0000-0000-0000-000000000003';
 update public.csf_members set community_code = 'CSF-000101'
  where id = '00000000-0000-0000-0000-000000000004';
+update public.csf_members set community_code = 'CSF-000102'
+ where id = '00000000-0000-0000-0000-000000000005';
+update public.csf_members set community_code = 'CSF-000103'
+ where id = '00000000-0000-0000-0000-000000000006';
 
 insert into public.csf_championships (slug, name, short_name)
 values ('test-league', 'Test League', 'TL')
@@ -48,6 +56,7 @@ on conflict (id) do nothing;
 -- Application de la migration (nomination + rangs + arbre) --------------------
 
 \i supabase/migrations/20261212120000_csfmmph_admin_hierarchy.sql
+\i supabase/migrations/20261213100000_csfmmph_admin_grant_friendly.sql
 
 -- Les deux ADM principaux fondateurs ------------------------------------------
 
@@ -230,6 +239,61 @@ begin
 
   if not v_failed then
     raise exception 'ÉCHEC: la hiérarchie est accessible à un simple player.';
+  end if;
+end $$;
+
+
+-- Plusieurs ADM de championnat sur le même championnat ------------------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+
+select public.csf_grant_role('00000000-0000-0000-0000-000000000005', 'council', null, 'Entrée au conseil');
+select public.csf_grant_role('00000000-0000-0000-0000-000000000006', 'council', null, 'Entrée au conseil');
+select public.csf_grant_role(
+  '00000000-0000-0000-0000-000000000005', 'championship',
+  (select id from public.csf_championships where slug = 'test-league'), 'Co-gestion'
+);
+select public.csf_grant_role(
+  '00000000-0000-0000-0000-000000000006', 'championship',
+  (select id from public.csf_championships where slug = 'test-league'), 'Co-gestion'
+);
+
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from public.csf_admin_assignments
+  where championship_id = (select id from public.csf_championships where slug = 'test-league')
+    and role = 'championship' and revoked_at is null;
+  if v_count <> 3 then
+    raise exception 'ÉCHEC: le championnat devrait compter 3 ADM (obtenu %).', v_count;
+  end if;
+end $$;
+
+-- Doublon exact : message lisible, pas d'erreur Postgres brute -----------------
+
+do $$
+declare
+  v_champ uuid := (select id from public.csf_championships where slug = 'test-league');
+  v_message text;
+begin
+  begin
+    perform public.csf_grant_role('00000000-0000-0000-0000-000000000005', 'championship', v_champ, 'Doublon');
+  exception when unique_violation then
+    get stacked diagnostics v_message = message_text;
+  end;
+  if v_message is null or v_message not like '%déjà ADM de ce championnat%' then
+    raise exception 'ÉCHEC: message de doublon de championnat inattendu (%).', coalesce(v_message, 'aucun');
+  end if;
+
+  v_message := null;
+  begin
+    perform public.csf_grant_role('00000000-0000-0000-0000-000000000005', 'council', null, 'Doublon');
+  exception when unique_violation then
+    get stacked diagnostics v_message = message_text;
+  end;
+  if v_message is null or v_message not like '%déjà partie du conseil%' then
+    raise exception 'ÉCHEC: message de doublon de conseil inattendu (%).', coalesce(v_message, 'aucun');
   end if;
 end $$;
 

@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     }
     const { data: participation } = await admin
       .from('csf_participations')
-      .select('season_id, csf_seasons(championship_id)')
+      .select('season_id, csf_seasons!csf_participations_season_id_fkey(championship_id)')
       .eq('id', participationId)
       .maybeSingle();
 

@@ -77,6 +77,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
 - Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
   Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.
+- Jointures PostgREST ambiguës : `csf_seasons` porte trois clés étrangères vers `csf_participations`
+  (saison, champion, finaliste, troisième). Toute lecture de `csf_participations` qui embarque une
+  saison doit nommer la contrainte : `csf_seasons!csf_participations_season_id_fkey(...)`.
+  Même règle pour `csf_members` depuis `csf_admin_assignments` (member_id, granted_by, revoked_by,
+  mentor_id) : `csf_members!csf_admin_assignments_member_id_fkey(...)`. Sans le suffixe, PostgREST
+  renvoie `PGRST201` et le code lit `data = null` sans erreur visible.
+- Un championnat accepte autant d'ADM de championnat que nécessaire : l'index
+  `csf_admin_one_active_championship` porte sur (member_id, championship_id). Seule la répétition
+  exacte est refusée, avec un message français (`csf_admin_assignment_duplicate_guard`).
 - La sélection des participants est synchronisée par `csf_sync_participants` (la liste cochée devient la liste exacte).
   Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).
 - Hiérarchie administrative : `csf_admin_assignments.hierarchy_rank` (1 = tête de l'arbre) et

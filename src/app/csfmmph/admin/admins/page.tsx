@@ -9,6 +9,12 @@ import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Administrateurs · Administration', robots: { index: false, follow: false } };
 
+const ROLE_LABEL: Record<string, string> = {
+  principal: 'ADM principal',
+  council: 'ADM du conseil',
+  championship: 'ADM de championnat',
+};
+
 export default async function AdminAdminsPage({
   searchParams,
 }: {
@@ -20,8 +26,8 @@ export default async function AdminAdminsPage({
   const [{ data: members }, { data: championships }, { data: assignments }, { data: history }] = await Promise.all([
     supabase.from('csf_members').select('*').eq('status', 'active').order('nickname'),
     supabase.from('csf_championships').select('*').order('name'),
-    supabase.from('csf_admin_assignments').select('*, csf_members(nickname, community_code)').is('revoked_at', null).order('granted_at', { ascending: false }),
-    supabase.from('csf_admin_assignments').select('*, csf_members(nickname, community_code)').not('revoked_at', 'is', null).order('revoked_at', { ascending: false }).limit(30),
+    supabase.from('csf_admin_assignments').select('*, csf_members!csf_admin_assignments_member_id_fkey(nickname, community_code)').is('revoked_at', null).order('granted_at', { ascending: false }),
+    supabase.from('csf_admin_assignments').select('*, csf_members!csf_admin_assignments_member_id_fkey(nickname, community_code)').not('revoked_at', 'is', null).order('revoked_at', { ascending: false }).limit(30),
   ]);
   const championshipList = (championships ?? []) as CsfChampionship[];
   const activePrincipals = (assignments ?? []).filter((assignment) => assignment.role === 'principal').length;
@@ -112,7 +118,7 @@ export default async function AdminAdminsPage({
                         <span className="csf-team-name">{member?.nickname ?? assignment.member_id}</span>
                         <small className="csf-small csf-muted">{member?.community_code ?? ''}</small>
                       </td>
-                      <td data-label="Rôle">{assignment.role}</td>
+                      <td data-label="Rôle">{ROLE_LABEL[assignment.role] ?? assignment.role}</td>
                       <td data-label="Périmètre">{championship?.name ?? 'Global'}</td>
                       <td data-label="Nommé le">{formatDate(assignment.granted_at)}</td>
                       <td data-label="Action">
@@ -141,7 +147,7 @@ export default async function AdminAdminsPage({
               return (
                 <li key={assignment.id}>
                   <div className="csf-timeline-date">{formatDate(assignment.revoked_at)}</div>
-                  <div className="csf-timeline-title">{member?.nickname ?? assignment.member_id} · {assignment.role}</div>
+                  <div className="csf-timeline-title">{member?.nickname ?? assignment.member_id} · {ROLE_LABEL[assignment.role] ?? assignment.role}</div>
                   {assignment.note ? <div className="csf-small csf-muted">{assignment.note}</div> : null}
                 </li>
               );
