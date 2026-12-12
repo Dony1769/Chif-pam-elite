@@ -40,7 +40,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Elle surcharge volontairement la v1 pour que toutes les routes héritent sans réécriture.
 - Accent par compétition : `data-accent="champions|premier|liga|seriea|bundesliga|ligue1|gold"`
   posé sur un conteneur ; `competitionAccent()` (`src/lib/csfmmph/identity.ts`) le déduit du nom/slug.
-- Composants : `src/components/csfmmph/premium/` (`CompetitionDeck` client GSAP + `cards.tsx` serveur).
+- Composants : `src/components/csfmmph/premium/` (`CompetitionDeck` client GSAP + `cards.tsx` serveur :
+  `MatchScoreCard`, `PlayerCard`, `Podium`, `TrophyCard`, `RecordCard`).
+- Cartes dédiées : `.csf-record` (livre des records), `.csf-hof` (plaques Hall of Fame),
+  `.csf-admin-toolbar` (filtres collants de la file de validation).
+- L'annuaire agrège les stats de tous les players en deux requêtes (participations puis stats), jamais en N+1.
 - GSAP n'est utilisé que par `CompetitionDeck` (ouverture de carte + stagger), avec `gsap.context()`
   et `ctx.revert()` au démontage. Reveals/compteurs/parallaxe restent en IntersectionObserver
   (`CsfMotionRuntime`). Le reste est en CSS transitions.
