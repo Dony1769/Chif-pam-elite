@@ -7,10 +7,12 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { TrophyCard } from '@/components/csfmmph/premium/cards';
+import { countLegacyFinals, countLegacyTitles, legacyHonourMeta, legacyHonourTitle, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { getMemberByCode, listAdminBadges } from '@/server/csfmmph/data';
+import { getCsfSession } from '@/server/csfmmph/session';
 import { csfPublicClient } from '@/server/csfmmph/client';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -37,15 +39,18 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const db = csfPublicClient();
   if (!db) notFound();
 
-  const [{ data: participations }, { data: awards }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
+  const [{ data: participations }, { data: awards }, { data: honours }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
     db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
     db.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', member.id).order('awarded_at', { ascending: false }),
+    db.from('csf_legacy_honours').select('*, csf_trophies(code, name, category), csf_championships(name, slug)').eq('member_id', member.id).order('created_at', { ascending: true }),
     db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
     db.from('csf_records').select('*').eq('holder_member_id', member.id),
     db.from('csf_hall_of_fame').select('*').eq('member_id', member.id),
     listAdminBadges(),
   ]);
 
+  const session = await getCsfSession();
+  const canManageHonours = session?.isPrincipal ?? false;
   const seasonIds = (participations ?? []).map((p) => p.season_id);
   const { data: seasons } = seasonIds.length
     ? await db.from('csf_seasons').select('*').in('id', seasonIds)
@@ -79,11 +84,15 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
     { played: 0, wins: 0, draws: 0, losses: 0, goals: 0 },
   );
   const winRate = totals.played > 0 ? Math.round((totals.wins / totals.played) * 100) : 0;
-  const titles = (awards ?? []).filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length;
-  const finals = (awards ?? []).filter((a) => {
-    const category = (a.csf_trophies as { category?: string } | null)?.category;
-    return category === 'title' || category === 'runner_up';
-  }).length;
+  const legacyHonours = (honours ?? []) as unknown as LegacyHonour[];
+  const titles =
+    (awards ?? []).filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length +
+    countLegacyTitles(legacyHonours);
+  const finals =
+    (awards ?? []).filter((a) => {
+      const category = (a.csf_trophies as { category?: string } | null)?.category;
+      return category === 'title' || category === 'runner_up';
+    }).length + countLegacyFinals(legacyHonours);
 
   const careerBySeason = new Map<string, CareerChartPoint>();
   const seasonEntryCount = new Map<string, number>();
@@ -187,9 +196,39 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Palmarès" title="Trophées et distinctions" id="palmares" />
+        <SectionHead
+          kicker="Palmarès"
+          title="Trophées et distinctions"
+          id="palmares"
+          action={canManageHonours ? (
+            <Link href={`/csfmmph/admin/palmares?member=${member.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">
+              Ajouter un titre historique
+            </Link>
+          ) : undefined}
+        />
+        {legacyHonours.length > 0 ? (
+          <>
+            <div className="csf-kicker" style={{ marginBottom: 10 }}>Titres historiques</div>
+            <p className="csf-small csf-muted" style={{ marginTop: 0, marginBottom: 14 }}>
+              Distinctions obtenues avant l’ouverture de la plateforme, saisies par la direction.
+            </p>
+            <div className="csf-grid">
+              {legacyHonours.map((honour) => (
+                <TrophyCard
+                  key={honour.id}
+                  label={honour.championship?.name ?? 'CSFMMPH'}
+                  title={legacyHonourTitle(honour)}
+                  meta={legacyHonourMeta(honour)}
+                  href={honour.championship?.slug ? `/csfmmph/championships/${honour.championship.slug}` : undefined}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
         {!awards || awards.length === 0 ? (
-          <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
+          legacyHonours.length === 0 ? (
+            <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
+          ) : null
         ) : (
           <div className="csf-grid">
             {awards.map((award) => {

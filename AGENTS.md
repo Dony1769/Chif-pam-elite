@@ -100,6 +100,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/proxy.ts` vérifie donc l'existence du slug (`/csfmmph/championships/:slug[/history]`) via un
   `fetch` REST mémoïsé 60 s, et réécrit vers `/csfmmph/championnat-introuvable` avec `status: 404`.
 
+## Palmarès historique
+
+- La communauté précède la plateforme : `csf_legacy_honours` porte les titres sans saison
+  (`member_id`, `championship_id`, `trophy_id`, `titles_count`, `period_label`, `note`).
+- Seuls les ADM principaux écrivent, via `csf_set_legacy_honour` (upsert sur membre + championnat +
+  distinction) et `csf_remove_legacy_honour` ; chaque appel écrit dans `csf_audit_logs`.
+- Lecture publique (`select` pour `anon`), aucune politique d'écriture : la table ne s'écrit que par RPC.
+- La migration amorce `csf_ensure_trophy_catalog()` et ajoute `mvp` / `revelation` : sans catalogue,
+  aucun titre ne serait saisissable avant la première clôture de saison.
+- Affichage : profil du player (section « Titres historiques », comptés dans les KPI Titres/Finales),
+  page Palmarès et API publique. Saisie : `/csfmmph/admin/palmares` (entrée « Palmarès » de l'admin).
+- Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Network,
   Newspaper,
+  Medal,
   ScrollText,
   Sparkles,
   Trophy,
@@ -41,6 +42,7 @@ const ITEMS: Item[] = [
   { href: '/csfmmph/admin/admins', label: 'Admins', icon: Users, principal: true },
   { href: '/csfmmph/admin/hierarchy', label: 'Hiérarchie', icon: Network, staff: true },
   { href: '/csfmmph/admin/announcements', label: 'Actualités', icon: Newspaper, staff: true },
+  { href: '/csfmmph/admin/palmares', label: 'Palmarès', icon: Medal, principal: true },
   { href: '/csfmmph/admin/hall-of-fame', label: 'Hall of Fame', icon: Sparkles, principal: true },
   { href: '/csfmmph/admin/audit', label: 'Audit', icon: ScrollText, principal: true },
 ];

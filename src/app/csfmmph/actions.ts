@@ -491,3 +491,40 @@ export async function seedKnockoutAction(formData: FormData) {
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', `${fixtures.length} match(s) de phase finale généré(s).`);
   });
 }
+
+export async function saveLegacyHonourAction(formData: FormData) {
+  return runAction(async () => {
+    await requireCsfPrincipal();
+    const returnTo = adminReturnPath(formData);
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_set_legacy_honour', {
+      p_member_id: String(formData.get('memberId') ?? ''),
+      p_championship_id: String(formData.get('championshipId') ?? ''),
+      p_trophy_code: String(formData.get('trophyCode') ?? ''),
+      p_titles_count: Number(formData.get('titlesCount') ?? 1),
+      p_period_label: String(formData.get('periodLabel') ?? ''),
+      p_note: String(formData.get('note') ?? ''),
+    });
+    if (error) back(returnTo, 'error', errorMessage(error, 'Enregistrement impossible.'));
+    revalidatePath('/csfmmph/admin/palmares');
+    revalidatePath('/csfmmph/trophies');
+    revalidatePath('/csfmmph/players/[code]', 'page');
+    back(returnTo, 'ok', 'Titre historique enregistré.');
+  });
+}
+
+export async function removeLegacyHonourAction(formData: FormData) {
+  return runAction(async () => {
+    await requireCsfPrincipal();
+    const returnTo = adminReturnPath(formData);
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_remove_legacy_honour', {
+      p_honour_id: String(formData.get('honourId') ?? ''),
+    });
+    if (error) back(returnTo, 'error', errorMessage(error, 'Suppression impossible.'));
+    revalidatePath('/csfmmph/admin/palmares');
+    revalidatePath('/csfmmph/trophies');
+    revalidatePath('/csfmmph/players/[code]', 'page');
+    back(returnTo, 'ok', 'Titre historique supprimé.');
+  });
+}
