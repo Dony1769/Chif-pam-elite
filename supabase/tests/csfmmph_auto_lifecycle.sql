@@ -316,6 +316,52 @@ begin
   end if;
 end $$;
 
+-- La correction rafraîchit les qualifiés de la Ligue des Champions -------------
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000101';
+insert into public.csf_championships (id, slug, name, short_name)
+values ('00000000-0000-0000-0000-0000000001a3', 'auto-cl', 'Ligue des Champions auto', 'CL')
+on conflict (id) do nothing;
+insert into t_ids select 'champ_cl', '00000000-0000-0000-0000-0000000001a3'::uuid;
+insert into t_ids select 'season_cl', public.csf_create_season_v2(
+  (select v from t_ids where k = 'champ_cl'), 'CL auto',
+  (select v from t_ids where k = 'version'), null, null, 'CL',
+  '{
+    "version": 2, "kind": "league_double", "cycle_kind": "league_double",
+    "points_win": 3, "points_draw": 1, "points_loss": 0, "forfeit_score": 3,
+    "tiebreakers": ["points"],
+    "phases": [{"code": "league", "name": "Championnat", "type": "league", "double_round": true}]
+  }'::jsonb,
+  '{"min_participants": 2, "max_participants": 2}'::jsonb);
+select public.csf_open_season_registration((select v from t_ids where k = 'season_cl'));
+insert into public.csf_championship_qualification_rules
+  (source_championship_id, position_from, position_to, qualification_type, target_championship_id)
+values ('00000000-0000-0000-0000-0000000001a1', 1, 1, 'direct',
+        (select v from t_ids where k = 'champ_cl'));
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000104';
+select public.csf_correct_result_v2((select v from t_ids where k = 'm1'), 5, 0, 'Retour au score initial');
+select public.csf_correct_result_v2((select v from t_ids where k = 'm1'), 0, 3, 'Score inversé à nouveau');
+
+do $$
+declare
+  v_rows int;
+  v_member uuid;
+begin
+  select count(*) into v_rows
+  from public.csf_participations p
+  where p.season_id = (select v from t_ids where k = 'season_cl');
+  if v_rows <> 1 then
+    raise exception 'ECHEC: la Ligue des Champions devrait contenir 1 qualifié (%).', v_rows;
+  end if;
+  select p.member_id into v_member
+  from public.csf_participations p
+  where p.season_id = (select v from t_ids where k = 'season_cl');
+  if v_member <> '00000000-0000-0000-0000-000000000103' then
+    raise exception 'ECHEC: le qualifié ne suit pas le nouveau champion.';
+  end if;
+end $$;
+
 -- Une fois la saison suivante lancée, la correction est refusée -----------------
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000101';
