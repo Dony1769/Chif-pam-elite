@@ -1332,7 +1332,7 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   scale: 1;
 }
 
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > * {
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > * {
   opacity: 0;
   translate: 0 16px;
   transition:
@@ -1342,19 +1342,19 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
     border-color 220ms ease 0ms,
     box-shadow 220ms ease 0ms;
 }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *.is-inview {
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *.is-inview {
   opacity: 1;
   translate: 0 0;
 }
 
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(2) { --reveal-delay: 70ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(3) { --reveal-delay: 140ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(4) { --reveal-delay: 210ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(5) { --reveal-delay: 280ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(6) { --reveal-delay: 350ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(7) { --reveal-delay: 420ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(8) { --reveal-delay: 490ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(n+9) { --reveal-delay: 560ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(2) { --reveal-delay: 70ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(3) { --reveal-delay: 140ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(4) { --reveal-delay: 210ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(5) { --reveal-delay: 280ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(6) { --reveal-delay: 350ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(7) { --reveal-delay: 420ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(8) { --reveal-delay: 490ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > *:nth-child(n+9) { --reveal-delay: 560ms; }
 }
 
 .csf [data-count].is-counting {
@@ -1428,7 +1428,7 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   .csf-page-enter > .csf-manifesto,
   .csf-page-enter > .csf-history-cta,
   .csf-page-enter > .csf-auth-shell,
-  .csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > * {
+  .csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours, .csf-app-grid, .csf-app-kpis) > * {
     opacity: 1 !important;
     translate: none !important;
     scale: none !important;
