@@ -248,7 +248,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Candidatures : la file de travail est `pending` + `waitlisted`. Une candidature acceptée n'est jamais
   comptée dans « À traiter » ni affichée par défaut ; elle reste consultable via l'onglet Acceptées.
   La page `/csfmmph/admin/applications` regroupe les dossiers par championnat (`status=open` par défaut).
-- Alertes : `ApplicationAlerts` (layout admin, ADM principaux uniquement) affiche chaque nouvelle
+- Identité des players (`/csfmmph/admin/championships/[id]`) : la liste est repliée (accordéon
+  `<details>`), avec recherche et filtres Tous / Sans club / Avec club. Les players sans club sont
+  signalés en ambre (badge + liseré) ; la fiche s'ouvre au clic sur le nom.
+- Alertes : `ApplicationAlerts` (layout CSFMMPH, ADM principaux uniquement) affiche chaque nouvelle
   candidature en superposition. Realtime sur `csf_season_applications` quand la publication
   `supabase_realtime` l'accepte, sinon sondage de 45 s (`pendingApplicationAlertsAction`).
   Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).

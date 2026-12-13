@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ParticipationLogoUploader } from '@/components/csfmmph/ParticipationLogoUploader';
+import { ParticipantsIdentity } from '@/components/csfmmph/admin/ParticipantsIdentity';
 import { CsfLogo, Empty, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import type { CsfChampionship, CsfSeason, CsfStandingRow } from '@/lib/csfmmph/types';
 import { getSeasonStandings } from '@/server/csfmmph/data';
@@ -19,8 +19,6 @@ import {
 import {
   generatePhaseAction,
   placePendingQualificationsAction,
-  replaceParticipantAction,
-  setParticipationClubAction,
   fillSeasonClubsAction,
   setSeasonClubsAction,
 } from '../../../competition-actions';
@@ -291,118 +289,20 @@ export default async function ChampionshipAdminPage({
             <section className="csf-section" data-csf-tour="admin-participants">
               <SectionHead kicker="Étape 1 · Club et logo" title="Identité de chaque player" id="participants" />
               <p className="csf-hint">
-                Choisissez le club dans la liste puis cliquez sur « Affecter ce club ». Un club marqué
-                « hors saison » est ajouté automatiquement aux clubs autorisés. Le logo envoyé s’affiche
-                devant le nom du player dans le classement de ce championnat.
+                La liste reste repliée : cliquez sur un player pour ouvrir sa fiche. Les players sans club
+                sont signalés en ambre. Un club marqué « hors saison » est ajouté automatiquement aux clubs
+                autorisés ; le logo envoyé s’affiche devant le nom du player dans le classement.
               </p>
-              {participants.length === 0 ? (
-                <Empty>Ajoutez d’abord des participants.</Empty>
-              ) : (
-                <div className="csf-card csf-form">
-                  {participants.map((participation) => {
-                    const nickname = participation.nickname || 'Player';
-                    const currentClubId = participation.club_id ?? '';
-                    return (
-                      <div
-                        key={participation.participation_id}
-                        id={`participant-${participation.participation_id}`}
-                        className="csf-participant"
-                        data-csf-tour="admin-participant"
-                      >
-                        <div className="csf-participant__head">
-                          <CsfLogo path={participation.logo_path} name={nickname} size="lg" />
-                          <div>
-                            <div className="csf-participant__name">{nickname}</div>
-                            <div className="csf-small csf-muted">
-                              {participation.club_name ? `Club : ${participation.club_name}` : 'Aucun club affecté'}
-                              {participation.community_code ? ` · ${participation.community_code}` : ''}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="csf-participant__body">
-                          {!seasonLocked ? (
-                          <>
-                          <div className="csf-participant__block" data-csf-tour="admin-participant-club">
-                            <div className="csf-kicker">Club du championnat</div>
-                            <ActionForm className="csf-row" action={setParticipationClubAction}>
-                              <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                              <input type="hidden" name="participationId" value={participation.participation_id} />
-                              <label className="csf-label" htmlFor={`club-${participation.participation_id}`}>
-                                Club de {nickname}
-                              </label>
-                              <select
-                                className="csf-select"
-                                id={`club-${participation.participation_id}`}
-                                name="clubId"
-                                defaultValue={currentClubId}
-                                style={{ maxWidth: 280 }}
-                              >
-                                <option value="">Sans club</option>
-                                {clubs.map((club) => {
-                                  const takenByOther = club.held_by && club.held_by !== participation.participation_id
-                                    ? club.held_by_nickname
-                                    : null;
-                                  return (
-                                    <option key={club.club_id} value={club.club_id} disabled={Boolean(takenByOther)}>
-                                      {club.name}
-                                      {club.authorized ? '' : ' · hors saison'}
-                                      {takenByOther ? ` · déjà pris (${takenByOther})` : ''}
-                                    </option>
-                                  );
-                                })}
-                              </select>
-                              <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Affecter ce club</button>
-                            </ActionForm>
-                            {currentClubId ? (
-                              <ActionForm action={setParticipationClubAction}>
-                                <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                                <input type="hidden" name="participationId" value={participation.participation_id} />
-                                <input type="hidden" name="clubId" value="" />
-                                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Retirer le club</button>
-                              </ActionForm>
-                            ) : null}
-                          </div>
-                          <div className="csf-participant__block" data-csf-tour="admin-participant-logo">
-                            <div className="csf-kicker">Logo du championnat</div>
-                            <ParticipationLogoUploader
-                              participationId={participation.participation_id}
-                              seasonId={selectedSeason.id}
-                              name={nickname}
-                              currentPath={participation.logo_path}
-                            />
-                          </div>
-                          </>
-                          ) : null}
-                          {session.isPrincipal && !seasonLocked ? (
-                            <div className="csf-participant__block" data-csf-tour="admin-participant-replace">
-                              <div className="csf-kicker">Remplacer le player</div>
-                              <ActionForm className="csf-row" action={replaceParticipantAction}>
-                                <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                                <input type="hidden" name="participationId" value={participation.participation_id} />
-                                <select className="csf-select" name="memberId" defaultValue="" required style={{ maxWidth: 220 }}>
-                                  <option value="">Player entrant…</option>
-                                  {(members ?? [])
-                                    .filter((member) => !selectedIds.has(member.id))
-                                    .map((member) => (
-                                      <option key={member.id} value={member.id}>
-                                        {member.nickname} · {member.community_code}
-                                      </option>
-                                    ))}
-                                </select>
-                                <input className="csf-input" name="reason" placeholder="Motif (départ, indisponibilité…)" required style={{ maxWidth: 240 }} />
-                                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Remplacer</button>
-                              </ActionForm>
-                              <p className="csf-hint">
-                                Le club, le logo et les statistiques restent attachés à l’équipe ; seul le player change.
-                              </p>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <ParticipantsIdentity
+                seasonId={selectedSeason.id}
+                participants={participants}
+                clubs={clubs}
+                availableMembers={(members ?? [])
+                  .filter((member) => !selectedIds.has(member.id))
+                  .map((member) => ({ id: member.id, nickname: member.nickname, community_code: member.community_code }))}
+                locked={seasonLocked}
+                canReplace={session.isPrincipal}
+              />
             </section>
           </div>
 
