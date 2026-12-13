@@ -136,6 +136,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   puis `csf_add_knockout_fixtures`, qui rattache les matchs à la phase finale.
 - Design dédié : `data-motion="champions"` sur `.csf-ch` (aurore, titre doré,
   anneau orbital, groupes en cascade) dans `championship.css`.
+- Barrage : championnat séparé « Barrage Ligue des Champions » (10 players, une
+  poule aller), créé par le cycle et par `20261222120200`. Les 4 premiers
+  rejoignent la LdC par une règle `direct` 1-4 ; les places 5-6 de chaque
+  championnat y mènent. La capacité LdC doit valoir 24
+  (`ligues × directs + 4`), sinon le cycle refuse la création.
 
 ## Départage (tous les championnats)
 

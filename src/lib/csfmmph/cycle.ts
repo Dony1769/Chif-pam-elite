@@ -11,6 +11,18 @@ export const CHAMPIONS_LEAGUE = {
   knockoutSize: 16,
 } as const;
 
+/** Barrage Ligue des Champions : 10 players, les 4 premiers rejoignent la LdC. */
+export const BARRAGE = {
+  teams: 10,
+  qualifiers: 4,
+  name: 'Barrage Ligue des Champions',
+  slug: 'barrage-ligue-des-champions',
+} as const;
+
+export function barragePlan() {
+  return cyclePlan('league_single');
+}
+
 export type CycleFormat = {
   id: string;
   label: string;
@@ -196,17 +208,25 @@ type ChampionshipLike = {
   kind?: string | null;
 };
 
+export function isBarrage(championship: ChampionshipLike) {
+  return `${championship.name ?? ''} ${championship.slug ?? ''}`.toLowerCase().includes('barrage');
+}
+
 export function isChampionsLeague(championship: ChampionshipLike) {
+  if (isBarrage(championship)) return false;
   const label = `${championship.name ?? ''} ${championship.slug ?? ''}`;
   return /\bchampions?\b/i.test(label);
 }
 
 export function isMainChampionship(championship: ChampionshipLike) {
-  return !isChampionsLeague(championship) && (championship.kind ?? 'league') === 'league';
+  return !isChampionsLeague(championship)
+    && !isBarrage(championship)
+    && (championship.kind ?? 'league') === 'league';
 }
 
 export function findCycleChampionships<T extends ChampionshipLike>(championships: T[]) {
   const main = championships.filter(isMainChampionship);
   const championsLeague = championships.find(isChampionsLeague) ?? null;
-  return { main, championsLeague };
+  const barrage = championships.find(isBarrage) ?? null;
+  return { main, championsLeague, barrage };
 }

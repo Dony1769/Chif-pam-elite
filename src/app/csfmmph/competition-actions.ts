@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
 import {
-  CHAMPIONS_LEAGUE, championsLeaguePlan, cyclePlan, findCycleChampionships, validateCycleConfig,
+  BARRAGE, CHAMPIONS_LEAGUE, championsLeaguePlan, cyclePlan, findCycleChampionships, validateCycleConfig,
 } from '@/lib/csfmmph/cycle';
 import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryInput } from '@/lib/csfmmph/engine';
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
@@ -219,6 +219,23 @@ async function copyPreviousParticipants(
   if (error) throw new Error(message(error, 'Reprise des participants impossible.'));
 }
 
+async function disableCycleRules(
+  supabase: Awaited<ReturnType<typeof csfServerClient>>,
+  sourceId: string,
+  targetId: string,
+  reason: string,
+) {
+  const { data: rules } = await supabase
+    .from('csf_championship_qualification_rules')
+    .select('id')
+    .eq('source_championship_id', sourceId)
+    .eq('target_championship_id', targetId)
+    .eq('active', true);
+  for (const rule of rules ?? []) {
+    await supabase.rpc('csf_disable_qualification_rule', { p_id: rule.id, p_reason: reason });
+  }
+}
+
 async function saveCycleRule(
   supabase: Awaited<ReturnType<typeof csfServerClient>>,
   sourceId: string,
@@ -287,12 +304,29 @@ export async function createSeasonCycleAction(formData: FormData) {
     if ((labelSeasons ?? []).length > 0 && (labelSeasons ?? []).every((season) => season.status === 'archived')) {
       back('/csfmmph/admin/season', 'error', 'Cette saison est terminée. Choisissez un nouveau nom.');
     }
-    const { main, championsLeague } = findCycleChampionships((championships ?? []) as CycleChampionship[]);
+    const found = findCycleChampionships((championships ?? []) as CycleChampionship[]);
+    const { main, championsLeague } = found;
     if (main.length < 1) back('/csfmmph/admin/season', 'error', 'Créez au moins un championnat de type Ligue.');
     if (!championsLeague) back('/csfmmph/admin/season', 'error', 'Créez une Ligue des Champions (nom contenant « Champions »).');
 
+    let barrage = found.barrage;
+    if (playoff > 0 && !barrage) {
+      const { data: created, error } = await supabase.rpc('csf_create_championship', {
+        p_slug: BARRAGE.slug,
+        p_name: BARRAGE.name,
+        p_description: 'Play-in de la Ligue des Champions : les 4 premiers rejoignent la phase de groupes.',
+        p_short_name: 'Barrage LdC',
+      });
+      if (error || !created) back('/csfmmph/admin/season', 'error', message(error, 'Création du barrage impossible.'));
+      barrage = { id: created as string, name: BARRAGE.name, slug: BARRAGE.slug, kind: 'league' };
+    }
+
     const championshipNames = new Map((championships ?? []).map((row) => [row.id as string, row.name as string]));
-    const openSeasonIds = [...main.map((championship) => championship.id), championsLeague.id];
+    const openSeasonIds = [
+      ...main.map((championship) => championship.id),
+      championsLeague.id,
+      ...(barrage ? [barrage.id] : []),
+    ];
     const { data: priorSeasons } = await supabase
       .from('csf_seasons')
       .select('id, championship_id, edition_no')
@@ -324,16 +358,38 @@ export async function createSeasonCycleAction(formData: FormData) {
 
       const clPlan = championsLeaguePlan();
       const clVersion = await cycleFormatVersion(supabase, `Cycle ${label} · Ligue des Champions`, clPlan);
-      const clCapacity = CHAMPIONS_LEAGUE.teams;
+      const clCapacity = main.length * direct + (playoff > 0 ? BARRAGE.qualifiers : 0);
+      if (clCapacity !== CHAMPIONS_LEAGUE.teams) {
+        back(
+          '/csfmmph/admin/season',
+          'error',
+          `La Ligue des Champions exige ${CHAMPIONS_LEAGUE.teams} qualifiés : ${main.length} ligues × ${direct} directs`
+            + ` + ${playoff > 0 ? BARRAGE.qualifiers : 0} barragistes = ${clCapacity}.`,
+        );
+      }
       const clSeason = await createCycleSeason(supabase, championsLeague.id, label, clVersion, clPlan, clCapacity);
+
+      let barrageSeason: string | null = null;
+      if (barrage && playoff > 0) {
+        const barrageFormat = cyclePlan('league_single');
+        const barrageVersion = await cycleFormatVersion(supabase, `Cycle ${label} · Barrage LdC`, barrageFormat);
+        barrageSeason = await createCycleSeason(
+          supabase, barrage.id, label, barrageVersion, barrageFormat, BARRAGE.teams,
+        );
+      }
 
       for (const championship of main) {
         if (direct > 0) {
           await saveCycleRule(supabase, championship.id, 1, direct, 'direct', championsLeague.id, null, 10, label);
         }
-        if (playoff > 0) {
-          await saveCycleRule(supabase, championship.id, direct + 1, direct + playoff, 'playoff', championsLeague.id, 'league', 20, label);
+        if (playoff > 0 && barrage) {
+          // Le barrage est une compétition à part : ses 4 premiers entrent en LdC.
+          await disableCycleRules(supabase, championship.id, championsLeague.id, `Cycle ${label} : barrage séparé`);
+          await saveCycleRule(supabase, championship.id, direct + 1, direct + playoff, 'direct', barrage.id, null, 20, label);
         }
+      }
+      if (barrage && playoff > 0) {
+        await saveCycleRule(supabase, barrage.id, 1, BARRAGE.qualifiers, 'direct', championsLeague.id, null, 5, label);
       }
 
       const previousEditions = [...new Set(
@@ -351,7 +407,7 @@ export async function createSeasonCycleAction(formData: FormData) {
         'ok',
         launched > 0
           ? `${label} créée. ${launched} championnat(s) complet(s) : calendrier généré automatiquement.`
-          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clSeason ? ' Ligue des Champions prête.' : ''}`,
+          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clSeason ? ' Ligue des Champions prête.' : ''}${barrageSeason ? ' Barrage prêt.' : ''}`,
       );
     } catch (error) {
       back('/csfmmph/admin/season', 'error', error instanceof Error ? error.message : 'Création de la saison impossible.');
