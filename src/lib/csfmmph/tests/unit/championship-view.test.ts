@@ -128,6 +128,16 @@ describe('buildZones', () => {
     expect(zones[5]).toEqual([{ type: 'playoff', label: 'Barrage · Ligue des Champions' }]);
     expect(zones[3]).toBeUndefined();
   });
+
+  it('affiche en barrage une qualification directe vers le barrage LdC', () => {
+    const zones = buildZones(
+      [{ position_from: 5, position_to: 5, qualification_type: 'direct', target_championship_id: 'barrage' }],
+      { barrage: 'Barrage Ligue des Champions' },
+    );
+    expect(zones[5]).toEqual([
+      { type: 'playoff', label: 'Qualification · Barrage Ligue des Champions' },
+    ]);
+  });
 });
 
 describe('buildStandingViews', () => {

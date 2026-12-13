@@ -194,8 +194,13 @@ export function buildZones(
   for (const rule of rules) {
     const target = championshipNames[rule.target_championship_id] ?? 'la phase suivante';
     const label = rule.qualification_type === 'playoff' ? `Barrage · ${target}` : `Qualification · ${target}`;
+    // Une place qui mène au barrage reste une qualification directe en base,
+    // mais s'affiche en bleu comme un barrage.
+    const type: StandingZoneType = rule.qualification_type === 'playoff' || /barrage/i.test(target)
+      ? 'playoff'
+      : rule.qualification_type;
     for (let position = rule.position_from; position <= rule.position_to; position += 1) {
-      zones[position] = [...(zones[position] ?? []), { type: rule.qualification_type, label }];
+      zones[position] = [...(zones[position] ?? []), { type, label }];
     }
   }
   return zones;
