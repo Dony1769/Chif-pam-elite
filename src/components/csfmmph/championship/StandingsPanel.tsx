@@ -17,6 +17,13 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
   const hasGroups = groupPhases.length > 0;
 
   if (standings.length === 0) {
+    if (champions && groupPhases.length > 0) {
+      return (
+        <div className="csf-ch-stack">
+          {groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)}
+        </div>
+      );
+    }
     return <Empty title="Aucun classement pour cette saison.">Le classement se construit à partir des résultats validés.</Empty>;
   }
 
