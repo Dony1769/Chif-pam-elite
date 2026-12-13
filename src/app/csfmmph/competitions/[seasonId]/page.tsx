@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { isChampionsLeague } from '@/lib/csfmmph/cycle';
+import { isBarrage, isChampionsLeague } from '@/lib/csfmmph/cycle';
 import {
   getSeason, getSeasonRegistration, listChampionships, listMemberApplications,
   listSeasonAvailableClubs, listSeasonClubs,
@@ -54,7 +54,8 @@ export default async function CompetitionApplicationPage({
   const publishedClubs = registration?.team_selection_enabled ? await listSeasonClubs(season.id) : [];
   const clubs = registration?.team_selection_enabled ? await listSeasonAvailableClubs(season.id) : [];
   const champions = championship ? isChampionsLeague(championship) : false;
-  const isOpen = season.status === 'registration' && !champions;
+  const barrage = championship ? isBarrage(championship) : false;
+  const isOpen = season.status === 'registration' && !champions && !barrage;
   const backHref = `/csfmmph/competitions/${season.id}`;
 
   return (
@@ -84,7 +85,17 @@ export default async function CompetitionApplicationPage({
       {error ? <div className="csf-alert csf-alert--error">{error}</div> : null}
 
       <section className="csf-section">
-        {champions ? (
+        {barrage ? (
+          <div className="csf-card">
+            <h2 className="csf-h3">Compétition réservée aux qualifiés</h2>
+            <p className="csf-card-text">
+              Le {championship?.name} réunit le 5e de chaque ligue. Les 4 premiers rejoignent la Ligue des
+              Champions. Aucune candidature n’est possible : les places sont attribuées à la clôture des
+              championnats.
+            </p>
+            <Link href="/csfmmph/competitions" className="csf-btn csf-btn--ghost">Retour aux compétitions</Link>
+          </div>
+        ) : champions ? (
           <div className="csf-card">
             <h2 className="csf-h3">Candidatures fermées</h2>
             <p className="csf-card-text">

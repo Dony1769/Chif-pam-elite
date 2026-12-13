@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { isChampionsLeague } from '@/lib/csfmmph/cycle';
+import { isBarrage, isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listMemberApplications, listSeasons } from '@/server/csfmmph/data';
@@ -32,14 +32,19 @@ export default async function CompetitionsPage({
   const open = seasons
     .filter((season) => season.status === 'registration')
     .map((season) => ({ season, championship: championshipById.get(season.championship_id) ?? null }))
-    .filter((entry) => entry.championship && !isChampionsLeague(entry.championship))
+    .filter((entry) => entry.championship
+      && !isChampionsLeague(entry.championship)
+      && !isBarrage(entry.championship))
     .sort((left, right) => (left.championship?.name ?? '').localeCompare(right.championship?.name ?? ''));
 
-  const championsCups = seasons
-    .filter((season) => season.status === 'registration')
-    .map((season) => championshipById.get(season.championship_id))
-    .filter((championship): championship is NonNullable<typeof championship> =>
-      championship ? isChampionsLeague(championship) : false);
+  const closedCups = [...new Map(
+    seasons
+      .filter((season) => season.status === 'registration')
+      .map((season) => championshipById.get(season.championship_id))
+      .filter((championship): championship is NonNullable<typeof championship> =>
+        championship ? isChampionsLeague(championship) || isBarrage(championship) : false)
+      .map((championship) => [championship.id, championship]),
+  ).values()];
 
   return (
     <>
@@ -95,12 +100,13 @@ export default async function CompetitionsPage({
             })}
           </ul>
         )}
-        {championsCups.length > 0 ? (
-          <p className="csf-choice-note">
-            {championsCups.map((item) => item.name).join(', ')} : pas de candidature. Les qualifiés sont
-            désignés à la clôture de chaque saison, ou ajoutés par un ADM principal.
+        {closedCups.map((item) => (
+          <p key={item.id} className="csf-choice-note">
+            {isBarrage(item)
+              ? `${item.name} : réservé au 5e de chaque ligue, aucune candidature.`
+              : `${item.name} : pas de candidature. Les qualifiés sont désignés à la clôture de chaque saison, ou ajoutés par un ADM principal.`}
           </p>
-        ) : null}
+        ))}
       </section>
     </>
   );

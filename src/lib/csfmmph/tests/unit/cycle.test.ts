@@ -1,4 +1,5 @@
 import {
+  BARRAGE,
   CYCLE_FORMATS,
   cycleFixtureKind,
   cyclePlan,
@@ -19,14 +20,19 @@ describe('cycle helpers', () => {
   });
 
   it('accepts a coherent qualification split', () => {
-    expect(validateCycleConfig({ capacity: 18, direct: 4, playoff: 2 })).toBeNull();
-    expect(validateCycleConfig({ capacity: 20, direct: 0, playoff: 2 })).toBeNull();
+    expect(validateCycleConfig({ capacity: 18, direct: 4, playoff: 1 })).toBeNull();
+    expect(validateCycleConfig({ capacity: 20, direct: 0, playoff: 1 })).toBeNull();
+  });
+
+  it('limite le barrage au 5e de chaque ligue', () => {
+    expect(BARRAGE.teams).toBe(5);
+    expect(BARRAGE.qualifiers).toBe(4);
   });
 
   it('rejects invalid capacities and splits', () => {
     expect(validateCycleConfig({ capacity: 1, direct: 1, playoff: 0 })).toContain('capacité');
-    expect(validateCycleConfig({ capacity: 18, direct: 4, playoff: 3 })).toContain('barrage');
-    expect(validateCycleConfig({ capacity: 18, direct: 16, playoff: 2 })).toContain('moins nombreux');
+    expect(validateCycleConfig({ capacity: 18, direct: 4, playoff: 2 })).toContain('barrage');
+    expect(validateCycleConfig({ capacity: 18, direct: 17, playoff: 1 })).toContain('moins nombreux');
   });
 
   it('detects full rosters and finished seasons', () => {

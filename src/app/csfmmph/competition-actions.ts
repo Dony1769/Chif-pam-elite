@@ -367,7 +367,23 @@ export async function createSeasonCycleAction(formData: FormData) {
             + ` + ${playoff > 0 ? BARRAGE.qualifiers : 0} barragistes = ${clCapacity}.`,
         );
       }
-      const clSeason = await createCycleSeason(supabase, championsLeague.id, label, clVersion, clPlan, clCapacity);
+      // La LdC d'une édition se remplit avec les qualifiés de la précédente :
+      // sans qualifié en attente (première édition), elle n'est pas créée.
+      const { count: pendingQualifiers } = await supabase
+        .from('csf_qualifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('target_championship_id', championsLeague.id)
+        .in('status', ['pending', 'waitlisted']);
+      let clSeason: string | null = null;
+      let placedQualifiers = 0;
+      if ((pendingQualifiers ?? 0) > 0) {
+        clSeason = await createCycleSeason(supabase, championsLeague.id, label, clVersion, clPlan, clCapacity);
+        const { data: placed, error } = await supabase.rpc('csf_place_pending_qualifications', {
+          p_target_season_id: clSeason,
+        });
+        if (error) throw new Error(message(error, 'Placement des qualifiés impossible.'));
+        placedQualifiers = (placed as number | null) ?? 0;
+      }
 
       let barrageSeason: string | null = null;
       if (barrage && playoff > 0) {
@@ -402,12 +418,15 @@ export async function createSeasonCycleAction(formData: FormData) {
       revalidatePath('/csfmmph/admin');
       revalidatePath('/csfmmph/admin/season');
       revalidatePath('/csfmmph/championships');
+      const clNote = clSeason
+        ? ` Ligue des Champions : ${placedQualifiers}/${clCapacity} qualifiés placés.`
+        : ' Ligue des Champions : aucun qualifié en attente, elle s’ouvrira avec les qualifiés de cette saison.';
       back(
         '/csfmmph/admin/season',
         'ok',
         launched > 0
-          ? `${label} créée. ${launched} championnat(s) complet(s) : calendrier généré automatiquement.`
-          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clSeason ? ' Ligue des Champions prête.' : ''}${barrageSeason ? ' Barrage prêt.' : ''}`,
+          ? `${label} créée. ${launched} championnat(s) complet(s) : calendrier généré automatiquement.${clNote}`
+          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clNote}${barrageSeason ? ' Barrage prêt.' : ''}`,
       );
     } catch (error) {
       back('/csfmmph/admin/season', 'error', error instanceof Error ? error.message : 'Création de la saison impossible.');

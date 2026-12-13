@@ -232,7 +232,19 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   candidature en attente / acceptée / liste d'attente sur une saison en cours qui chevauche la période
   visée interdit toute autre candidature. La règle vit dans `csf_submit_application` et
   `src/server/csfmmph/eligibility.ts` (`activeEngagement`), avec un message dédié par situation.
-  Les saisons `completed` / `archived` ne bloquent plus.
+  Les saisons `completed` / `archived` ne bloquent plus. Seuls les championnats principaux comptent :
+  la LdC et le barrage se jouent en plus de la ligue et ne bloquent rien.
+- Cycle Ligue des Champions : les qualifiés d'une édition jouent la LdC de l'édition **suivante**.
+  À la clôture de A, `csf_apply_qualifications` enregistre les qualifiés en attente (la LdC de A n'est
+  jamais ciblée : `edition_no is distinct from`) ; à l'ouverture de B, `createSeasonCycleAction` crée la
+  saison LdC et place les qualifiés en attente. La LdC de B se joue donc en parallèle des ligues de B.
+  La première édition n'a pas de LdC : ses qualifiés ouvrent celle de la deuxième.
+- Barrage Ligue des Champions : le 5e de chaque ligue (5 players), les 4 premiers rejoignent la LdC.
+  Le barrage de A se joue à la fin de A et alimente la LdC de B. Aucune candidature n'y est possible
+  (UI « réservé aux qualifiés » et refus RPC) ; les places viennent des règles de qualification.
+- Remplacement : un remplacement décidé par un ADM principal dans un championnat principal (kind
+  `league`, hors LdC/barrage) transfère aussi la participation du player en Ligue des Champions de la
+  même édition (`csf_replace_participant`). Les coupes et le barrage ne propagent rien.
   Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).
 - Hiérarchie administrative : `csf_admin_assignments.hierarchy_rank` (1 = tête de l'arbre) et
   `mentor_id` (parrain). IN_GOD_I_BELIEVE (CSF-000002) est rang 1, HUIKLOM (CSF-000003) rang 2 ;

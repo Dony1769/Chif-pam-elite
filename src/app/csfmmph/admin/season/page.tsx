@@ -144,7 +144,7 @@ export default async function SeasonAdminPage({
             defaultLabel={nextLabel(currentLabel)}
             defaultCapacity={currentCapacity ?? 18}
             defaultDirect={directDefault || 4}
-            defaultPlayoff={playoffDefault || 2}
+            defaultPlayoff={playoffDefault || 1}
             hasPrevious={hasPrevious}
           />
         )}

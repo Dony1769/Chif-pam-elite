@@ -11,9 +11,9 @@ export const CHAMPIONS_LEAGUE = {
   knockoutSize: 16,
 } as const;
 
-/** Barrage Ligue des Champions : 10 players, les 4 premiers rejoignent la LdC. */
+/** Barrage Ligue des Champions : le 5e de chaque ligue, les 4 premiers rejoignent la LdC. */
 export const BARRAGE = {
-  teams: 10,
+  teams: 5,
   qualifiers: 4,
   name: 'Barrage Ligue des Champions',
   slug: 'barrage-ligue-des-champions',
@@ -55,8 +55,8 @@ export function validateCycleConfig(input: {
   if (!Number.isInteger(direct) || direct < 0) {
     return 'Le nombre de qualifiés directs est invalide.';
   }
-  if (!Number.isInteger(playoff) || playoff < 0 || playoff > 2) {
-    return 'Le barrage accepte zéro, un ou deux players.';
+  if (!Number.isInteger(playoff) || playoff < 0 || playoff > 1) {
+    return 'Le barrage accepte zéro ou un player par ligue.';
   }
   if (direct + playoff < 1) {
     return 'Prévoyez au moins une place de qualification.';

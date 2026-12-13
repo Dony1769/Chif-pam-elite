@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isMainChampionship } from '@/lib/csfmmph/cycle';
 
 type ChampionshipRef = { kind?: string | null; tier?: number | null; name?: string | null } | null;
 type SeasonRef = {
@@ -166,6 +167,9 @@ export function pickEngagement(
   if (!target) return null;
   const relevant = candidates
     .filter((candidate) => candidate.season && candidate.season.id !== target.id)
+    // La LdC et le barrage se jouent en plus de la ligue : ils ne comptent pas
+    // comme un engagement qui bloquerait une candidature.
+    .filter((candidate) => isMainChampionship(championshipOf(candidate.season) ?? {}))
     .filter((candidate) => overlaps(target, candidate.season))
     .sort((left, right) => priority(left) - priority(right));
   const best = relevant[0];

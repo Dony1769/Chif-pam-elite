@@ -81,10 +81,9 @@ export function CycleSetupForm({
           <label className="csf-label" htmlFor="cyclePlayoff">Barragistes</label>
           <select className="csf-select" id="cyclePlayoff" name="playoff" defaultValue={String(defaultPlayoff)}>
             <option value="0">Aucun barrage</option>
-            <option value="1">1 player</option>
-            <option value="2">2 players</option>
+            <option value="1">1 player (5e)</option>
           </select>
-          <span className="csf-small csf-muted">Les positions suivantes passent par le barrage.</span>
+          <span className="csf-small csf-muted">Le 5e de chaque ligue joue le barrage ; les 4 premiers rejoignent la Ligue des Champions.</span>
         </div>
       </div>
 

@@ -54,6 +54,25 @@ describe('pickEngagement', () => {
     ])).toBeNull();
   });
 
+  it('ignore la Ligue des Champions et le barrage', () => {
+    const champions = {
+      id: 'cl',
+      label: '2026',
+      start_date: null,
+      end_date: null,
+      csf_championships: { kind: 'league', tier: null, name: 'CSFMMPH Ligue des Champions' },
+    };
+    const barrage = {
+      id: 'barrage',
+      label: '2026',
+      start_date: null,
+      end_date: null,
+      csf_championships: { kind: 'league', tier: null, name: 'Barrage Ligue des Champions' },
+    };
+    expect(pickEngagement(target, [{ source: 'participation', status: 'active', season: champions }])).toBeNull();
+    expect(pickEngagement(target, [{ source: 'participation', status: 'active', season: barrage }])).toBeNull();
+  });
+
   it('privilégie la participation sur une candidature', () => {
     const engagement = pickEngagement(target, [
       { source: 'application', status: 'pending', season: season('s6', '2026', null, null) },
