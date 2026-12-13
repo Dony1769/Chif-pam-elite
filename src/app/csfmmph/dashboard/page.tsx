@@ -114,7 +114,7 @@ export default async function DashboardPage() {
                 <div key={notification.id} className="csf-card">
                   <div className="csf-card-head">
                     <h3 className="csf-card-title">{notification.title}</h3>
-                    {!notification.read_at ? <StatusBadge status="live" /> : null}
+                    {!notification.read_at ? <StatusBadge status="live" label="Nouveau" /> : null}
                   </div>
                   {notification.body ? <p className="csf-card-text">{notification.body}</p> : null}
                   <div className="csf-card-foot">

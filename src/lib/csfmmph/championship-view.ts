@@ -278,7 +278,8 @@ export function filterMatches(matches: ChampionshipMatch[], filter: MatchFilter)
 
 export function nextMatches(matches: ChampionshipMatch[], limit = 4): ChampionshipMatch[] {
   return matches
-    .filter((match) => !match.counted && match.status !== 'cancelled')
+    .filter((match) => !match.counted && match.status !== 'cancelled'
+      && match.status !== 'live' && match.status !== 'submitted')
     .sort((a, b) => {
       const left = a.scheduledAt ? new Date(a.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER;
       const right = b.scheduledAt ? new Date(b.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER;
@@ -476,6 +477,60 @@ function roleScore(role: LineupRole, row: CsfStandingRow, cleanSheets: number): 
  * meilleures performances remplissent le onze au lieu de laisser des postes libres.
  */
 const MAX_PLACES_PER_PLAYER = 3;
+
+/**
+ * Journée du onze type : celle en cours de jeu, sinon la dernière journée connue.
+ * Le onze se réinitialise donc dès qu'une nouvelle journée commence.
+ */
+export function lineupMatchday(matches: ChampionshipMatch[]): number | null {
+  const days = [...new Set(
+    matches
+      .filter((match) => match.matchday !== null && match.status !== 'cancelled')
+      .map((match) => match.matchday as number),
+  )].sort((left, right) => left - right);
+  if (days.length === 0) return null;
+  const pending = days.find((day) => matches.some(
+    (match) => match.matchday === day && !match.counted && match.status !== 'cancelled',
+  ));
+  return pending ?? days[days.length - 1];
+}
+
+/**
+ * Onze type de la journée : seules les rencontres de cette journée comptent,
+ * les statistiques de la saison servent à l'identité des joueurs.
+ */
+export function buildMatchdayLineup(
+  standings: CsfStandingRow[],
+  matches: ChampionshipMatch[],
+): { lineup: LineupSlot[]; matchday: number | null } {
+  const matchday = lineupMatchday(matches);
+  if (matchday === null) return { lineup: buildLineup(standings, matches), matchday: null };
+  const dayMatches = matches.filter((match) => match.matchday === matchday);
+  const rows = standings.map((row) => {
+    let played = 0, wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0, points = 0;
+    for (const match of dayMatches) {
+      if (!match.counted || match.homeScore === null || match.awayScore === null) continue;
+      const home = match.home?.participationId === row.participation_id;
+      const away = match.away?.participationId === row.participation_id;
+      if (!home && !away) continue;
+      const own = home ? match.homeScore : match.awayScore;
+      const other = home ? match.awayScore : match.homeScore;
+      played += 1;
+      goalsFor += own;
+      goalsAgainst += other;
+      if (own > other) { wins += 1; points += 3; }
+      else if (own === other) { draws += 1; points += 1; }
+      else losses += 1;
+    }
+    return {
+      ...row,
+      played, wins, draws, losses,
+      goals_for: goalsFor, goals_against: goalsAgainst,
+      goal_diff: goalsFor - goalsAgainst, points,
+    };
+  });
+  return { lineup: buildLineup(rows, dayMatches), matchday };
+}
 
 export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMatch[]): LineupSlot[] {
   const slots = emptySlots();

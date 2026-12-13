@@ -51,6 +51,8 @@ export function ResultDialog({
     event.preventDefault();
     setError(null);
     setSuccess(null);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const finalize = submitter?.value !== 'live';
 
     const hasPenalties = homePen.trim() !== '' || awayPen.trim() !== '';
     if (hasPenalties && (homePen.trim() === '' || awayPen.trim() === '')) {
@@ -68,6 +70,7 @@ export function ResultDialog({
         homePenalties: hasPenalties ? Number(homePen) : null,
         awayPenalties: hasPenalties ? Number(awayPen) : null,
         reason: reason.trim() || undefined,
+        finalize,
       });
       if (!result.ok) {
         setError(result.message);
@@ -94,7 +97,7 @@ export function ResultDialog({
         <div className="csf-ch-dialog__head">
           <div>
             <h2 className="csf-ch-dialog__title" id="csf-ch-dialog-title">
-              {correcting ? 'Corriger le résultat' : 'Saisir le résultat'}
+              {correcting ? 'Corriger le résultat' : match.status === 'live' ? 'Mettre à jour le score' : 'Saisir le résultat'}
             </h2>
             <p className="csf-ch-dialog__meta">
               {round} · {matchStatusLabel(match.status)}
@@ -179,7 +182,8 @@ export function ResultDialog({
             </label>
           ) : (
             <p className="csf-ch-dialog__note">
-              Le score est validé immédiatement : le classement et les statistiques sont recalculés.
+              « Laisser en cours » garde le score provisoire : le match reste ouvert et le classement
+              ne bouge pas. « Terminer » valide le résultat et met à jour le classement.
             </p>
           )}
 
@@ -190,9 +194,20 @@ export function ResultDialog({
             <button type="button" className="csf-btn csf-btn--ghost csf-btn--sm" onClick={onClose} disabled={pending}>
               Annuler
             </button>
-            <button type="submit" className="csf-btn csf-btn--gold csf-btn--sm" disabled={pending}>
-              {pending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
+            {correcting ? (
+              <button type="submit" className="csf-btn csf-btn--gold csf-btn--sm" disabled={pending}>
+                {pending ? 'Enregistrement…' : 'Enregistrer la correction'}
+              </button>
+            ) : (
+              <>
+                <button type="submit" name="intent" value="live" className="csf-btn csf-btn--ghost csf-btn--sm" disabled={pending}>
+                  Laisser en cours
+                </button>
+                <button type="submit" name="intent" value="finish" className="csf-btn csf-btn--gold csf-btn--sm" disabled={pending}>
+                  {pending ? 'Enregistrement…' : 'Terminer'}
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>

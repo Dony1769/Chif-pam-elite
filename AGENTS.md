@@ -161,6 +161,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
 - L'onze type attribue les postes par performance ; un même joueur peut en occuper jusqu'à trois
   quand l'effectif est réduit (jamais plus de trois, et les moins sollicités passent d'abord).
+  Il ne compte que la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- Un match a trois états : en attente (`scheduled`/`pending`/`postponed`), ouvert (`live` : score
+  provisoire via `csf_save_live_result`, jamais compté), terminé (`validated`/`forfeit`).
+  `submitted` reste « à valider ».
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
 - Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
   Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.

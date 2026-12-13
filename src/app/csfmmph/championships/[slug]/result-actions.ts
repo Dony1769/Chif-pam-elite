@@ -15,6 +15,8 @@ export type MatchResultInput = {
   homePenalties: number | null;
   awayPenalties: number | null;
   reason?: string;
+  /** false : le match reste ouvert, le score est provisoire. */
+  finalize?: boolean;
 };
 
 const COUNTED_STATUSES = new Set(['validated', 'forfeit', 'disputed']);
@@ -68,6 +70,7 @@ export async function saveMatchResultAction(input: MatchResultInput): Promise<Ma
 
   const status = match.status as string;
   const correcting = COUNTED_STATUSES.has(status);
+  const finalize = input.finalize !== false;
 
   if (correcting) {
     const { error } = await supabase.rpc('csf_correct_result_v2', {
@@ -75,6 +78,9 @@ export async function saveMatchResultAction(input: MatchResultInput): Promise<Ma
       p_reason: input.reason?.trim() || 'Correction depuis la page du championnat',
     });
     if (error) return { ok: false, message: cleanMessage(error.message, 'Correction impossible.') };
+  } else if (!finalize) {
+    const { error } = await supabase.rpc('csf_save_live_result', scores);
+    if (error) return { ok: false, message: cleanMessage(error.message, 'Enregistrement impossible.') };
   } else {
     const { error: submitError } = await supabase.rpc('csf_submit_result_v2', scores);
     if (submitError) return { ok: false, message: cleanMessage(submitError.message, 'Saisie impossible.') };
@@ -92,8 +98,11 @@ export async function saveMatchResultAction(input: MatchResultInput): Promise<Ma
   revalidatePath(`/csfmmph/seasons/${input.seasonId}`);
   revalidatePath('/csfmmph');
 
-  return {
-    ok: true,
-    message: correcting ? 'Résultat corrigé et classement actualisé.' : 'Résultat enregistré et validé.',
-  };
+  const message = correcting
+    ? 'Résultat corrigé et classement actualisé.'
+    : finalize
+      ? 'Résultat enregistré et validé.'
+      : 'Score enregistré : match ouvert, à terminer.';
+
+  return { ok: true, message };
 }

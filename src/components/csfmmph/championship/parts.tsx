@@ -125,14 +125,14 @@ export function formatMatchDate(value: string): string {
 
 export function matchStatusLabel(status: string): string {
   const labels: Record<string, string> = {
-    scheduled: 'Programmé',
-    pending: 'À jouer',
-    live: 'En direct',
-    submitted: 'Soumis',
-    validated: 'Validé',
+    scheduled: 'En attente',
+    pending: 'En attente',
+    live: 'Ouvert',
+    submitted: 'À valider',
+    validated: 'Terminé',
     disputed: 'Contesté',
-    postponed: 'Reporté',
-    forfeit: 'Forfait',
+    postponed: 'En attente',
+    forfeit: 'Terminé · forfait',
     cancelled: 'Annulé',
   };
   return labels[status] ?? status;

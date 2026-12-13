@@ -295,7 +295,7 @@ const PAGES: Record<string, CsfGuidePage> = {
       {
         selector: '[data-csf-tour="admin-results-list"]',
         title: 'File de validation',
-        body: 'Ouvrez un match pour vérifier le score, valider, corriger ou traiter une contestation. Seuls les résultats validés entrent dans le classement.',
+        body: 'Un match passe par trois états : en attente, ouvert, terminé. « Laisser en cours » garde un score provisoire tant que le match n’est pas fini ; « Terminer » valide le résultat. Seuls les résultats terminés entrent dans le classement.',
       },
     ],
   },

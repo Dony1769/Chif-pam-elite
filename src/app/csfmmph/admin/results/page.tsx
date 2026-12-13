@@ -18,6 +18,7 @@ type PendingMatch = {
 
 const FILTERS = [
   { key: 'all', label: 'Tout' },
+  { key: 'live', label: 'Ouverts' },
   { key: 'submitted', label: 'Soumis' },
   { key: 'disputed', label: 'Contestés' },
 ] as const;
@@ -36,7 +37,7 @@ export default async function AdminResultsPage({
   const { data } = await supabase
     .from('csf_matches')
     .select('id, status, round_label, scheduled_at, updated_at, csf_seasons(label, championship_id)')
-    .in('status', ['submitted', 'disputed'])
+    .in('status', ['live', 'submitted', 'disputed'])
     .order('updated_at', { ascending: false })
     .limit(100);
 
@@ -46,6 +47,7 @@ export default async function AdminResultsPage({
   });
   const disputed = scoped.filter((match) => match.status === 'disputed');
   const submitted = scoped.filter((match) => match.status === 'submitted');
+  const live = scoped.filter((match) => match.status === 'live');
   const rows = active === 'all' ? scoped : scoped.filter((match) => match.status === active);
 
   return (
@@ -55,12 +57,13 @@ export default async function AdminResultsPage({
           <div>
             <div className="csf-kicker">Administration · Résultats</div>
             <h1 className="csf-h1">File de validation</h1>
-            <p className="csf-small csf-muted">Les scores soumis ou contestés. Ouvrez un match pour vérifier, valider ou corriger.</p>
+            <p className="csf-small csf-muted">Les matchs ouverts, soumis ou contestés. Ouvrez un match pour terminer le score, valider ou corriger.</p>
           </div>
           <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost">Vue d’ensemble</Link>
         </div>
         <div className="csf-stats">
           <div className="csf-stat"><b>{scoped.length}</b><span>À traiter</span></div>
+          <div className="csf-stat"><b>{live.length}</b><span>Ouverts</span></div>
           <div className="csf-stat"><b>{submitted.length}</b><span>Soumis</span></div>
           <div className="csf-stat"><b>{disputed.length}</b><span>Contestés</span></div>
         </div>
@@ -70,7 +73,10 @@ export default async function AdminResultsPage({
         <SectionHead kicker="À traiter" title={`${rows.length} match(s)`} />
         <nav className="csf-admin-toolbar" aria-label="Filtrer les résultats">
           {FILTERS.map((filter) => {
-            const count = filter.key === 'all' ? scoped.length : filter.key === 'submitted' ? submitted.length : disputed.length;
+            const count = filter.key === 'all' ? scoped.length
+              : filter.key === 'live' ? live.length
+                : filter.key === 'submitted' ? submitted.length
+                  : disputed.length;
             return (
               <Link
                 key={filter.key}
@@ -92,7 +98,7 @@ export default async function AdminResultsPage({
                 <span>
                   <b>{match.csf_seasons?.label ?? 'Saison'} · {match.round_label ?? 'Match'}</b>
                   <small>
-                    {match.status === 'disputed' ? 'Contesté' : 'Soumis'}
+                    {match.status === 'disputed' ? 'Contesté' : match.status === 'live' ? 'Ouvert' : 'Soumis'}
                     {match.updated_at ? ` · ${formatDate(match.updated_at)}` : ''}
                     {match.scheduled_at ? ` · joué le ${formatDate(match.scheduled_at)}` : ''}
                   </small>

@@ -1,6 +1,7 @@
 import type { CsfStandingRow } from '../../types';
 import {
-  applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  applyLeagueZones, buildDefences, buildLineup, buildMatchdayLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  lineupMatchday,
   buildStandingViews, buildZones,
   computeForm, computeTeamExtras, filterMatches, matchCounts, matchOutcome, matchdaysOf, nextMatches,
   recentResults, splitRounds,
@@ -268,6 +269,54 @@ describe('applyLeagueZones', () => {
 
   it('ne décore pas une compétition continentale', () => {
     expect(applyLeagueZones({}, { participants: 8, continental: true })).toEqual({});
+  });
+});
+
+describe('lineupMatchday', () => {
+  const day1 = [
+    match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+    match('d1m2', 'a', 'c', 1, 1, { matchday: 1 }),
+  ];
+  const day2 = [
+    match('d2m1', 'a', 'c', 0, 2, { matchday: 2 }),
+    match('d2m2', 'b', 'c', null, null, { matchday: 2 }),
+  ];
+
+  it('suit la journée en cours', () => {
+    expect(lineupMatchday([...day1, ...day2])).toBe(2);
+  });
+
+  it('retient la dernière journée quand tout est terminé', () => {
+    expect(lineupMatchday(day1)).toBe(1);
+  });
+
+  it('renvoie null sans journée', () => {
+    expect(lineupMatchday([])).toBeNull();
+  });
+});
+
+describe('buildMatchdayLineup', () => {
+  it('ne garde que les joueurs de la journée en cours', () => {
+    const matches = [
+      match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('d2m1', 'a', 'c', 0, 2, { matchday: 2 }),
+      match('d2m2', 'b', 'c', null, null, { matchday: 2 }),
+    ];
+    const { lineup, matchday } = buildMatchdayLineup(standings, matches);
+    expect(matchday).toBe(2);
+    const ids = new Set(lineup.map((slot) => slot.player?.participationId).filter(Boolean));
+    expect([...ids].sort()).toEqual(['a', 'c']);
+    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(5);
+  });
+
+  it('vide le onze quand la nouvelle journée n’a pas encore de résultat', () => {
+    const matches = [
+      match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('d2m1', 'a', 'c', null, null, { matchday: 2 }),
+    ];
+    const { lineup, matchday } = buildMatchdayLineup(standings, matches);
+    expect(matchday).toBe(2);
+    expect(lineup.every((slot) => slot.player === null)).toBe(true);
   });
 });
 

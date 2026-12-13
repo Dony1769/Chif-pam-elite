@@ -468,15 +468,16 @@ export default async function ChampionshipAdminPage({
                         </span>
                       </div>
 
-                      {status === 'scheduled' || status === 'pending' || status === 'postponed' ? (
+                      {status === 'scheduled' || status === 'pending' || status === 'postponed' || status === 'live' ? (
                         <ActionForm className="csf-row" action={submitResultAction}>
                           <input type="hidden" name="matchId" value={matchId} />
                           <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                          <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="homeScore" placeholder="Dom." required />
-                          <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="awayScore" placeholder="Ext." required />
+                          <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="homeScore" placeholder="Dom." defaultValue={result?.home_score ?? ''} required />
+                          <input className="csf-input" style={{ maxWidth: 90 }} type="number" min={0} name="awayScore" placeholder="Ext." defaultValue={result?.away_score ?? ''} required />
                           <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="homePenalties" placeholder="Tab. D" />
                           <input className="csf-input" style={{ maxWidth: 80 }} type="number" min={0} name="awayPenalties" placeholder="Tab. E" />
-                          <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Soumettre</button>
+                          <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit" name="intent" value="live">Laisser en cours</button>
+                          <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit" name="intent" value="finish">Terminer</button>
                         </ActionForm>
                       ) : null}
 

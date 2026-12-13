@@ -4,7 +4,7 @@ import type {
 } from '@/lib/csfmmph/types';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import {
-  applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  applyLeagueZones, buildDefences, buildLineup, buildMatchdayLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
   buildStandingViews, buildZones, splitRounds,
   type ChampionshipMatch, type ChampionshipSide, type ChampionshipTeam, type DefenceRow, type FinalRankingView,
   type LineupSlot, type PhaseTableView, type RoundGroup, type ScorerRow, type SeasonSummary, type StandingRowView,
@@ -30,6 +30,7 @@ export type ChampionshipPageData = {
   finalRanking: FinalRankingView[];
   zoneLegend: StandingZone[];
   lineup: LineupSlot[];
+  lineupMatchday: number | null;
   podium: Array<{ position: number; name: string; code: string; logoPath: string | null }>;
   archived: boolean;
 };
@@ -134,6 +135,7 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
     const result = resultMap.get(row.id as string);
     const status = row.status as CsfMatchStatus;
     const counted = status === 'validated' || status === 'forfeit';
+    const shown = counted || status === 'live' || status === 'submitted';
     return {
       id: row.id as string,
       matchday: (row.matchday as number | null) ?? null,
@@ -146,10 +148,10 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
       bracketSlot: (row.bracket_slot as number | null) ?? null,
       home: toSide(teams.get(row.home_participation_id as string)),
       away: toSide(teams.get(row.away_participation_id as string)),
-      homeScore: counted && result ? (result.home_score as number) : null,
-      awayScore: counted && result ? (result.away_score as number) : null,
-      homePenalties: counted && result ? ((result.home_penalties as number | null) ?? null) : null,
-      awayPenalties: counted && result ? ((result.away_penalties as number | null) ?? null) : null,
+      homeScore: shown && result ? (result.home_score as number) : null,
+      awayScore: shown && result ? (result.away_score as number) : null,
+      homePenalties: shown && result ? ((result.home_penalties as number | null) ?? null) : null,
+      awayPenalties: shown && result ? ((result.away_penalties as number | null) ?? null) : null,
       counted,
     } satisfies ChampionshipMatch;
   });
@@ -202,6 +204,7 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
       finalRanking: [],
       zoneLegend: [],
       lineup: buildLineup([], []),
+      lineupMatchday: null,
       podium: [],
       archived: false,
     };
@@ -253,6 +256,8 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     if (team) podium.push({ position, name: team.name, code: team.code, logoPath: team.logoPath });
   }
 
+  const { lineup, matchday: lineupDay } = buildMatchdayLineup(standings, matches);
+
   const finalRankingView: FinalRankingView[] = finalRanking.map((row) => ({
     ...row,
     team: teamMap.get(row.participation_id) ?? null,
@@ -272,7 +277,8 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     phases,
     finalRanking: finalRankingView,
     zoneLegend,
-    lineup: buildLineup(standings, matches),
+    lineup,
+    lineupMatchday: lineupDay,
     podium,
     archived: season.status === 'archived' || season.status === 'completed',
   };

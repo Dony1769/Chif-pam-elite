@@ -49,7 +49,7 @@ const STATUS_LABELS: Record<string, string> = {
   draft: 'Préparation',
   registration: 'Inscriptions',
   ready_to_close: 'Prête à clôturer',
-  scheduled: 'Programmé',
+  scheduled: 'En attente',
   pending: 'En attente',
   accepted: 'Acceptée',
   rejected: 'Rejetée',
@@ -57,12 +57,12 @@ const STATUS_LABELS: Record<string, string> = {
   placed: 'Placée',
   expired: 'Expirée',
   complete: 'Terminée',
-  live: 'En direct',
-  submitted: 'Résultat soumis',
-  validated: 'Validé',
+  live: 'Ouvert',
+  submitted: 'À valider',
+  validated: 'Terminé',
   disputed: 'Contesté',
   postponed: 'Reporté',
-  forfeit: 'Forfait',
+  forfeit: 'Terminé · forfait',
   cancelled: 'Annulé',
   active: 'Actif',
   withdrawn: 'Retiré',
@@ -70,8 +70,8 @@ const STATUS_LABELS: Record<string, string> = {
   published: 'Publié',
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  const label = STATUS_LABELS[status] ?? status;
+export function StatusBadge({ status, label: custom }: { status: string; label?: string }) {
+  const label = custom ?? STATUS_LABELS[status] ?? status;
   const variant = status === 'live' || status === 'running'
     ? 'csf-badge csf-badge--live'
     : status === 'disputed' || status === 'suspended'

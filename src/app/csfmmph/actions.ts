@@ -152,16 +152,33 @@ export async function submitResultAction(formData: FormData) {
     const matchId = String(formData.get('matchId') ?? '');
     const seasonId = String(formData.get('seasonId') ?? '');
     const { supabase, championshipId } = await seasonAccess(seasonId);
-    const { error } = await supabase.rpc('csf_submit_result_v2', {
+    const scores = {
       p_match_id: matchId,
       p_home_score: Number(formData.get('homeScore') ?? 0),
       p_away_score: Number(formData.get('awayScore') ?? 0),
       p_home_penalties: formData.get('homePenalties') ? Number(formData.get('homePenalties')) : null,
       p_away_penalties: formData.get('awayPenalties') ? Number(formData.get('awayPenalties')) : null,
-    });
+    };
+
+    if (String(formData.get('intent') ?? '') === 'live') {
+      const { error } = await supabase.rpc('csf_save_live_result', scores);
+      if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Saisie impossible.'));
+      revalidatePath(`/csfmmph/seasons/${seasonId}`);
+      back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Score enregistré : match ouvert, à terminer.');
+    }
+
+    const { error } = await supabase.rpc('csf_submit_result_v2', scores);
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Saisie impossible.'));
+    const { error: validateError } = await supabase.rpc('csf_validate_result_v2', { p_match_id: matchId });
+    if (validateError) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(validateError, 'Validation impossible.'));
+    const { data: match } = await supabase.from('csf_matches').select('phase_id').eq('id', matchId).maybeSingle();
+    if (match?.phase_id) {
+      await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
+    }
+    await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
+    await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
-    back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat soumis, en attente de validation.');
+    back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat terminé et classement actualisé.');
   });
 }
 

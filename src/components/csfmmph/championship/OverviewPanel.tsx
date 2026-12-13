@@ -35,8 +35,8 @@ export function OverviewPanel({
         <header className="csf-ch-block__head">
           <h2 className="csf-ch-block__title">Onze type</h2>
           <span className="csf-ch-block__hint">
-            4-3-3 · {filled}/11 · notes cumulées
-            {summary.currentMatchday ? ` · journée ${summary.currentMatchday}` : ''}
+            4-3-3 · {filled}/11 · notes de la journée
+            {data.lineupMatchday ? ` ${data.lineupMatchday}` : summary.currentMatchday ? ` ${summary.currentMatchday}` : ''}
           </span>
         </header>
         {filled === 0 ? (
@@ -45,8 +45,9 @@ export function OverviewPanel({
         <Lineup slots={lineup} />
         <p className="csf-ch-note csf-ch-note--muted">
           Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
-          Milieux et défenseurs : les plus réguliers. Une note par joueur, cumulée sur la saison,
-          et jusqu’à trois postes pour un même joueur selon ses performances.
+          Milieux et défenseurs : les plus réguliers. Le onze repart de zéro à chaque journée :
+          seules les performances de la journée en cours comptent, et un même joueur peut occuper
+          jusqu’à trois postes.
         </p>
       </section>
 
