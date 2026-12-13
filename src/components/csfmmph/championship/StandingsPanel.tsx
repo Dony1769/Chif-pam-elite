@@ -164,7 +164,11 @@ function StandingsTable({
                   <span className="csf-ch-table__rank">{row.position}</span>
                 </td>
                 <td className="csf-ch-table__team">
-                  {champion ? <span className="csf-ch-crown" aria-label="Champion" role="img">♛</span> : null}
+                  {champion ? (
+                    <svg className="csf-ch-crown" viewBox="0 0 24 24" role="img" aria-label="Champion" focusable="false">
+                      <path d="M3 8.2 7.4 12 12 4.6 16.6 12 21 8.2V18a1.4 1.4 0 0 1-1.4 1.4H4.4A1.4 1.4 0 0 1 3 18V8.2Z" fill="currentColor" />
+                    </svg>
+                  ) : null}
                   <TeamIdentity
                     team={{ name: row.display_name || row.nickname, clubName: row.club_name ?? null, logoPath: row.logo_path }}
                     href={teamHref(row.community_code)}

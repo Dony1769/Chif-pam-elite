@@ -1473,10 +1473,12 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
 
 .csf-ch-crown {
   display: inline-block;
+  width: 13px;
+  height: 13px;
   margin-right: 6px;
-  font-size: 12px;
+  vertical-align: -2px;
   color: var(--csf-gold-2);
-  text-shadow: 0 0 12px rgba(216, 180, 90, 0.55);
+  filter: drop-shadow(0 0 6px rgba(216, 180, 90, 0.55));
   animation: csf-champion-crown 3.6s ease-in-out infinite;
 }
 
