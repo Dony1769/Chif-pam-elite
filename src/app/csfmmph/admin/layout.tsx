@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { AdminNav } from '@/components/csfmmph/admin/AdminNav';
-import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +16,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           hasChampionship={session.championshipIds.length > 0}
         />
       ) : null}
-      {session.isPrincipal ? <ApplicationAlerts /> : null}
       <div className="csf-page-enter">{children}</div>
     </div>
   );

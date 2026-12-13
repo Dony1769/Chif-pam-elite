@@ -4,6 +4,7 @@ import { SITE_URL } from '@/lib/site';
 import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfToaster } from '@/components/csfmmph/ActionForm';
 import { CsfGuide } from '@/components/csfmmph/Guide';
+import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
@@ -51,6 +52,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
     <CsfToaster>
       <div className={`csf ${fontVars}`}>
         <CsfScrollProgress />
+        {session?.isPrincipal ? <ApplicationAlerts /> : null}
         <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
         <div className="csf-top-scrim" aria-hidden />
 
