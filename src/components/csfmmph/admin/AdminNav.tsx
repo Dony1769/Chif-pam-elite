@@ -35,6 +35,7 @@ type Item = {
 const ITEMS: Item[] = [
   { href: '/csfmmph/admin', label: 'Vue d’ensemble', icon: LayoutDashboard, exact: true },
   { href: '/csfmmph/admin/season', label: 'Saison', icon: CalendarDays, principal: true },
+  { href: '/csfmmph/admin/specials', label: 'Spéciales', icon: Trophy, principal: true },
   { href: '/csfmmph/admin/applications', label: 'Candidatures', icon: ClipboardList },
   { href: '/csfmmph/admin/results', label: 'Résultats', icon: Activity },
   { href: '/csfmmph/admin/championships', label: 'Championnats', icon: Trophy },

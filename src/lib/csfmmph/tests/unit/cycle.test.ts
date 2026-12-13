@@ -2,6 +2,7 @@ import {
   BARRAGE,
   CYCLE_FORMATS,
   cycleFixtureKind,
+  settingsFixtureKind,
   cyclePlan,
   cycleStage,
   findCycleChampionships,
@@ -57,6 +58,14 @@ describe('cycle helpers', () => {
     expect(cycleFixtureKind({ kind: 'custom', legacy_kind: 'league_double' })).toBeNull();
     expect(cycleFixtureKind({})).toBeNull();
     expect(cycleFixtureKind(null)).toBeNull();
+  });
+
+  it('privilégie cycle_kind, seul champ non réécrit par la RPC de création', () => {
+    expect(settingsFixtureKind({ kind: 'custom', legacy_kind: 'custom', cycle_kind: 'groups_knockout' }))
+      .toBe('groups_knockout');
+    expect(settingsFixtureKind({ kind: 'custom', legacy_kind: 'league_double' })).toBe('league_double');
+    expect(settingsFixtureKind({ kind: 'league_single' })).toBe('league_single');
+    expect(settingsFixtureKind(null)).toBe('');
   });
 
   it('detects main leagues and the Champions League without a database flag', () => {

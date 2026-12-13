@@ -168,6 +168,25 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 `h2h_diff`, `goal_diff`, `wins`, `goals_for`, `fewest_conceded`. Côté TS :
 `DEFAULT_TIEBREAKERS` (`formats.ts`) et `rankGroup` (`fixtures.ts`).
 
+## Compétitions spéciales (hors cycle)
+
+- `csf_championships.category` : `main` (ligues, LdC, barrage), `special` (coupes hors cycle), `world` (sélections).
+- Six compétitions semées par `20261224120000_csfmmph_special_competitions.sql` :
+  Coupe du Monde, Ligue des Nations (monde) ; Nouvelle Saison, Nouvel An, Week-end Challenge, Supercoupe.
+- Définitions et plans par défaut : `src/lib/csfmmph/specials.ts` (source unique, aucune colonne de format en base).
+- Ouverture à la demande par un ADM principal : `src/app/csfmmph/special-actions.ts` + `/csfmmph/admin/specials`.
+  Aucune saison n'est requise ; la capacité d'inscription est celle du format.
+- L'engagement unique ne s'applique qu'aux compétitions `category = 'main'`
+  (TS : `activeEngagement` ; SQL : `csf_submit_application`), les spéciales se jouent en parallèle des ligues.
+- `cycle_kind` fait foi pour le type de calendrier (`settingsFixtureKind`) : la RPC de création
+  réécrit `legacy_kind` avec `custom`, ne pas s'y fier.
+- Clôture automatique : `csf_auto_close_if_complete` marque une phase terminée dès que tous ses
+  matchs sont validés. Une phase déclarée sans aucun match de son étape bloque encore la clôture
+  (le tableau généré par `csf_add_knockout_fixtures` n'a pas de `phase_id`).
+- Supercoupe : générée automatiquement après clôture (`ensureSupercupEdition`) quand les six champions
+  sont connus. Si le champion d'Europe est aussi champion de sa ligue, le vice-champion remplace sa place.
+- La phase éliminatoire se joue en match unique ; l'aller-retour n'existe qu'en phase de groupes.
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

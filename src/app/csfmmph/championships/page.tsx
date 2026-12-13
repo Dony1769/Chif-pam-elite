@@ -19,9 +19,48 @@ const STATUS_LABEL: Record<string, string> = {
   upcoming: 'À venir',
 };
 
-export default async function ChampionshipsPage() {
-  const session = await getCsfSession();
-  const [championships, seasons] = await Promise.all([listChampionships(), listSeasons()]);
+const FAMILIES = [
+  {
+    id: 'principaux',
+    label: 'Principaux',
+    category: 'main',
+    title: 'Championnats principaux',
+    blurb: 'Les cinq ligues nationales, la Ligue des Champions et le barrage.',
+  },
+  {
+    id: 'speciales',
+    label: 'Spéciales',
+    category: 'special',
+    title: 'Compétitions spéciales',
+    blurb: 'Coupes hors cycle, ouvertes à la demande par les ADM principaux.',
+  },
+  {
+    id: 'monde',
+    label: 'Monde',
+    category: 'world',
+    title: 'Compétitions du monde',
+    blurb: 'Les sélections nationales : Coupe du Monde et Ligue des Nations.',
+  },
+] as const;
+
+type FamilyId = (typeof FAMILIES)[number]['id'];
+
+function isFamily(value: string | undefined): value is FamilyId {
+  return FAMILIES.some((family) => family.id === value);
+}
+
+export default async function ChampionshipsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ famille?: string }>;
+}) {
+  const [{ famille }, session, championships, seasons] = await Promise.all([
+    searchParams,
+    getCsfSession(),
+    listChampionships(),
+    listSeasons(),
+  ]);
+  const active = FAMILIES.find((family) => family.id === (isFamily(famille) ? famille : 'principaux')) ?? FAMILIES[0];
 
   const byChampionship = new Map<string, typeof seasons>();
   for (const season of seasons) {
@@ -30,7 +69,15 @@ export default async function ChampionshipsPage() {
     byChampionship.set(season.championship_id, list);
   }
 
-  const deckItems: CompetitionDeckItem[] = championships.map((championship) => {
+  const grouped = championships.filter((championship) => (championship.category ?? 'main') === active.category);
+  const counts = Object.fromEntries(
+    FAMILIES.map((family) => [
+      family.id,
+      championships.filter((championship) => (championship.category ?? 'main') === family.category).length,
+    ]),
+  ) as Record<FamilyId, number>;
+
+  const deckItems: CompetitionDeckItem[] = grouped.map((championship) => {
     const owned = byChampionship.get(championship.id) ?? [];
     return {
       id: championship.id,
@@ -52,7 +99,7 @@ export default async function ChampionshipsPage() {
       <PageHero
         eyebrow="Institution sportive"
         title="Championnats permanents."
-        description="Six compétitions, une seule institution. Chaque édition terminée rejoint les archives et reste consultable pour toujours."
+        description="Ligues nationales, Ligue des Champions, coupes hors cycle et sélections : chaque édition terminée rejoint les archives et reste consultable pour toujours."
         breadcrumbs={[{ label: 'Championnats' }]}
         actions={
           <>
@@ -65,16 +112,36 @@ export default async function ChampionshipsPage() {
       />
 
       <section className="csf-section" data-csf-tour="championships-list">
-        {championships.length === 0 ? (
+        <nav className="csf-tabs csf-cat-tabs" aria-label="Familles de compétitions">
+          {FAMILIES.map((family) => (
+            <Link
+              key={family.id}
+              href={`/csfmmph/championships?famille=${family.id}`}
+              scroll={false}
+              className={`csf-tab${family.id === active.id ? ' is-active' : ''}`}
+              aria-current={family.id === active.id ? 'page' : undefined}
+            >
+              {family.label}
+              <span className="csf-tab__count">{counts[family.id]}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="csf-cat-intro">
+          <h2 className="csf-h3">{active.title}</h2>
+          <p className="csf-small csf-muted">{active.blurb}</p>
+        </div>
+
+        {deckItems.length === 0 ? (
           <Empty
-            title="Les championnats officiels arrivent."
+            title="Aucune compétition dans cette famille."
             action={
-              <Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--gold csf-btn--sm">
-                {session ? 'Voir les inscriptions' : 'Créer mon profil'}
+              <Link href="/csfmmph/championships" className="csf-btn csf-btn--gold csf-btn--sm">
+                Voir les championnats
               </Link>
             }
           >
-            Les championnats officiels seront créés par les ADM principaux.
+            Les compétitions sont créées par les ADM principaux.
           </Empty>
         ) : (
           <CompetitionDeck items={deckItems} />

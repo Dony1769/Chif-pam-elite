@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
+import { settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { ensureEditionCalendars, ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
+import { ensureSupercupEdition } from '@/server/csfmmph/specials';
 import {
   canManageChampionship,
   getCsfSession,
@@ -53,6 +55,7 @@ async function autoCloseSeason(supabase: Awaited<ReturnType<typeof csfServerClie
   if (closed !== true) return;
   const { data: season } = await supabase.from('csf_seasons').select('edition_no').eq('id', seasonId).maybeSingle();
   await ensureEditionCalendars(supabase, (season?.edition_no as string | null) ?? null);
+  await ensureSupercupEdition();
   revalidatePath('/csfmmph/records');
   revalidatePath('/csfmmph/hall-of-fame');
 }
@@ -396,9 +399,7 @@ export async function seedKnockoutAction(formData: FormData) {
 
     const settings = (season?.settings_snapshot ?? {}) as Record<string, unknown>;
     const plan = settings as unknown as FormatPlan;
-    const kind = settings.kind === 'custom'
-      ? String(settings.legacy_kind ?? settings.cycle_kind ?? '')
-      : String(settings.kind ?? '');
+    const kind = settingsFixtureKind(settings);
     if (kind !== 'groups_knockout') {
       back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Ce format ne comporte pas de phase finale.');
     }

@@ -23,6 +23,7 @@ export type CsfChampionship = {
   description: string | null;
   logo_path: string | null;
   kind: CsfChampionshipKind;
+  category: 'main' | 'special' | 'world';
   tier: number | null;
   is_permanent: boolean;
   sort_order: number;

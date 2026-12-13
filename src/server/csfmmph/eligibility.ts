@@ -1,7 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMainChampionship } from '@/lib/csfmmph/cycle';
 
-type ChampionshipRef = { kind?: string | null; tier?: number | null; name?: string | null } | null;
+type ChampionshipRef = {
+  kind?: string | null;
+  tier?: number | null;
+  name?: string | null;
+  category?: string | null;
+} | null;
 type SeasonRef = {
   id: string;
   label: string;
@@ -39,7 +44,7 @@ function conflictMessage(target: SeasonRef, other: SeasonRef) {
 async function loadSeason(supabase: SupabaseClient, seasonId: string) {
   const { data } = await supabase
     .from('csf_seasons')
-    .select('id, label, start_date, end_date, csf_championships(kind, tier, name)')
+    .select('id, label, start_date, end_date, csf_championships(kind, tier, name, category)')
     .eq('id', seasonId)
     .maybeSingle();
   return (data as SeasonRef | null) ?? null;
@@ -71,7 +76,7 @@ export async function principalLeagueConflict(
 
   const { data: others } = await supabase
     .from('csf_seasons')
-    .select('id, label, start_date, end_date, csf_championships(kind, tier, name)')
+    .select('id, label, start_date, end_date, csf_championships(kind, tier, name, category)')
     .in('id', otherIds);
   for (const other of (others ?? []) as SeasonRef[]) {
     if (isPrincipalLeague(other) && overlaps(target, other)) {
@@ -115,7 +120,7 @@ export async function principalLeagueConflicts(
 
   const { data: others } = await supabase
     .from('csf_seasons')
-    .select('id, label, start_date, end_date, csf_championships(kind, tier, name)')
+    .select('id, label, start_date, end_date, csf_championships(kind, tier, name, category)')
     .in('id', otherIds);
   const otherMap = new Map(((others ?? []) as SeasonRef[]).map((season) => [season.id, season]));
 
@@ -210,6 +215,8 @@ export async function activeEngagement(
 ): Promise<SeasonEngagement | null> {
   const target = await loadSeason(supabase, seasonId);
   if (!target) return null;
+  // Les coupes hors cycle et les sélections se jouent en parallèle des ligues.
+  if (!isMainChampionship(championshipOf(target) ?? {})) return null;
 
   const [{ data: participations }, { data: applications }] = await Promise.all([
     supabase
@@ -234,7 +241,7 @@ export async function activeEngagement(
 
   const { data: seasons } = await supabase
     .from('csf_seasons')
-    .select('id, label, start_date, end_date, status, csf_championships(kind, tier, name)')
+    .select('id, label, start_date, end_date, status, csf_championships(kind, tier, name, category)')
     .in('id', seasonIds);
   const seasonMap = new Map(
     ((seasons ?? []) as SeasonRef[])

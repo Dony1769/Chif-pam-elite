@@ -4629,3 +4629,60 @@ a.csf-honours__row:hover { background: rgba(216, 180, 90, 0.06); }
 .csf-todo__text { font-size: 12.5px; line-height: 1.45; color: var(--csf-text); }
 
 .csf-todo__row form { margin: 0; }
+
+/* Familles de compétitions ------------------------------------------------ */
+.csf-cat-tabs { margin-bottom: 4px; }
+.csf-cat-tabs .csf-tab { display: inline-flex; align-items: center; gap: 7px; }
+.csf-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--csf-faint);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.csf-tab.is-active .csf-tab__count { background: rgba(23, 18, 4, 0.18); color: #171204; }
+.csf-cat-intro { display: flex; flex-direction: column; gap: 3px; margin: 16px 0 14px; }
+.csf-cat-intro .csf-h3 { font-size: 15px; }
+
+/* Compétitions spéciales (administration) --------------------------------- */
+.csf-special-card { gap: 9px; }
+.csf-special-card__badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 90, 0.35);
+  background: rgba(216, 180, 90, 0.12);
+  color: var(--csf-gold-2);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.csf-special-card__badge.is-world {
+  border-color: rgba(91, 134, 255, 0.4);
+  background: rgba(91, 134, 255, 0.14);
+  color: #9db6ff;
+}
+.csf-special-card__live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.csf-special-card__form { display: flex; flex-direction: column; gap: 9px; }
+.csf-special-card__form .csf-btn { align-self: flex-start; }
+.csf-special-card__builder { border-top: 1px solid var(--csf-line); padding-top: 8px; }
+.csf-special-card__builder summary {
+  cursor: pointer;
+  color: var(--csf-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+}
+.csf-special-card__builder[open] summary { color: var(--csf-gold-2); margin-bottom: 8px; }
+.csf-special-card__builder .csf-form-row { margin-bottom: 6px; }
+.csf-special-card__slots { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.csf-special-card__slots li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; }
+.csf-special-card__slots b { font-size: 11px; }
+.csf-special-card__slots span { color: var(--csf-faint); font-size: 10px; text-align: right; }

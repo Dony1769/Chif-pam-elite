@@ -110,6 +110,19 @@ export function cycleFixtureKind(settings: Record<string, unknown> | null | unde
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+/**
+ * Type de calendrier d'une saison. `cycle_kind` fait foi : la RPC de création
+ * réécrit `legacy_kind` avec le type du format (`custom`), il n'est donc qu'un
+ * repli pour les saisons antérieures.
+ */
+export function settingsFixtureKind(settings: Record<string, unknown> | null | undefined) {
+  for (const key of ['cycle_kind', 'legacy_kind', 'kind'] as const) {
+    const value = settings?.[key];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return '';
+}
+
 export function isRosterComplete(participants: number, capacity: number | null | undefined) {
   return typeof capacity === 'number' && capacity > 0 && participants >= Math.max(capacity, 2);
 }

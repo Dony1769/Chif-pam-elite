@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { cycleFixtureKind, isRosterComplete } from '@/lib/csfmmph/cycle';
+import { cycleFixtureKind, isRosterComplete, settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
 import { buildFixtures, groupKnockoutFixtures, groupStage, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 
@@ -151,9 +151,7 @@ export async function ensureKnockoutSeeding(
   if (!season) return 0;
 
   const settings = (season.settings_snapshot ?? {}) as Record<string, unknown>;
-  const kind = settings.kind === 'custom'
-    ? String(settings.legacy_kind ?? settings.cycle_kind ?? '')
-    : String(settings.kind ?? '');
+  const kind = settingsFixtureKind(settings);
   if (kind !== 'groups_knockout') return 0;
   if (!['scheduled', 'running'].includes(String(season.status))) return 0;
 
