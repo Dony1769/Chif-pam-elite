@@ -57,6 +57,7 @@ export default async function AdminPage({
     { data: seasons },
     { data: pendingMatches },
     { data: pendingApplications },
+    { count: pendingApplicationCount },
     { data: audit },
   ] = await Promise.all([
     supabase.from('csf_championships').select('*').order('name'),
@@ -70,9 +71,13 @@ export default async function AdminPage({
     supabase
       .from('csf_season_applications')
       .select('id, created_at, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_seasons(label, championship_id)')
-      .eq('status', 'pending')
+      .in('status', ['pending', 'waitlisted'])
       .order('created_at', { ascending: true })
       .limit(8),
+    supabase
+      .from('csf_season_applications')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['pending', 'waitlisted']),
     supabase.from('csf_audit_logs').select('*').order('created_at', { ascending: false }).limit(8),
   ]);
 
@@ -85,7 +90,7 @@ export default async function AdminPage({
     : championshipList.filter((championship) => session.championshipIds.includes(championship.id));
 
   const quickActions: QuickAction[] = [
-    { href: '/csfmmph/admin/applications', label: 'Candidatures', description: 'Accepter ou refuser', icon: ClipboardList, count: applications.length },
+    { href: '/csfmmph/admin/applications', label: 'Candidatures', description: 'Accepter ou refuser', icon: ClipboardList, count: pendingApplicationCount ?? applications.length },
     { href: '/csfmmph/admin/results', label: 'Résultats', description: 'Valider les scores', icon: Activity, count: matches.length },
     { href: '/csfmmph/admin/championships', label: 'Championnats', description: 'Gérer les compétitions', icon: Trophy, count: visibleChampionships.length },
     { href: '/csfmmph/admin/championships', label: 'Clubs et logos', description: 'Choisir le club, changer le logo', icon: Shirt },

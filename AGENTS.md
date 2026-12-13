@@ -245,6 +245,12 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Remplacement : un remplacement décidé par un ADM principal dans un championnat principal (kind
   `league`, hors LdC/barrage) transfère aussi la participation du player en Ligue des Champions de la
   même édition (`csf_replace_participant`). Les coupes et le barrage ne propagent rien.
+- Candidatures : la file de travail est `pending` + `waitlisted`. Une candidature acceptée n'est jamais
+  comptée dans « À traiter » ni affichée par défaut ; elle reste consultable via l'onglet Acceptées.
+  La page `/csfmmph/admin/applications` regroupe les dossiers par championnat (`status=open` par défaut).
+- Alertes : `ApplicationAlerts` (layout admin, ADM principaux uniquement) affiche chaque nouvelle
+  candidature en superposition. Realtime sur `csf_season_applications` quand la publication
+  `supabase_realtime` l'accepte, sinon sondage de 45 s (`pendingApplicationAlertsAction`).
   Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).
 - Hiérarchie administrative : `csf_admin_assignments.hierarchy_rank` (1 = tête de l'arbre) et
   `mentor_id` (parrain). IN_GOD_I_BELIEVE (CSF-000002) est rang 1, HUIKLOM (CSF-000003) rang 2 ;

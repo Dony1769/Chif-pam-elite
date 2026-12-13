@@ -18,6 +18,8 @@ const STAGGER_GROUPS = [
   '.csf-timeline',
   '.csf-criteria-grid',
   '.csf-honours',
+  '.csf-app-grid',
+  '.csf-app-kpis',
 ].join(',');
 
 const EASE_OUT = (value: number) => 1 - Math.pow(1 - value, 4);
