@@ -159,6 +159,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
 - La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
+- L'onze type attribue les postes par performance ; un même joueur peut en occuper jusqu'à trois
+  quand l'effectif est réduit (jamais plus de trois, et les moins sollicités passent d'abord).
 - Le podium d'un format à élimination vient de la finale (`csf_season_podium`), jamais du classement cumulé.
 - Les slots du tableau suivent une disposition en tas : finale = 1, demies = 2-3, quarts = 4-7.
   Le vainqueur du slot `s` alimente `floor(s / 2)` ; `csf_add_knockout_fixtures` sème la phase finale des groupes.
