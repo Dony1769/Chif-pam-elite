@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import { filterMatches, splitRounds } from '@/lib/csfmmph/championship-view';
+import { ChampionsBracket } from './ChampionsBracket';
 import { MatchList } from './MatchList';
 import { teamOptions } from './parts';
 
@@ -15,12 +16,14 @@ export function MatchesPanel({
   canManage,
   slug,
   seasonId,
+  champions = false,
 }: {
   data: ChampionshipPageData;
   matchday: number | 'all';
   canManage: boolean;
   slug: string;
   seasonId: string | null;
+  champions?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [teamId, setTeamId] = useState<string>('all');
@@ -36,7 +39,18 @@ export function MatchesPanel({
     [matches, filter, matchday, teamId],
   );
 
-  const visibleRounds = useMemo(() => splitRounds(visible), [visible]);
+  const knockoutMatches = useMemo(
+    () => (champions ? matches.filter((match) => match.stage === 'knockout' || match.stage === 'playoff') : []),
+    [champions, matches],
+  );
+  const bracketShown = knockoutMatches.length > 0;
+
+  const visibleRounds = useMemo(
+    () => splitRounds(bracketShown
+      ? visible.filter((match) => match.stage !== 'knockout' && match.stage !== 'playoff')
+      : visible),
+    [bracketShown, visible],
+  );
 
   const options = useMemo(() => teamOptions(data.teams), [data.teams]);
 
@@ -79,6 +93,8 @@ export function MatchesPanel({
           </select>
         </label>
       </div>
+
+      {bracketShown ? <ChampionsBracket matches={knockoutMatches} /> : null}
 
       {visible.length === 0 ? (
         <p className="csf-ch-note">Aucun match ne correspond à ces filtres.</p>

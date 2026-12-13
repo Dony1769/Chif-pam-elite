@@ -136,6 +136,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   puis `csf_add_knockout_fixtures`, qui rattache les matchs à la phase finale.
 - Design dédié : `data-motion="champions"` sur `.csf-ch` (aurore, titre doré,
   anneau orbital, groupes en cascade) dans `championship.css`.
+- Phase finale : `ChampionsBracket` (onglet Matches) affiche une colonne par tour,
+  des huitièmes vers la finale ; `bracketRounds()` (lib) ordonne les colonnes par
+  slot décroissant. Apparition en cascade par colonne (`--c`) puis par carte (`--i`).
+- Onglet Matches LdC : séparateurs de journée dorés, scores validés lumineux
+  (`is-validated` sur `.csf-ch-match`).
+- Classements : la ligne du champion (zone `champion`) reçoit `is-champion-row`,
+  une couronne et un halo doré, dans tous les championnats.
 - Barrage : championnat séparé « Barrage Ligue des Champions » (10 players, une
   poule aller), créé par le cycle et par `20261222120200`. Les 4 premiers
   rejoignent la LdC par une règle `direct` 1-4 ; les places 5-6 de chaque

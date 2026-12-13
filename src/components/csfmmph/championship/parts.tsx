@@ -98,10 +98,12 @@ export function MatchLine({ match, href, onEdit }: { match: ChampionshipMatch; h
     </>
   );
 
+  const stateClass = `${played ? ' is-played' : ''}${match.status === 'validated' ? ' is-validated' : ''}`;
+
   if (onEdit) {
     return (
       <div
-        className={`csf-ch-match is-editable${played ? ' is-played' : ''}`}
+        className={`csf-ch-match is-editable${stateClass}`}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a, button')) return;
           onEdit();
@@ -113,7 +115,7 @@ export function MatchLine({ match, href, onEdit }: { match: ChampionshipMatch; h
   }
 
   return (
-    <Link href={href ?? `/csfmmph/matches/${match.id}`} className={`csf-ch-match${played ? ' is-played' : ''}`}>
+    <Link href={href ?? `/csfmmph/matches/${match.id}`} className={`csf-ch-match${stateClass}`}>
       {body}
     </Link>
   );

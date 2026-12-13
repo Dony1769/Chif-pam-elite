@@ -154,12 +154,17 @@ function StandingsTable({
             const zones = 'zones' in row ? row.zones : [];
             const form = 'form' in row ? row.form : [];
             const zoneType = zones[0]?.type;
+            const champion = zones.some((zone) => zone.type === 'champion');
             return (
-              <tr key={row.participation_id} className={zoneType ? `is-zone is-zone-${zoneType}` : undefined}>
+              <tr
+                key={row.participation_id}
+                className={`${zoneType ? `is-zone is-zone-${zoneType}` : ''}${champion ? ' is-champion-row' : ''}`.trim() || undefined}
+              >
                 <td className="csf-ch-table__pos">
                   <span className="csf-ch-table__rank">{row.position}</span>
                 </td>
                 <td className="csf-ch-table__team">
+                  {champion ? <span className="csf-ch-crown" aria-label="Champion" role="img">♛</span> : null}
                   <TeamIdentity
                     team={{ name: row.display_name || row.nickname, clubName: row.club_name ?? null, logoPath: row.logo_path }}
                     href={teamHref(row.community_code)}

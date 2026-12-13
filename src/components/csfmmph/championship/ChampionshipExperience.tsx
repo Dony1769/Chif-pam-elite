@@ -239,6 +239,7 @@ export function ChampionshipExperience({
             canManage={canManage}
             slug={championship.slug}
             seasonId={season?.id ?? null}
+            champions={accent === 'champions'}
           />
         ) : null}
         {tab === 'stats' ? <StatsPanel data={data} /> : null}

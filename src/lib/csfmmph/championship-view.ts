@@ -250,6 +250,34 @@ export function splitRounds(matches: ChampionshipMatch[]): RoundGroup[] {
   });
 }
 
+export type BracketRound = {
+  label: string;
+  order: number;
+  matches: ChampionshipMatch[];
+};
+
+/**
+ * Regroupe les matchs à élimination directe par tour. Les colonnes vont du
+ * premier tour (slots les plus hauts) vers la finale (slot 1).
+ */
+export function bracketRounds(matches: ChampionshipMatch[]): BracketRound[] {
+  const groups = new Map<string, BracketRound>();
+  for (const match of matches) {
+    if (match.stage !== 'knockout' && match.stage !== 'playoff') continue;
+    const label = match.roundLabel ?? 'Phase finale';
+    const group = groups.get(label) ?? { label, order: 0, matches: [] };
+    group.matches.push(match);
+    group.order = Math.max(group.order, match.bracketSlot ?? 0);
+    groups.set(label, group);
+  }
+  return Array.from(groups.values())
+    .map((group) => ({
+      ...group,
+      matches: [...group.matches].sort((a, b) => (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0)),
+    }))
+    .sort((a, b) => b.order - a.order);
+}
+
 export type MatchScope = 'all' | 'upcoming' | 'results';
 
 export type MatchFilter = {

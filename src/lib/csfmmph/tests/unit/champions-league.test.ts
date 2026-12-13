@@ -4,6 +4,7 @@ import {
   bestPlacedAcrossGroups, buildFixtures, groupKnockoutFixtures, groupStage, groupTables,
   type GroupResultInput,
 } from '../../fixtures';
+import { bracketRounds, type ChampionshipMatch } from '../../championship-view';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 
@@ -134,5 +135,53 @@ describe('départage', () => {
     // p1 et p2 à 5 points : p1 gagne la confrontation directe 1-0.
     expect(tiedTable.rows[0].id).toBe('p1');
     expect(tiedTable.rows[1].id).toBe('p2');
+  });
+});
+
+describe('tableau final', () => {
+  const tie = (id: string, label: string, slot: number): ChampionshipMatch => ({
+    id,
+    matchday: null,
+    roundLabel: label,
+    stage: 'knockout',
+    groupName: null,
+    status: 'scheduled',
+    scheduledAt: null,
+    leg: 1,
+    bracketSlot: slot,
+    home: null,
+    away: null,
+    homeScore: null,
+    awayScore: null,
+    homePenalties: null,
+    awayPenalties: null,
+    counted: false,
+  });
+
+  it('ordonne les colonnes du premier tour vers la finale', () => {
+    const matches = [
+      tie('f', 'Finale', 1),
+      tie('sf2', 'Demi-finales', 3),
+      tie('sf1', 'Demi-finales', 2),
+      tie('qf3', 'Quarts de finale', 6),
+      tie('qf1', 'Quarts de finale', 4),
+      tie('r16a', 'Huitièmes de finale', 9),
+      tie('r16b', 'Huitièmes de finale', 8),
+    ];
+    const rounds = bracketRounds(matches);
+    expect(rounds.map((round) => round.label)).toEqual([
+      'Huitièmes de finale',
+      'Quarts de finale',
+      'Demi-finales',
+      'Finale',
+    ]);
+    expect(rounds[0].matches.map((match) => match.id)).toEqual(['r16b', 'r16a']);
+    expect(rounds[1].matches.map((match) => match.id)).toEqual(['qf1', 'qf3']);
+    expect(rounds[2].matches.map((match) => match.id)).toEqual(['sf1', 'sf2']);
+  });
+
+  it('ignore les matchs de groupe', () => {
+    const group: ChampionshipMatch = { ...tie('g1', 'Groupe A', 0), stage: 'group', groupName: 'A' };
+    expect(bracketRounds([group])).toHaveLength(0);
   });
 });

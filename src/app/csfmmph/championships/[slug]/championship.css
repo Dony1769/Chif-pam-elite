@@ -1301,6 +1301,219 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   50% { opacity: 1; transform: scale(1.08); }
 }
 
+/* Tableau final ----------------------------------------------------------- */
+
+.csf-cl-bracket {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.8vw, 18px);
+}
+
+.csf-cl-bracket__head { display: flex; flex-direction: column; gap: 2px; }
+
+.csf-cl-bracket__scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.csf-cl-bracket__grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(230px, 300px);
+  justify-content: start;
+  gap: clamp(10px, 1.4vw, 16px);
+  align-items: stretch;
+  min-width: min-content;
+}
+
+.csf-cl-bracket__col {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+  animation: csf-cl-col-in 640ms var(--csf-ease-out) both;
+  animation-delay: calc(var(--c, 0) * 150ms);
+}
+
+.csf-cl-bracket__round {
+  margin: 0;
+  padding-bottom: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--csf-cl-gold);
+  border-bottom: 1px solid rgba(244, 214, 138, 0.22);
+}
+
+.csf-cl-bracket__ties {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.csf-cl-tie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 76px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(244, 214, 138, 0.16);
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.055), rgba(6, 10, 28, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 26px rgba(0, 0, 0, 0.3);
+  transition: transform 220ms var(--csf-ease-out), border-color 220ms ease;
+  animation: csf-cl-tie-in 520ms var(--csf-ease-out) both;
+  animation-delay: calc(var(--c, 0) * 150ms + var(--i, 0) * 70ms + 110ms);
+}
+
+.csf-cl-tie:hover {
+  transform: translateY(-2px);
+  border-color: rgba(244, 214, 138, 0.4);
+}
+
+.csf-cl-tie.is-played { border-color: rgba(244, 214, 138, 0.3); }
+
+.csf-cl-tie__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.25;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--csf-faint);
+}
+
+.csf-cl-tie__status.is-validated { color: var(--csf-cl-gold); }
+
+.csf-cl-tie__side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.csf-cl-tie__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--csf-ink);
+}
+
+.csf-cl-tie__name--pending { color: var(--csf-faint); font-style: italic; }
+
+.csf-cl-tie__side.is-winner .csf-cl-tie__name { color: #fff7e0; font-weight: 700; }
+
+.csf-cl-tie__score {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--csf-muted);
+}
+
+.csf-cl-tie__score small { margin-left: 2px; font-size: 9px; color: var(--csf-faint); }
+
+.csf-cl-tie__score.is-played {
+  color: #fff7e0;
+  text-shadow: 0 0 14px rgba(244, 214, 138, 0.45);
+  animation: csf-cl-score-in 620ms ease-out both;
+}
+
+/* Onglet Matches ---------------------------------------------------------- */
+
+.csf-ch[data-motion="champions"] .csf-ch-round__head {
+  position: relative;
+  border-bottom: 1px solid rgba(244, 214, 138, 0.16);
+  padding-bottom: 8px;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-round__head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--csf-cl-gold), transparent);
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-round__title {
+  color: var(--csf-cl-gold);
+  letter-spacing: 0.06em;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-round__title::before {
+  content: "★";
+  margin-right: 7px;
+  font-size: 10px;
+  vertical-align: 1px;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-match.is-validated {
+  border-color: rgba(244, 214, 138, 0.26);
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-match.is-validated .csf-ch-match__score {
+  color: #fff7e0;
+  text-shadow: 0 0 16px rgba(244, 214, 138, 0.5);
+  animation: csf-cl-score-in 720ms ease-out both;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-match.is-validated .csf-ch-match__status.is-validated {
+  color: var(--csf-cl-gold);
+}
+
+/* Champion de chaque championnat ------------------------------------------ */
+
+.csf-ch-crown {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 12px;
+  color: var(--csf-gold-2);
+  text-shadow: 0 0 12px rgba(216, 180, 90, 0.55);
+  animation: csf-champion-crown 3.6s ease-in-out infinite;
+}
+
+.csf-ch-table tr.is-champion-row td {
+  animation: csf-champion-glow 7s ease-in-out infinite;
+}
+
+.csf-ch-table tr.is-champion-row .csf-ch-table__rank {
+  color: var(--csf-gold-2);
+  text-shadow: 0 0 14px rgba(216, 180, 90, 0.5);
+}
+
+@keyframes csf-cl-col-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes csf-cl-tie-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes csf-cl-score-in {
+  0% { opacity: 0.35; filter: brightness(1.9); }
+  100% { opacity: 1; filter: none; }
+}
+
+@keyframes csf-champion-crown {
+  0%, 100% { transform: translateY(0) rotate(-4deg); opacity: 0.85; }
+  50% { transform: translateY(-2px) rotate(4deg); opacity: 1; }
+}
+
+@keyframes csf-champion-glow {
+  0%, 100% { background-color: rgba(216, 180, 90, 0.05); }
+  50% { background-color: rgba(216, 180, 90, 0.13); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .csf-ch-panel { animation: none; }
   .csf-ch[data-motion="champions"] .csf-ch-hero::before,
@@ -1310,7 +1523,13 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   .csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active::after,
   .csf-cl-group,
   .csf-cl-thirds,
-  .csf-cl-group__star { animation: none; }
+  .csf-cl-group__star,
+  .csf-cl-bracket__col,
+  .csf-cl-tie,
+  .csf-cl-tie__score,
+  .csf-ch-crown,
+  .csf-ch-table tr.is-champion-row td,
+  .csf-ch[data-motion="champions"] .csf-ch-match.is-validated .csf-ch-match__score { animation: none; }
   .csf-cl-group:hover { transform: none; }
   .csf-ch-match, .csf-ch-bar__fill { transition: none; }
 }
