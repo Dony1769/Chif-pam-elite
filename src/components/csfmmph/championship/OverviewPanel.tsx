@@ -45,7 +45,8 @@ export function OverviewPanel({
         <Lineup slots={lineup} />
         <p className="csf-ch-note csf-ch-note--muted">
           Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
-          Milieux et défenseurs : les plus réguliers. Une note par joueur, cumulée sur la saison.
+          Milieux et défenseurs : les plus réguliers. Une note par joueur, cumulée sur la saison,
+          et jusqu’à trois postes pour un même joueur selon ses performances.
         </p>
       </section>
 

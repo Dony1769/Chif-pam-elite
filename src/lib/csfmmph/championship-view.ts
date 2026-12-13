@@ -471,7 +471,12 @@ function roleScore(role: LineupRole, row: CsfStandingRow, cleanSheets: number): 
 /**
  * Onze type 4-3-3 : le gardien est le joueur qui encaisse le moins, les attaquants
  * les meilleurs buteurs, les milieux et défenseurs les plus réguliers.
+ *
+ * Un joueur peut occuper jusqu'à trois postes : quand l'effectif est réduit, les
+ * meilleures performances remplissent le onze au lieu de laisser des postes libres.
  */
+const MAX_PLACES_PER_PLAYER = 3;
+
 export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMatch[]): LineupSlot[] {
   const slots = emptySlots();
   const pool = standings
@@ -479,21 +484,32 @@ export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMa
     .map((row) => ({ row, cleanSheets: computeTeamExtras(matches, row.participation_id).cleanSheets }));
   if (pool.length === 0) return slots;
 
-  const remaining = [...pool];
+  const places = new Map<string, number>();
+  const pick = (role: LineupRole) => {
+    let best: (typeof pool)[number] | null = null;
+    let bestPlaces = Number.POSITIVE_INFINITY;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    for (const candidate of pool) {
+      const taken = places.get(candidate.row.participation_id) ?? 0;
+      if (taken >= MAX_PLACES_PER_PLAYER) continue;
+      const score = roleScore(role, candidate.row, candidate.cleanSheets);
+      if (taken < bestPlaces || (taken === bestPlaces && score > bestScore)) {
+        best = candidate;
+        bestPlaces = taken;
+        bestScore = score;
+      }
+    }
+    if (!best) return null;
+    places.set(best.row.participation_id, bestPlaces + 1);
+    return best;
+  };
+
   for (const role of PICK_ORDER) {
-    for (let index = 0; index < slots.length; index += 1) {
-      if (slots[index].role !== role || remaining.length === 0) continue;
-      let bestIndex = 0;
-      let bestScore = Number.NEGATIVE_INFINITY;
-      remaining.forEach((candidate, candidateIndex) => {
-        const score = roleScore(role, candidate.row, candidate.cleanSheets);
-        if (score > bestScore) {
-          bestScore = score;
-          bestIndex = candidateIndex;
-        }
-      });
-      const [picked] = remaining.splice(bestIndex, 1);
-      slots[index].player = {
+    for (const slot of slots) {
+      if (slot.role !== role) continue;
+      const picked = pick(role);
+      if (!picked) continue;
+      slot.player = {
         participationId: picked.row.participation_id,
         name: picked.row.display_name || picked.row.nickname,
         code: picked.row.community_code,

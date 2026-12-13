@@ -279,15 +279,42 @@ describe('buildLineup', () => {
     expect(keeper?.player?.participationId).toBe('a');
   });
 
-  it('ne place jamais deux fois le même joueur', () => {
+  it('donne jusqu’à trois places au même joueur', () => {
     const lineup = buildLineup(standings, []);
-    const ids = lineup.map((slot) => slot.player?.participationId).filter(Boolean);
-    expect(new Set(ids).size).toBe(ids.length);
+    const counts = new Map<string, number>();
+    for (const slot of lineup) {
+      const id = slot.player?.participationId;
+      if (!id) continue;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    expect([...counts.values()]).toEqual([3, 3]);
   });
 
-  it('laisse des postes libres quand il y a moins de onze joueurs', () => {
+  it('remplit le onze quand l’effectif est réduit', () => {
     const lineup = buildLineup(standings, []);
-    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(9);
+    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(5);
+  });
+
+  it('répartit deux à trois places par joueur sur un effectif complet', () => {
+    const roster: CsfStandingRow[] = ['a', 'b', 'c', 'd', 'e'].map((id, index) => ({
+      position: index + 1, participation_id: id, member_id: `m${id}`, nickname: id.toUpperCase(),
+      community_code: `CSF-${id}`, display_name: null, logo_path: null, club_name: null,
+      played: 4, wins: 4 - index, draws: 0, losses: index, goals_for: 8 - index, goals_against: index,
+      goal_diff: 8 - index * 2, points: 12 - index * 3, h2h_points: 0,
+    }));
+    const lineup = buildLineup(roster, []);
+    expect(lineup.filter((slot) => slot.player === null)).toHaveLength(0);
+    const counts = new Map<string, number>();
+    for (const slot of lineup) {
+      const id = slot.player?.participationId;
+      if (!id) continue;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    expect(counts.size).toBe(5);
+    for (const value of counts.values()) {
+      expect(value).toBeGreaterThanOrEqual(2);
+      expect(value).toBeLessThanOrEqual(3);
+    }
   });
 
   it('ignore les joueurs qui n’ont pas encore joué', () => {
