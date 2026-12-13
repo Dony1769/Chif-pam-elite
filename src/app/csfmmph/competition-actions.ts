@@ -10,7 +10,7 @@ import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryIn
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
 import { ensureEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { csfServerClient } from '@/server/csfmmph/client';
-import { principalLeagueConflict } from '@/server/csfmmph/eligibility';
+import { activeEngagement, engagementMessage, principalLeagueConflict } from '@/server/csfmmph/eligibility';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 function back(path: string, key: 'ok' | 'error', message?: string): never {
@@ -536,8 +536,8 @@ export async function submitApplicationAction(formData: FormData) {
     const requested = String(formData.get('next') ?? '');
     const target = requested.startsWith('/csfmmph/') ? requested : `/csfmmph/seasons/${seasonId}`;
     const supabase = await csfServerClient();
-    const conflict = await principalLeagueConflict(supabase, seasonId, session.member.id);
-    if (conflict) back(target, 'error', conflict);
+    const engagement = await activeEngagement(supabase, seasonId, session.member.id);
+    if (engagement) back(target, 'error', engagementMessage(engagement));
     const { error } = await supabase.rpc('csf_submit_application', {
       p_season_id: seasonId,
       p_club_id: String(formData.get('clubId') ?? '') || null,

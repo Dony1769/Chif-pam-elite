@@ -228,6 +228,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   `csf_admin_one_active_championship` porte sur (member_id, championship_id). Seule la répétition
   exacte est refusée, avec un message français (`csf_admin_assignment_duplicate_guard`).
 - La sélection des participants est synchronisée par `csf_sync_participants` (la liste cochée devient la liste exacte).
+- Un player n'a qu'un engagement actif à la fois : une participation active (ajout direction) ou une
+  candidature en attente / acceptée / liste d'attente sur une saison en cours qui chevauche la période
+  visée interdit toute autre candidature. La règle vit dans `csf_submit_application` et
+  `src/server/csfmmph/eligibility.ts` (`activeEngagement`), avec un message dédié par situation.
+  Les saisons `completed` / `archived` ne bloquent plus.
   Ajout, retrait et synchronisation sont réservés aux ADM principaux (`csf_is_principal()`).
 - Hiérarchie administrative : `csf_admin_assignments.hierarchy_rank` (1 = tête de l'arbre) et
   `mentor_id` (parrain). IN_GOD_I_BELIEVE (CSF-000002) est rang 1, HUIKLOM (CSF-000003) rang 2 ;

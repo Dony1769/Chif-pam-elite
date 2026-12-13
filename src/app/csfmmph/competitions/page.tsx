@@ -6,6 +6,7 @@ import { competitionAccent } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listMemberApplications, listSeasons } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
+import { csfServerClient } from '@/server/csfmmph/client';
 
 export const metadata: Metadata = { title: 'Compétitions ouvertes' };
 
@@ -16,10 +17,11 @@ export default async function CompetitionsPage({
 }) {
   const { ok, error } = await searchParams;
   const session = await getCsfSession();
+  const supabase = session ? await csfServerClient() : null;
   const [championships, seasons, applications] = await Promise.all([
     listChampionships(),
     listSeasons(),
-    session ? listMemberApplications(session.member.id) : Promise.resolve([]),
+    session && supabase ? listMemberApplications(session.member.id, supabase) : Promise.resolve([]),
   ]);
 
   const championshipById = new Map(championships.map((item) => [item.id, item]));

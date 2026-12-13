@@ -4,6 +4,7 @@ import type {
   CsfRecord, CsfSeason, CsfSeasonApplication, CsfSeasonPhase, CsfSeasonRegistrationSettings,
   CsfStandingRow, CsfTie, CsfTrophyAward,
 } from '@/lib/csfmmph/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { csfPublicClient, csfServerClient } from './client';
 
 export async function listAdminBadges(): Promise<Record<string, CsfAdminBadge>> {
@@ -312,8 +313,11 @@ export async function listSeasonAvailableClubs(seasonId: string): Promise<CsfClu
   return (data ?? []) as CsfClub[];
 }
 
-export async function listMemberApplications(memberId: string): Promise<CsfSeasonApplication[]> {
-  const db = csfPublicClient();
+export async function listMemberApplications(
+  memberId: string,
+  client?: SupabaseClient | null,
+): Promise<CsfSeasonApplication[]> {
+  const db = client ?? csfPublicClient();
   if (!db) return [];
   const { data } = await db
     .from('csf_season_applications')

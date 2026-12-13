@@ -9,6 +9,8 @@ import {
   listSeasonAvailableClubs, listSeasonClubs,
 } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
+import { csfServerClient } from '@/server/csfmmph/client';
+import { activeEngagement, engagementMessage, engagementTitle } from '@/server/csfmmph/eligibility';
 import { submitApplicationAction, withdrawApplicationAction } from '../../competition-actions';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 
@@ -36,11 +38,15 @@ export default async function CompetitionApplicationPage({
   if (!season) notFound();
 
   const session = await getCsfSession();
+  const supabase = session ? await csfServerClient() : null;
   const [championships, registration, applications] = await Promise.all([
     listChampionships(),
     getSeasonRegistration(season.id),
-    session ? listMemberApplications(session.member.id) : Promise.resolve([]),
+    session && supabase ? listMemberApplications(session.member.id, supabase) : Promise.resolve([]),
   ]);
+  const engagement = session && supabase
+    ? await activeEngagement(supabase, season.id, session.member.id)
+    : null;
   const championship = championships.find((item) => item.id === season.championship_id) ?? null;
   const currentApplication = applications.find(
     (application) => application.season_id === season.id && application.status !== 'withdrawn',
@@ -108,6 +114,18 @@ export default async function CompetitionApplicationPage({
                   <button className="csf-btn csf-btn--danger" type="submit">Retirer ma candidature</button>
                 </ActionForm>
               ) : null}
+            </div>
+          </div>
+        ) : engagement ? (
+          <div className="csf-card">
+            <div className="csf-kicker">Une seule candidature à la fois</div>
+            <h2 className="csf-h3">{engagementTitle(engagement)}</h2>
+            <p className="csf-card-text">{engagementMessage(engagement)}</p>
+            <div className="csf-row">
+              <Link href={`/csfmmph/seasons/${engagement.seasonId}`} className="csf-btn csf-btn--ghost">
+                Voir ma saison
+              </Link>
+              <Link href="/csfmmph/competitions" className="csf-btn csf-btn--ghost">Autres compétitions</Link>
             </div>
           </div>
         ) : !isOpen ? (

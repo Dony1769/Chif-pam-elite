@@ -390,6 +390,39 @@ begin
   perform public.csf_set_participation_club(v_bob, null);
 end $$;
 
+-- 17. Un player déjà engagé ne peut pas déposer une autre candidature
+set role authenticated;
+set request.jwt.claim.sub = :'huiklom';
+select public.csf_create_championship('csfmmph-coupe-engagement', 'CSFMMPH Coupe Engagement') as champ6 \gset
+select public.csf_create_season(:'champ6', '2027', :'fv') as season6 \gset
+select public.csf_open_season_registration(:'season6');
+select set_config('test.season6', :'season6', false);
+
+set request.jwt.claim.sub = :'bob';
+do $$
+declare
+  v_season6 uuid := current_setting('test.season6')::uuid;
+  v_message text;
+begin
+  begin
+    perform public.csf_submit_application(v_season6, null, 'Autre coupe');
+    raise exception 'ECHEC: candidature acceptee malgre un engagement actif';
+  exception when check_violation then
+    get stacked diagnostics v_message = message_text;
+    if v_message not ilike '%déjà engagé%' then
+      raise exception 'ECHEC: message inattendu: %', v_message;
+    end if;
+  end;
+end $$;
+
+set request.jwt.claim.sub = :'carl';
+do $$
+declare
+  v_season6 uuid := current_setting('test.season6')::uuid;
+begin
+  perform public.csf_submit_application(v_season6, null, 'Coupe');
+end $$;
+
 reset role;
 reset request.jwt.claim.sub;
 select 'TOUS LES TESTS SONT PASSES' as resultat;
