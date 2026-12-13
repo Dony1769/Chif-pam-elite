@@ -73,3 +73,50 @@ limit 1;
 select
   (select count(*) from auth.users)       as auth_users,
   (select count(*) from public.profiles)  as profiles;
+
+-- 8. CSFMMPH — état du catalogue et des inscriptions (lecture seule)
+--    C'est le contrôle qui aurait signalé une saison ouverte sans club :
+--    sans club autorisé, aucune candidature n'est possible.
+select to_regclass('public.csf_clubs') is not null as csf_ready \gset
+\if :csf_ready
+
+select 'clubs_actifs' as objet, count(*)::text as valeur from public.csf_clubs where active
+union all
+select 'clubs_par_championnat', count(distinct league_name)::text from public.csf_clubs where active
+union all
+select 'season_clubs', count(*)::text from public.csf_season_clubs where active
+union all
+select 'saisons_ouvertes', count(*)::text from public.csf_seasons where status <> 'archived'
+union all
+select 'saisons_sans_club', count(*)::text
+  from public.csf_seasons s
+ where s.status <> 'archived'
+   and not exists (
+     select 1 from public.csf_season_clubs sc where sc.season_id = s.id and sc.active
+   )
+union all
+select 'candidatures_en_attente', count(*)::text
+  from public.csf_season_applications where status = 'pending';
+
+select c.name as championnat,
+       s.label as saison,
+       s.status,
+       (select count(*) from public.csf_season_clubs sc where sc.season_id = s.id and sc.active) as clubs_autorises,
+       (select count(*) from public.csf_season_applications a where a.season_id = s.id) as candidatures
+  from public.csf_seasons s
+  join public.csf_championships c on c.id = s.championship_id
+ where s.status <> 'archived'
+ order by c.name, s.created_at desc;
+
+select league_name, count(*) as clubs
+  from public.csf_clubs
+ where active
+ group by league_name
+ order by league_name;
+
+\endif
+
+select to_regclass('public.csfmmph_migration_ledger') is not null as ledger_ready \gset
+\if :ledger_ready
+select filename, status, applied_at from public.csfmmph_migration_ledger order by filename;
+\endif
