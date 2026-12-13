@@ -191,6 +191,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   dans le trigger `csf_admin_assignment_guard`). Un conseiller sans délégation ne saisit pas de
   résultat et ne touche pas aux logos : `csf_can_manage_championship` ignore le rôle `council`.
 - Toute opération sensible passe par une RPC `security definer` qui vérifie `auth.uid()` côté serveur.
+- Une politique RLS ouverte à `anon` ne peut appeler que des fonctions exécutables par `anon`
+  (`csf_season_is_public`). `csf_can_manage_season` est réservée aux comptes connectés : l'appeler
+  dans une politique `to anon` casse toute la lecture (page de candidature servie avec la clé anonyme).
+- Les pages publiques lisent avec la clé anonyme : tout ce qu'elles affichent doit passer la RLS `anon`.
 - La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur.
 
 ## Déploiement et migrations
