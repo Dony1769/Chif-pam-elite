@@ -131,7 +131,27 @@ begin
   end if;
 end $$;
 
--- 4. Un joueur sans droits ne peut pas déclencher le rattrapage ----------------
+-- 4. La candidature aboutit sur le catalogue publié ---------------------------
+
+do $$
+declare
+  v_season uuid := (select v from t_ids where k = 'season2');
+  v_club uuid := (select id from public.csf_clubs where slug = 'seed-club-a');
+  v_app int;
+begin
+  perform public.csf_open_season_registration(v_season);
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000302', true);
+  perform public.csf_submit_application(v_season, v_club, 'Candidature de test');
+  select count(*) into v_app from public.csf_season_applications
+   where season_id = v_season and member_id = '00000000-0000-0000-0000-000000000302';
+  if v_app <> 1 then
+    raise exception 'ECHEC: candidature non enregistrée (%).', v_app;
+  end if;
+end $$;
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000301';
+
+-- 5. Un joueur sans droits ne peut pas déclencher le rattrapage ----------------
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000302';
 
