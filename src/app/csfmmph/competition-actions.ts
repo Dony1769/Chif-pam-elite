@@ -436,6 +436,23 @@ export async function saveClubAction(formData: FormData) {
   });
 }
 
+export async function fillSeasonClubsAction(formData: FormData) {
+  return runAction(async () => {
+    const seasonId = String(formData.get('seasonId') ?? '');
+    const { supabase, season } = await seasonAccess(seasonId);
+    const { data, error } = await supabase.rpc('csf_fill_season_clubs', { p_season_id: seasonId });
+    if (error) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', message(error, 'Clubs non repris.'));
+    const count = Number(data ?? 0);
+    revalidatePath(`/csfmmph/competitions/${seasonId}`);
+    revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    back(
+      `/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`,
+      'ok',
+      count > 0 ? `${count} club(s) repris dans le catalogue.` : 'Aucun club à reprendre : choisissez-les dans la liste.',
+    );
+  });
+}
+
 export async function setSeasonClubsAction(formData: FormData) {
   return runAction(async () => {
     const seasonId = String(formData.get('seasonId') ?? '');

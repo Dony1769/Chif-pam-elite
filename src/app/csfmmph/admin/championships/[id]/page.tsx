@@ -21,6 +21,7 @@ import {
   placePendingQualificationsAction,
   replaceParticipantAction,
   setParticipationClubAction,
+  fillSeasonClubsAction,
   setSeasonClubsAction,
 } from '../../../competition-actions';
 
@@ -406,7 +407,19 @@ export default async function ChampionshipAdminPage({
           </div>
 
           <section className="csf-section" data-csf-tour="admin-season-clubs">
-            <SectionHead kicker="Étape 2 · Catalogue" title="Clubs autorisés dans cette saison" id="clubs" />
+            <SectionHead kicker="Étape 2 · Catalogue" title={`Clubs autorisés · ${seasonClubIds.size}`} id="clubs" />
+            {seasonClubIds.size === 0 ? (
+              <div className="csf-alert csf-alert--error" role="status">
+                <b>Aucun club autorisé : personne ne peut candidater.</b> Tant que cette liste est vide, la page
+                publique affiche « Clubs en préparation » et les inscriptions restent bloquées.
+                <ActionForm action={fillSeasonClubsAction} style={{ marginTop: 10 }}>
+                  <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                  <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">
+                    Reprendre les clubs du championnat
+                  </button>
+                </ActionForm>
+              </div>
+            ) : null}
             <ActionForm className="csf-card csf-form" action={setSeasonClubsAction}>
               <input type="hidden" name="seasonId" value={selectedSeason.id} />
               <p className="csf-hint">

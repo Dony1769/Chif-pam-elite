@@ -162,6 +162,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - L'onze type attribue les postes par performance ; un même joueur peut en occuper jusqu'à trois
   quand l'effectif est réduit (jamais plus de trois, et les moins sollicités passent d'abord).
   Il ne compte que la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
+  sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
+  Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).
+  `csf_fill_season_clubs` permet à un gestionnaire de rattraper une saison vide.
 - Un match a trois états : en attente (`scheduled`/`pending`/`postponed`), ouvert (`live` : score
   provisoire via `csf_save_live_result`, jamais compté), terminé (`validated`/`forfeit`).
   `submitted` reste « à valider ».
