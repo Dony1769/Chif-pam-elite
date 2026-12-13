@@ -1322,7 +1322,8 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   grid-auto-flow: column;
   grid-auto-columns: minmax(230px, 300px);
   justify-content: start;
-  gap: clamp(10px, 1.4vw, 16px);
+  --csf-cl-gap: clamp(10px, 1.4vw, 16px);
+  gap: var(--csf-cl-gap);
   align-items: stretch;
   min-width: min-content;
 }
@@ -1534,4 +1535,35 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   .csf-ch[data-motion="champions"] .csf-ch-match.is-validated .csf-ch-match__score { animation: none; }
   .csf-cl-group:hover { transform: none; }
   .csf-ch-match, .csf-ch-bar__fill { transition: none; }
+}
+
+/* Liaisons entre les tours : chaque paire d'affiches est reliée par une
+   équerre dorée, tracée depuis la colonne précédente. */
+.csf-cl-bracket__col { position: relative; }
+
+.csf-cl-bracket__col:not(:first-child) .csf-cl-tie { position: relative; }
+
+.csf-cl-bracket__col:not(:first-child) .csf-cl-tie:nth-child(odd):not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: var(--csf-cl-gap);
+  height: calc(100% + var(--csf-cl-gap));
+  border: 1px solid rgba(244, 214, 138, 0.34);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  filter: drop-shadow(0 0 6px rgba(244, 214, 138, 0.16));
+  pointer-events: none;
+  animation: csf-cl-link-in 520ms var(--csf-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: calc(var(--c, 0) * 150ms + 260ms);
+}
+
+@keyframes csf-cl-link-in {
+  from { opacity: 0; scale: 1 0.55; }
+  to { opacity: 1; scale: 1 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf-cl-bracket__col:not(:first-child) .csf-cl-tie::after { animation: none; }
 }

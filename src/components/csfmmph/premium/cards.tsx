@@ -175,7 +175,7 @@ export function RecordCard({
         <span className="csf-kicker">{label}</span>
         {meta ? <span className="csf-record__meta">{meta}</span> : null}
       </div>
-      <div className="csf-record__value">
+      <div className="csf-record__value" data-count>
         {value}
         {unit ? <span>{unit}</span> : null}
       </div>

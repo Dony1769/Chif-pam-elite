@@ -143,6 +143,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`is-validated` sur `.csf-ch-match`).
 - Classements : la ligne du champion (zone `champion`) reçoit `is-champion-row`,
   une couronne et un halo doré, dans tous les championnats.
+- Les colonnes du tableau final sont reliées par des équerres dorées
+  (`::after` sur les affiches impaires des colonnes 2+).
+
+## Motion des trophées
+
+- Palmarès : reflet doré qui balaie chaque carte (`[data-csf-tour="trophies-gallery"]`).
+- Hall of Fame : projecteur d'intronisation, année révélée, portrait qui s'allume.
+- Livre des records : valeurs comptées (`data-count` sur `.csf-record__value`) et
+  trait d'or qui se trace.
+- Titres historiques : liseré d'or qui se déploie sur chaque ligne.
+- Le compteur de `Motion.tsx` n'écrit que dans le nœud texte : les spans
+  (unités, suffixes) sont préservés.
 - Barrage : championnat séparé « Barrage Ligue des Champions » (10 players, une
   poule aller), créé par le cycle et par `20261222120200`. Les 4 premiers
   rejoignent la LdC par une règle `direct` 1-4 ; les places 5-6 de chaque

@@ -16,12 +16,21 @@ const STAGGER_GROUPS = [
   '.csf-steps',
   '.csf-trophy-grid',
   '.csf-timeline',
+  '.csf-criteria-grid',
+  '.csf-honours',
 ].join(',');
 
 const EASE_OUT = (value: number) => 1 - Math.pow(1 - value, 4);
 
+function numberNode(element: HTMLElement): Text | null {
+  for (const node of Array.from(element.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim()) return node as Text;
+  }
+  return null;
+}
+
 function readCounter(element: HTMLElement) {
-  const text = (element.textContent ?? '').trim();
+  const text = (numberNode(element)?.textContent ?? '').trim();
   const match = text.match(/^([^\d-]*)(-?[\d\s.,]*)(.*)$/);
   const prefix = match?.[1] ?? '';
   const suffix = match?.[3] ?? '';
@@ -32,7 +41,8 @@ function readCounter(element: HTMLElement) {
 
 function animateCounter(element: HTMLElement) {
   const { prefix, suffix, target } = readCounter(element);
-  if (target === 0 || element.dataset.counted === 'true') return;
+  const node = numberNode(element);
+  if (!node || target === 0 || element.dataset.counted === 'true') return;
 
   const decimals = Number.isInteger(target) ? 0 : 1;
   const formatter = new Intl.NumberFormat('fr-FR', {
@@ -47,7 +57,7 @@ function animateCounter(element: HTMLElement) {
   const tick = (now: number) => {
     const progress = Math.min(1, (now - start) / duration);
     const value = target * EASE_OUT(progress);
-    element.textContent = `${prefix}${formatter.format(value)}${suffix}`;
+    node.nodeValue = `${prefix}${formatter.format(value)}${suffix}`;
     if (progress < 1) {
       requestAnimationFrame(tick);
     } else {

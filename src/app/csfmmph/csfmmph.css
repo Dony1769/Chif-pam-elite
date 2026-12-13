@@ -1332,7 +1332,7 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   scale: 1;
 }
 
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > * {
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > * {
   opacity: 0;
   translate: 0 16px;
   transition:
@@ -1342,19 +1342,19 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
     border-color 220ms ease 0ms,
     box-shadow 220ms ease 0ms;
 }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *.is-inview {
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *.is-inview {
   opacity: 1;
   translate: 0 0;
 }
 
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(2) { --reveal-delay: 70ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(3) { --reveal-delay: 140ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(4) { --reveal-delay: 210ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(5) { --reveal-delay: 280ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(6) { --reveal-delay: 350ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(7) { --reveal-delay: 420ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(8) { --reveal-delay: 490ms; }
-.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > *:nth-child(n+9) { --reveal-delay: 560ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(2) { --reveal-delay: 70ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(3) { --reveal-delay: 140ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(4) { --reveal-delay: 210ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(5) { --reveal-delay: 280ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(6) { --reveal-delay: 350ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(7) { --reveal-delay: 420ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(8) { --reveal-delay: 490ms; }
+.csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > *:nth-child(n+9) { --reveal-delay: 560ms; }
 }
 
 .csf [data-count].is-counting {
@@ -1428,7 +1428,7 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
   .csf-page-enter > .csf-manifesto,
   .csf-page-enter > .csf-history-cta,
   .csf-page-enter > .csf-auth-shell,
-  .csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline) > * {
+  .csf :is(.csf-grid, .csf-pillar-grid, .csf-steps, .csf-trophy-grid, .csf-timeline, .csf-criteria-grid, .csf-honours) > * {
     opacity: 1 !important;
     translate: none !important;
     scale: none !important;
@@ -3739,4 +3739,197 @@ a.csf-honours__row:hover { background: rgba(216, 180, 90, 0.06); }
   .csf-honours--with-member .csf-honours__row { grid-template-columns: minmax(0, 1fr) auto; }
   .csf-honours--with-member .csf-honours__who { grid-column: 1 / -1; }
   .csf-directory__row { padding: 9px 12px; gap: 11px; }
+}
+
+/* --------------------------------------------------------------------------
+   Trophées : palmarès, Hall of Fame, livre des records
+   Chaque univers a son propre mouvement : vitrine dorée pour le palmarès,
+   projecteur d'intronisation pour le Hall of Fame, compteur de livre pour
+   les records.
+   -------------------------------------------------------------------------- */
+@media (scripting: enabled) {
+
+/* Palmarès — un reflet balaie la vitrine, le sceau prend la lumière. */
+.csf [data-csf-tour="trophies-gallery"] .csf-tcard {
+  position: relative;
+  overflow: hidden;
+}
+
+.csf [data-csf-tour="trophies-gallery"] .csf-tcard::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(112deg, transparent 40%, rgba(255, 247, 224, 0.22) 50%, transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.csf [data-csf-tour="trophies-gallery"] .csf-tcard.is-inview::after {
+  animation: csf-trophy-sheen 1250ms var(--csf-ease-out) 200ms both;
+}
+
+.csf [data-csf-tour="trophies-gallery"] .csf-tcard.is-inview .csf-tcard__seal {
+  animation: csf-trophy-seal 780ms var(--csf-ease-out) 140ms both;
+}
+
+/* Hall of Fame — le projecteur balaie la plaque, l'année se révèle. */
+.csf [data-csf-tour="hall-inductees"] .csf-hof {
+  position: relative;
+  overflow: hidden;
+}
+
+.csf [data-csf-tour="hall-inductees"] .csf-hof::before {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  width: 55%;
+  height: 170%;
+  background: radial-gradient(closest-side, rgba(246, 230, 182, 0.26), transparent 72%);
+  filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.csf [data-csf-tour="hall-inductees"] .csf-hof.is-inview::before {
+  animation: csf-hof-beam 1500ms ease-out 120ms both;
+}
+
+.csf [data-csf-tour="hall-inductees"] .csf-hof.is-inview .csf-hof__year {
+  animation: csf-hof-year 1000ms var(--csf-ease-out) 220ms both;
+}
+
+.csf [data-csf-tour="hall-inductees"] .csf-hof.is-inview .csf-hero-champion {
+  animation: csf-hof-portrait 900ms var(--csf-ease-out) 260ms both;
+}
+
+/* Livre des records — les valeurs montent, le trait d'or se trace. */
+.csf [data-csf-tour="records-list"] .csf-grid > * {
+  translate: -18px 0;
+}
+
+.csf [data-csf-tour="records-list"] .csf-record__value {
+  position: relative;
+  width: fit-content;
+  padding-bottom: 5px;
+}
+
+.csf [data-csf-tour="records-list"] .csf-record__value::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(246, 230, 182, 0.9), rgba(216, 180, 90, 0.1));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.csf [data-csf-tour="records-list"] .csf-record.is-inview .csf-record__value::after {
+  animation: csf-record-rule 950ms var(--csf-ease-out) 280ms both;
+}
+
+/* Critères du Hall of Fame — le numéro s'allume, le filet se trace. */
+.csf [data-csf-tour="hall-criteria"] .csf-criteria {
+  position: relative;
+  overflow: hidden;
+}
+
+.csf [data-csf-tour="hall-criteria"] .csf-criteria::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 180, 90, 0.65), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.csf [data-csf-tour="hall-criteria"] .csf-criteria.is-inview::after {
+  animation: csf-record-rule 820ms var(--csf-ease-out) 120ms both;
+}
+
+.csf [data-csf-tour="hall-criteria"] .csf-criteria.is-inview .csf-criteria__num {
+  animation: csf-criteria-num 900ms var(--csf-ease-out) 180ms both;
+}
+
+/* Titres historiques — chaque ligne s'ouvre, son liseré d'or se déploie. */
+.csf [data-csf-tour="legacy-trophies"] .csf-honours__row {
+  position: relative;
+}
+
+.csf [data-csf-tour="legacy-trophies"] .csf-honours__row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(246, 230, 182, 0.75), rgba(216, 180, 90, 0));
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.csf [data-csf-tour="legacy-trophies"] .csf-honours__row.is-inview::before {
+  animation: csf-honours-edge 720ms var(--csf-ease-out) 160ms both;
+}
+
+}
+
+@keyframes csf-trophy-sheen {
+  0% { opacity: 0; transform: translateX(-70%); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(70%); }
+}
+
+@keyframes csf-trophy-seal {
+  0% { opacity: 0.35; transform: scale(0.72) rotate(-10deg); filter: brightness(0.7); }
+  55% { opacity: 1; transform: scale(1.08) rotate(3deg); filter: brightness(1.4); }
+  100% { opacity: 1; transform: none; filter: brightness(1); }
+}
+
+@keyframes csf-hof-beam {
+  0% { opacity: 0; transform: translateX(-35%) rotate(8deg); }
+  30% { opacity: 0.95; }
+  100% { opacity: 0; transform: translateX(125%) rotate(8deg); }
+}
+
+@keyframes csf-hof-year {
+  0% { opacity: 0; letter-spacing: 0.2em; filter: blur(6px); transform: translateY(-10px); }
+  100% { opacity: 1; letter-spacing: -0.05em; filter: blur(0); transform: none; }
+}
+
+@keyframes csf-hof-portrait {
+  0% { opacity: 0.5; transform: scale(0.9); filter: brightness(0.7) saturate(0.6); }
+  60% { opacity: 1; transform: scale(1.04); filter: brightness(1.18) saturate(1.1); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes csf-record-rule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes csf-criteria-num {
+  0% { opacity: 0; transform: translateY(6px); filter: blur(4px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes csf-honours-edge {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf [data-csf-tour="trophies-gallery"] .csf-tcard::after,
+  .csf [data-csf-tour="hall-inductees"] .csf-hof::before,
+  .csf [data-csf-tour="legacy-trophies"] .csf-honours__row::before {
+    display: none;
+  }
+  .csf [data-csf-tour="records-list"] .csf-grid > * { translate: 0 0; }
 }
