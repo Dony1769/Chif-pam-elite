@@ -360,30 +360,88 @@ export function buildDefences(standings: CsfStandingRow[], limit = 8): DefenceRo
     }));
 }
 
+export type PhaseTableGroup = {
+  name: string | null;
+  rows: CsfPhaseStandingRow[];
+  qualifiedIds: string[];
+};
+
+export type BestThirdRow = CsfPhaseStandingRow & { qualified: boolean };
+
 export type PhaseTableView = {
   phaseId: string;
   phaseName: string;
   ordinal: number;
   phaseType: string;
-  groups: Array<{ name: string | null; rows: CsfPhaseStandingRow[] }>;
+  qualifiersPerGroup: number;
+  bestThirds: number;
+  groups: PhaseTableGroup[];
+  bestThirdsTable: BestThirdRow[];
 };
 
+type PhaseInput = {
+  id: string;
+  name: string;
+  ordinal: number;
+  phase_type: string;
+  settings?: Record<string, unknown> | null;
+};
+
+/**
+ * Tables de phase. Pour les groupes, marque les qualifiés directs puis
+ * repêche les meilleurs troisièmes (Ligue des Champions : 4 sur 6).
+ */
 export function buildPhaseTables(
-  phases: Array<{ id: string; name: string; ordinal: number; phase_type: string }>,
+  phases: PhaseInput[],
   rowsByPhase: Record<string, CsfPhaseStandingRow[]>,
 ): PhaseTableView[] {
   return phases.map((phase) => {
     const rows = rowsByPhase[phase.id] ?? [];
+    const settings = phase.settings ?? {};
+    const qualifiersPerGroup = Number(settings.qualifiers_per_group ?? 2);
+    const bestThirds = Number(settings.best_thirds ?? 0);
+
     const groupNames = Array.from(new Set(rows.map((row) => row.group_name).filter(Boolean))) as string[];
-    const groups = groupNames.length > 0
-      ? groupNames.map((name) => ({ name, rows: rows.filter((row) => row.group_name === name) }))
-      : [{ name: null, rows }];
+    const declaredGroups = Number(settings.groups ?? 0);
+    const placeholders = phase.phase_type === 'group' && groupNames.length === 0 && declaredGroups > 0
+      ? Array.from({ length: declaredGroups }, (_, index) => `Groupe ${String.fromCharCode(65 + index)}`)
+      : [];
+    const names = groupNames.length > 0 ? groupNames : placeholders;
+    const groups: PhaseTableGroup[] = (names.length > 0
+      ? names.map((name) => ({ name, rows: rows.filter((row) => row.group_name === name) }))
+      : [{ name: null, rows }]
+    ).map((group) => ({
+      ...group,
+      qualifiedIds: group.rows
+        .filter((row) => row.position <= qualifiersPerGroup)
+        .map((row) => row.participation_id),
+    }));
+
+    const thirdPlaced = groups
+      .map((group) => group.rows.find((row) => row.position === qualifiersPerGroup + 1))
+      .filter((row): row is CsfPhaseStandingRow => Boolean(row))
+      .sort((a, b) =>
+        b.points - a.points
+        || b.goal_diff - a.goal_diff
+        || b.wins - a.wins
+        || b.goals_for - a.goals_for
+        || a.goals_against - b.goals_against
+        || String(a.group_name ?? '').localeCompare(String(b.group_name ?? '')));
+
+    const bestThirdsTable: BestThirdRow[] = thirdPlaced.map((row, index) => ({
+      ...row,
+      qualified: index < bestThirds,
+    }));
+
     return {
       phaseId: phase.id,
       phaseName: phase.name,
       ordinal: phase.ordinal,
       phaseType: phase.phase_type,
+      qualifiersPerGroup,
+      bestThirds,
       groups,
+      bestThirdsTable,
     };
   });
 }

@@ -42,4 +42,5 @@ echo "· Tests SQL"
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_live_results.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_season_clubs_seed.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_season_clubs_rls.sql" | grep -E '^ OK'
+"${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_champions_league.sql" | grep -E '^ OK'
 echo "Terminé."

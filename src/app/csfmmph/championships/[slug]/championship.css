@@ -982,7 +982,332 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   .csf-ch-pitch { gap: 12px; padding: 14px 8px; }
 }
 
+/* Ligue des Champions — motion design dédié --------------------------------- */
+/* Aurore lente, titre doré scintillant, anneau orbital sur l'écusson et
+   apparition en cascade des groupes : la compétition continentale ne se
+   présente pas comme un championnat national. */
+
+.csf-ch[data-motion="champions"] {
+  --csf-cl-gold: #f4d68a;
+  --csf-cl-gold-deep: #c9a227;
+  --csf-cl-night: #0a1030;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-hero {
+  border-color: rgba(244, 214, 138, 0.32);
+  background:
+    radial-gradient(ellipse 90% 130% at 6% -30%, rgba(120, 92, 255, 0.42), transparent 60%),
+    radial-gradient(ellipse 70% 100% at 96% -10%, rgba(244, 214, 138, 0.24), transparent 62%),
+    linear-gradient(158deg, #101a4d 0%, #0a1030 46%, #05091c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(244, 214, 138, 0.08),
+    0 34px 80px rgba(4, 8, 26, 0.62);
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(126, 98, 255, 0.34), transparent 70%) 18% 22% / 55% 60% no-repeat,
+    radial-gradient(closest-side, rgba(244, 214, 138, 0.26), transparent 72%) 78% 12% / 48% 54% no-repeat;
+  filter: blur(18px);
+  animation: csf-cl-aurora 22s ease-in-out infinite alternate;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.11) 47%, transparent 60%);
+  transform: translateX(-120%);
+  animation: csf-cl-sweep 9s ease-in-out 1.2s infinite;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-crest {
+  position: relative;
+  isolation: isolate;
+  border-color: rgba(244, 214, 138, 0.45);
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-crest::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 28px;
+  padding: 1px;
+  background: conic-gradient(from 0deg, transparent, var(--csf-cl-gold), transparent 42%, rgba(126, 98, 255, 0.9), transparent 74%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: csf-cl-orbit 14s linear infinite;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-hero__name {
+  background: linear-gradient(100deg, #fff7e0 8%, var(--csf-cl-gold) 38%, #ffffff 52%, var(--csf-cl-gold) 68%, #fff7e0 92%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: csf-cl-shimmer 11s linear infinite;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-hero__kicker {
+  color: var(--csf-cl-gold);
+  letter-spacing: 0.24em;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active {
+  color: #fff7e0;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active::after {
+  background: linear-gradient(90deg, transparent, var(--csf-cl-gold), transparent);
+  animation: csf-cl-underline 3.4s ease-in-out infinite;
+}
+
+.csf-ch[data-motion="champions"] .csf-ch-kpi dd {
+  color: var(--csf-cl-gold);
+}
+
+/* Groupes ----------------------------------------------------------------- */
+
+.csf-cl {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vw, 20px);
+}
+
+.csf-cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.csf-cl-kicker {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--csf-cl-gold);
+}
+
+.csf-cl-title {
+  margin: 0;
+  font-family: var(--csf-display);
+  font-size: clamp(20px, 2.6vw, 28px);
+  letter-spacing: 0.01em;
+}
+
+.csf-cl-sub { margin: 6px 0 0; color: var(--csf-muted); font-size: 13px; }
+
+.csf-cl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--csf-muted);
+}
+
+.csf-cl-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.csf-cl-legend span { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.csf-cl-legend .is-qualified span { background: linear-gradient(160deg, var(--csf-cl-gold), var(--csf-cl-gold-deep)); }
+.csf-cl-legend .is-rescued span { background: rgba(244, 214, 138, 0.35); border: 1px dashed var(--csf-cl-gold); }
+.csf-cl-legend .is-out span { background: rgba(255, 255, 255, 0.16); }
+
+.csf-cl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr));
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+.csf-cl-group {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 14px 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 214, 138, 0.18);
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -30%, rgba(126, 98, 255, 0.2), transparent 66%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(6, 10, 28, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.34);
+  animation: csf-cl-card 560ms var(--csf-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+  transition: transform 240ms var(--csf-ease-out), border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.csf-cl-group:hover {
+  transform: translateY(-3px);
+  border-color: rgba(244, 214, 138, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 52px rgba(0, 0, 0, 0.42);
+}
+
+.csf-cl-group::after {
+  content: "";
+  position: absolute;
+  inset: auto -30% -60% -30%;
+  height: 70%;
+  background: radial-gradient(closest-side, rgba(244, 214, 138, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+.csf-cl-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.csf-cl-group__star {
+  color: var(--csf-cl-gold);
+  font-size: 12px;
+  animation: csf-cl-pulse 3.6s ease-in-out infinite;
+}
+
+.csf-cl-group__title {
+  margin: 0;
+  font-family: var(--csf-display);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.csf-cl-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.csf-cl-table thead th {
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--csf-muted);
+  text-align: left;
+}
+.csf-cl-table td { padding: 6px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.csf-cl-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.csf-cl-table tbody tr { position: relative; }
+.csf-cl-table tbody tr td:first-child { width: 26px; }
+
+.csf-cl-pos {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.csf-cl-table tr.is-qualified .csf-cl-pos {
+  background: linear-gradient(160deg, var(--csf-cl-gold), var(--csf-cl-gold-deep));
+  color: #1a1405;
+}
+.csf-cl-table tr.is-rescued .csf-cl-pos {
+  border: 1px dashed var(--csf-cl-gold);
+  color: var(--csf-cl-gold);
+}
+.csf-cl-table tr.is-out { opacity: 0.62; }
+
+.csf-cl-table tr.is-qualified td:first-child { box-shadow: inset 3px 0 0 var(--csf-cl-gold); }
+.csf-cl-table tr.is-rescued td:first-child { box-shadow: inset 3px 0 0 rgba(244, 214, 138, 0.45); }
+
+.csf-cl-pts { font-weight: 800; color: #fff7e0; }
+.csf-cl-pending td {
+  padding: 14px 6px;
+  color: var(--csf-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.csf-cl-thirds {
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: 18px;
+  border: 1px solid rgba(244, 214, 138, 0.16);
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.05), rgba(6, 10, 28, 0.9));
+  animation: csf-cl-card 620ms var(--csf-ease-out) 240ms both;
+}
+
+.csf-cl-thirds__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.csf-cl-thirds__title { margin: 0; font-size: 15px; font-family: var(--csf-display); }
+.csf-cl-thirds__hint { color: var(--csf-muted); font-size: 11px; }
+
+.csf-cl-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--csf-muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+.csf-cl-badge.is-in {
+  color: #1a1405;
+  background: linear-gradient(160deg, var(--csf-cl-gold), var(--csf-cl-gold-deep));
+}
+
+@keyframes csf-cl-aurora {
+  0% { transform: translate3d(-3%, -2%, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.06); opacity: 1; }
+  100% { transform: translate3d(-1%, 3%, 0) scale(1.02); opacity: 0.9; }
+}
+
+@keyframes csf-cl-sweep {
+  0%, 62% { transform: translateX(-120%); }
+  82%, 100% { transform: translateX(120%); }
+}
+
+@keyframes csf-cl-orbit { to { transform: rotate(360deg); } }
+
+@keyframes csf-cl-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+@keyframes csf-cl-underline {
+  0%, 100% { opacity: 0.55; transform: scaleX(0.7); }
+  50% { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes csf-cl-card {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes csf-cl-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .csf-ch-panel { animation: none; }
+  .csf-ch[data-motion="champions"] .csf-ch-hero::before,
+  .csf-ch[data-motion="champions"] .csf-ch-hero::after,
+  .csf-ch[data-motion="champions"] .csf-ch-crest::before,
+  .csf-ch[data-motion="champions"] .csf-ch-hero__name,
+  .csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active::after,
+  .csf-cl-group,
+  .csf-cl-thirds,
+  .csf-cl-group__star { animation: none; }
+  .csf-cl-group:hover { transform: none; }
   .csf-ch-match, .csf-ch-bar__fill { transition: none; }
 }

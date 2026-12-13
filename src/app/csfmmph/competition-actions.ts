@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
-import { cyclePlan, findCycleChampionships, validateCycleConfig } from '@/lib/csfmmph/cycle';
+import {
+  CHAMPIONS_LEAGUE, championsLeaguePlan, cyclePlan, findCycleChampionships, validateCycleConfig,
+} from '@/lib/csfmmph/cycle';
 import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryInput } from '@/lib/csfmmph/engine';
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
 import { ensureEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
@@ -108,20 +110,26 @@ type CycleChampionship = {
   kind?: string | null;
 };
 
+type CyclePlanLike = {
+  legacy_kind?: string;
+  phases: Array<{ double_round?: boolean | null }>;
+  [key: string]: unknown;
+};
+
 async function cycleFormatVersion(
   supabase: Awaited<ReturnType<typeof csfServerClient>>,
   name: string,
-  plan: ReturnType<typeof cyclePlan>,
+  plan: CyclePlanLike,
 ) {
   const { data: formats } = await supabase
     .from('csf_championship_formats')
     .select('id')
     .eq('name', name)
-    .in('kind', ['league_single', 'league_double'])
     .limit(1);
   let formatId = formats?.[0]?.id as string | undefined;
   if (!formatId) {
-    const legacyKind = plan.phases[0]?.double_round === false ? 'league_single' : 'league_double';
+    const legacyKind = plan.legacy_kind
+      ?? (plan.phases[0]?.double_round === false ? 'league_single' : 'league_double');
     const { data, error } = await supabase.rpc('csf_create_format', {
       p_name: name,
       p_kind: legacyKind,
@@ -146,7 +154,7 @@ async function createCycleSeason(
   championshipId: string,
   label: string,
   formatVersionId: string,
-  plan: ReturnType<typeof cyclePlan>,
+  plan: CyclePlanLike,
   capacity: number,
 ) {
   const { data: existing } = await supabase
@@ -314,9 +322,9 @@ export async function createSeasonCycleAction(formData: FormData) {
         }
       }
 
-      const clPlan = cyclePlan('league_single');
+      const clPlan = championsLeaguePlan();
       const clVersion = await cycleFormatVersion(supabase, `Cycle ${label} · Ligue des Champions`, clPlan);
-      const clCapacity = Math.max(main.length * (direct + playoff), 2);
+      const clCapacity = CHAMPIONS_LEAGUE.teams;
       const clSeason = await createCycleSeason(supabase, championsLeague.id, label, clVersion, clPlan, clCapacity);
 
       for (const championship of main) {

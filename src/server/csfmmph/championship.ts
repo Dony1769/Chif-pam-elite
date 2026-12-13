@@ -162,10 +162,12 @@ async function loadPhaseTables(seasonId: string): Promise<PhaseTableView[]> {
   if (!db) return [];
   const { data: phases } = await db
     .from('csf_season_phases')
-    .select('id, name, ordinal, phase_type')
+    .select('id, name, ordinal, phase_type, settings')
     .eq('season_id', seasonId)
     .order('ordinal');
-  const list = (phases ?? []) as Array<{ id: string; name: string; ordinal: number; phase_type: string }>;
+  const list = (phases ?? []) as Array<{
+    id: string; name: string; ordinal: number; phase_type: string; settings?: Record<string, unknown> | null;
+  }>;
   if (list.length === 0) return [];
 
   const rowsByPhase: Record<string, CsfPhaseStandingRow[]> = {};
@@ -174,7 +176,9 @@ async function loadPhaseTables(seasonId: string): Promise<PhaseTableView[]> {
     rowsByPhase[phase.id] = (data ?? []) as CsfPhaseStandingRow[];
   }));
 
-  const withData = list.filter((phase) => (rowsByPhase[phase.id] ?? []).length > 0);
+  const withData = list.filter((phase) =>
+    (rowsByPhase[phase.id] ?? []).length > 0
+    || (phase.phase_type === 'group' && Number(phase.settings?.groups ?? 0) > 0));
   return buildPhaseTables(withData, rowsByPhase);
 }
 

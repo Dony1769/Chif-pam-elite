@@ -1,3 +1,16 @@
+import { DEFAULT_TIEBREAKERS, type FormatPlanPhase } from './formats';
+
+/** Ligue des Champions : 24 players, 6 groupes de 4, 16 qualifiés pour les 8es. */
+export const CHAMPIONS_LEAGUE = {
+  teams: 24,
+  groups: 6,
+  groupSize: 4,
+  qualifiersPerGroup: 2,
+  bestThirds: 4,
+  directPerLeague: 4,
+  knockoutSize: 16,
+} as const;
+
 export type CycleFormat = {
   id: string;
   label: string;
@@ -101,13 +114,77 @@ export function cyclePlan(kind: CyclePlanKind) {
     points_draw: 1,
     points_loss: 0,
     forfeit_score: 3,
-    tiebreakers: ['points', 'h2h', 'goal_diff', 'goals_for', 'wins'],
+    tiebreakers: [...DEFAULT_TIEBREAKERS],
     phases: [
       {
         code: 'league',
         name: 'Championnat',
         type: 'league',
         double_round: kind === 'league_double',
+      },
+    ],
+  };
+}
+
+export type ChampionsLeaguePlan = {
+  version: 2;
+  kind: 'custom';
+  legacy_kind: 'groups_knockout';
+  cycle_kind: 'groups_knockout';
+  points_win: number;
+  points_draw: number;
+  points_loss: number;
+  forfeit_score: number;
+  tiebreakers: string[];
+  groups: number;
+  qualifiers_per_group: number;
+  best_thirds: number;
+  double_round: boolean;
+  phases: FormatPlanPhase[];
+};
+
+/** Plan de la Ligue des Champions : groupes puis tableau à 16. */
+export function championsLeaguePlan(): ChampionsLeaguePlan {
+  return {
+    version: 2,
+    kind: 'custom',
+    legacy_kind: 'groups_knockout',
+    cycle_kind: 'groups_knockout',
+    points_win: 3,
+    points_draw: 1,
+    points_loss: 0,
+    forfeit_score: 3,
+    tiebreakers: [...DEFAULT_TIEBREAKERS],
+    // Repris au niveau racine pour les formats hérités (`csf_create_format`).
+    groups: CHAMPIONS_LEAGUE.groups,
+    qualifiers_per_group: CHAMPIONS_LEAGUE.qualifiersPerGroup,
+    best_thirds: CHAMPIONS_LEAGUE.bestThirds,
+    double_round: true,
+    phases: [
+      {
+        code: 'groupes',
+        name: 'Phase de groupes',
+        type: 'group',
+        groups: CHAMPIONS_LEAGUE.groups,
+        qualifiers_per_group: CHAMPIONS_LEAGUE.qualifiersPerGroup,
+        best_thirds: CHAMPIONS_LEAGUE.bestThirds,
+        double_round: true,
+        auto_advance: true,
+        points_win: 3,
+        points_draw: 1,
+        points_loss: 0,
+        forfeit_score: 3,
+        tiebreakers: [...DEFAULT_TIEBREAKERS],
+      },
+      {
+        code: 'phase_finale',
+        name: 'Huitièmes de finale',
+        type: 'knockout',
+        source: 'groupes',
+        allow_byes: false,
+        penalties: true,
+        third_place: false,
+        seeding: 'cross_group',
       },
     ],
   };

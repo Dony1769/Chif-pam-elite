@@ -74,7 +74,7 @@ export function ChampionshipExperience({
     : null;
 
   return (
-    <div className="csf-ch" data-accent={accent}>
+    <div className="csf-ch" data-accent={accent} data-motion={accent === 'champions' ? 'champions' : undefined}>
       <header className="csf-ch-hero">
         <div className="csf-ch-hero__glow" aria-hidden />
         <div className="csf-ch-hero__top">
@@ -224,7 +224,14 @@ export function ChampionshipExperience({
             seasonId={season?.id ?? null}
           />
         ) : null}
-        {tab === 'standings' ? <StandingsPanel data={data} canManage={canManage} manageHref={manageHref} /> : null}
+        {tab === 'standings' ? (
+          <StandingsPanel
+            data={data}
+            canManage={canManage}
+            manageHref={manageHref}
+            champions={accent === 'champions'}
+          />
+        ) : null}
         {tab === 'matches' ? (
           <MatchesPanel
             data={data}

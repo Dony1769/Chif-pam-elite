@@ -122,6 +122,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   L'annuaire `/csfmmph/players` reste volontairement nu : avatar, pseudonyme, code, clic vers le profil.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
 
+## Ligue des Champions
+
+- Format : 24 players (les 4 premiers des 5 championnats + 4 barragistes), 6 groupes de 4
+  en aller-retour, les 2 premiers de chaque groupe et les 4 meilleurs troisièmes
+  rejoignent les huitièmes (16 équipes).
+- Plan : `championsLeaguePlan()` (`src/lib/csfmmph/cycle.ts`), phase de groupes avec
+  `qualifiers_per_group: 2` et `best_thirds: 4`, puis phase finale `knockout`.
+- Les groupes se lancent seuls à 24 participants (`launchGroupPhase` dans
+  `src/server/csfmmph/auto-season.ts`) via `csf_set_phase_groups`,
+  `csf_set_phase_entries`, `csf_generate_phase_fixtures`.
+- Le tableau des huitièmes se génère avec `groupKnockoutFixtures` (repêchage inclus)
+  puis `csf_add_knockout_fixtures`, qui rattache les matchs à la phase finale.
+- Design dédié : `data-motion="champions"` sur `.csf-ch` (aurore, titre doré,
+  anneau orbital, groupes en cascade) dans `championship.css`.
+
+## Départage (tous les championnats)
+
+Ordre officiel : points, confrontation directe (points puis différence), différence de
+buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h2h`,
+`h2h_diff`, `goal_diff`, `wins`, `goals_for`, `fewest_conceded`. Côté TS :
+`DEFAULT_TIEBREAKERS` (`formats.ts`) et `rankGroup` (`fixtures.ts`).
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

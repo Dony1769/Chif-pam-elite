@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
+import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { ensureEditionCalendars } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
@@ -391,9 +392,14 @@ export async function seedKnockoutAction(formData: FormData) {
     ]);
 
     const settings = (season?.settings_snapshot ?? {}) as Record<string, unknown>;
-    if (settings.kind !== 'groups_knockout') {
+    const plan = settings as unknown as FormatPlan;
+    const kind = settings.kind === 'custom'
+      ? String(settings.legacy_kind ?? settings.cycle_kind ?? '')
+      : String(settings.kind ?? '');
+    if (kind !== 'groups_knockout') {
       back(`/csfmmph/admin/championships/${championshipId}`, 'error', 'Ce format ne comporte pas de phase finale.');
     }
+    const groupConfig = groupPhaseConfig(plan);
 
     const groupMatches = matchRows ?? [];
     if (groupMatches.length === 0) {
@@ -435,11 +441,11 @@ export async function seedKnockoutAction(formData: FormData) {
 
     let fixtures;
     try {
-      fixtures = groupKnockoutFixtures(inputs, Number(settings.qualifiers_per_group ?? 2), {
+      fixtures = groupKnockoutFixtures(inputs, groupConfig.qualifiersPerGroup, {
         win: Number(settings.points_win ?? 3),
         draw: Number(settings.points_draw ?? 1),
         loss: Number(settings.points_loss ?? 0),
-      });
+      }, groupConfig.bestThirds);
     } catch (error) {
       back(
         `/csfmmph/admin/championships/${championshipId}`,

@@ -3,15 +3,18 @@
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import type { CsfPhaseStandingRow } from '@/lib/csfmmph/types';
+import { ChampionsGroups } from './ChampionsGroups';
 import { FormDots, TeamIdentity, ZoneTag, teamHref } from './parts';
 
-export function StandingsPanel({ data, canManage, manageHref }: {
+export function StandingsPanel({ data, canManage, manageHref, champions = false }: {
   data: ChampionshipPageData;
   canManage: boolean;
   manageHref: ((participationId: string) => string) | null;
+  champions?: boolean;
 }) {
   const { standings, phases, finalRanking, zoneLegend } = data;
-  const hasGroups = phases.some((phase) => phase.groups.some((group) => group.name !== null));
+  const groupPhases = phases.filter((phase) => phase.groups.some((group) => group.name !== null));
+  const hasGroups = groupPhases.length > 0;
 
   if (standings.length === 0) {
     return <Empty title="Aucun classement pour cette saison.">Le classement se construit à partir des résultats validés.</Empty>;
@@ -32,7 +35,11 @@ export function StandingsPanel({ data, canManage, manageHref }: {
 
       <StandingsTable rows={standings} canManage={canManage} manageHref={manageHref} />
 
-      {hasGroups ? (
+      {champions
+        ? groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)
+        : null}
+
+      {hasGroups && !champions ? (
         <section className="csf-ch-block">
           <header className="csf-ch-block__head">
             <h2 className="csf-ch-block__title">Phases et groupes</h2>

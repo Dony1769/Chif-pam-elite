@@ -1,4 +1,5 @@
 import type { FixtureDraft } from './types';
+import { groupPhaseConfig, type FormatPlan } from './formats';
 
 const BYE = '__BYE__';
 
@@ -156,7 +157,7 @@ export type GroupResultInput = {
   away_score: number;
 };
 
-type GroupRow = {
+export type GroupRow = {
   id: string;
   group: string;
   played: number;
@@ -168,22 +169,11 @@ type GroupRow = {
   points: number;
 };
 
-function compareGroupRows(a: GroupRow, b: GroupRow): number {
-  return b.points - a.points
-    || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst)
-    || b.goalsFor - a.goalsFor
-    || b.wins - a.wins
-    || a.id.localeCompare(b.id);
-}
+export type GroupTable = { group: string; rows: GroupRow[] };
 
-export function groupKnockoutFixtures(
-  results: GroupResultInput[],
-  qualifiersPerGroup: number,
-  points = { win: 3, draw: 1, loss: 0 },
-): FixtureDraft[] {
-  if (results.length === 0) throw new Error('Aucun résultat de groupe validé.');
-  if (qualifiersPerGroup < 1) throw new Error('Nombre de qualifiés invalide.');
+type Points = { win: number; draw: number; loss: number };
 
+function tableOf(results: GroupResultInput[], points: Points) {
   const table = new Map<string, GroupRow>();
   const row = (id: string, group: string): GroupRow => {
     const key = `${group}:${id}`;
@@ -196,7 +186,6 @@ export function groupKnockoutFixtures(
     table.set(key, created);
     return created;
   };
-
   for (const result of results) {
     if (!result.home_participation_id || !result.away_participation_id) continue;
     const home = row(result.home_participation_id, result.group_name);
@@ -224,18 +213,124 @@ export function groupKnockoutFixtures(
       away.points += points.draw;
     }
   }
+  return table;
+}
 
-  const groups = [...new Set(results.map((result) => result.group_name))].sort();
-  const qualified: Array<{ id: string; group: string; position: number }> = [];
+/** Bilan des confrontations directes entre les équipes à égalité de points. */
+function headToHead(row: GroupRow, tied: Set<string>, results: GroupResultInput[], points: Points) {
+  let pts = 0;
+  let diff = 0;
+  for (const result of results) {
+    if (result.group_name !== row.group) continue;
+    const home = result.home_participation_id;
+    const away = result.away_participation_id;
+    if (!home || !away || !tied.has(home) || !tied.has(away)) continue;
+    if (home !== row.id && away !== row.id) continue;
+    const own = home === row.id ? result.home_score : result.away_score;
+    const other = home === row.id ? result.away_score : result.home_score;
+    pts += own > other ? points.win : own === other ? points.draw : points.loss;
+    diff += own - other;
+  }
+  return { pts, diff };
+}
 
-  for (const group of groups) {
-    const rows = [...table.values()].filter((entry) => entry.group === group).sort(compareGroupRows);
-    if (rows.length < qualifiersPerGroup) {
-      throw new Error(`Groupe ${group} incomplet pour déterminer les qualifiés.`);
+/**
+ * Ordre officiel CSFMMPH : points, confrontation directe, différence de buts,
+ * victoires, buts marqués, buts encaissés.
+ */
+function rankGroup(rows: GroupRow[], results: GroupResultInput[], points: Points): GroupRow[] {
+  const ranked: GroupRow[] = [];
+  const byPoints = [...rows].sort((a, b) => b.points - a.points);
+  let index = 0;
+  while (index < byPoints.length) {
+    const value = byPoints[index].points;
+    const tied = byPoints.filter((row) => row.points === value);
+    index += tied.length;
+    if (tied.length === 1) {
+      ranked.push(tied[0]);
+      continue;
     }
-    rows.slice(0, qualifiersPerGroup).forEach((entry, position) => {
-      qualified.push({ id: entry.id, group, position });
+    const ids = new Set(tied.map((row) => row.id));
+    const h2h = new Map(tied.map((row) => [row.id, headToHead(row, ids, results, points)]));
+    tied.sort((a, b) => {
+      const left = h2h.get(a.id)!;
+      const right = h2h.get(b.id)!;
+      return right.pts - left.pts
+        || right.diff - left.diff
+        || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst)
+        || b.wins - a.wins
+        || b.goalsFor - a.goalsFor
+        || a.goalsAgainst - b.goalsAgainst
+        || a.id.localeCompare(b.id);
     });
+    ranked.push(...tied);
+  }
+  return ranked;
+}
+
+/** Tables de tous les groupes, dans l'ordre officiel de départage. */
+export function groupTables(results: GroupResultInput[], points: Points = { win: 3, draw: 1, loss: 0 }): GroupTable[] {
+  const table = tableOf(results, points);
+  const groups = [...new Set(results.map((result) => result.group_name))].sort();
+  return groups.map((group) => ({
+    group,
+    rows: rankGroup(
+      [...table.values()].filter((entry) => entry.group === group),
+      results,
+      points,
+    ),
+  }));
+}
+
+/** Meilleurs troisièmes (ou N-ièmes) toutes poules confondues. */
+export function bestPlacedAcrossGroups(
+  results: GroupResultInput[],
+  position: number,
+  points: Points = { win: 3, draw: 1, loss: 0 },
+): GroupRow[] {
+  const candidates = groupTables(results, points)
+    .map((table) => table.rows[position])
+    .filter((row): row is GroupRow => Boolean(row));
+  return candidates.sort((a, b) =>
+    b.points - a.points
+    || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst)
+    || b.wins - a.wins
+    || b.goalsFor - a.goalsFor
+    || a.goalsAgainst - b.goalsAgainst
+    || a.group.localeCompare(b.group));
+}
+
+/**
+ * Tableau final issu des groupes : qualifiés directs de chaque poule puis
+ * meilleurs troisièmes repêchés, croisés pour éviter un même groupe.
+ */
+export function groupKnockoutFixtures(
+  results: GroupResultInput[],
+  qualifiersPerGroup: number,
+  points: Points = { win: 3, draw: 1, loss: 0 },
+  bestThirds = 0,
+): FixtureDraft[] {
+  if (results.length === 0) throw new Error('Aucun résultat de groupe validé.');
+  if (qualifiersPerGroup < 1) throw new Error('Nombre de qualifiés invalide.');
+  if (bestThirds < 0) throw new Error('Repêchage des troisièmes invalide.');
+
+  const tables = groupTables(results, points);
+  for (const table of tables) {
+    if (table.rows.length < qualifiersPerGroup + (bestThirds > 0 ? 1 : 0)) {
+      throw new Error(`Groupe ${table.group} incomplet pour déterminer les qualifiés.`);
+    }
+  }
+
+  const qualified: Array<{ id: string; group: string; position: number; row: GroupRow }> = [];
+  for (const table of tables) {
+    table.rows.slice(0, qualifiersPerGroup).forEach((row, position) => {
+      qualified.push({ id: row.id, group: table.group, position, row });
+    });
+  }
+  if (bestThirds > 0) {
+    const extra = bestPlacedAcrossGroups(results, qualifiersPerGroup, points).slice(0, bestThirds);
+    if (extra.length < bestThirds) throw new Error('Pas assez de troisièmes pour le repêchage.');
+    for (const row of extra) qualified.push({ id: row.id, group: row.group, position: qualifiersPerGroup, row });
   }
 
   const size = qualified.length;
@@ -244,69 +339,45 @@ export function groupKnockoutFixtures(
     throw new Error('Le nombre de qualifiés doit être une puissance de 2 (4, 8, 16…).');
   }
 
-  // Croisement : un premier de groupe évite autant que possible un qualifié
-  // issu du même groupe. Les autres qualifiés complètent le tableau.
-  const pairs: Array<[string, string]> = [];
-  const firsts = qualified
-    .filter((entry) => entry.position === 0)
-    .sort((a, b) => a.group.localeCompare(b.group));
-  const others = qualified
-    .filter((entry) => entry.position > 0)
-    .sort((a, b) => a.position - b.position || a.group.localeCompare(b.group));
+  const strength = (entry: typeof qualified[number]) =>
+    entry.position * 1000 - entry.row.points * 10 - (entry.row.goalsFor - entry.row.goalsAgainst);
 
-  if (firsts.length === qualified.length) {
-    const ordered = [...qualified].sort((a, b) => a.group.localeCompare(b.group));
-    while (ordered.length > 0) {
-      const first = ordered.shift();
-      const second = ordered.shift();
-      if (first && second) pairs.push([first.id, second.id]);
-      else if (first) pairs.push([first.id, '__BYE__']);
-    }
-  } else {
-    for (const seed of firsts) {
-      let opponentIndex = others.findIndex((entry) => entry.group !== seed.group);
-      if (opponentIndex < 0) opponentIndex = 0;
-      const opponent = others.splice(opponentIndex, 1)[0];
-      pairs.push([seed.id, opponent ? opponent.id : '__BYE__']);
-    }
-    while (others.length > 0) {
-      const first = others.shift();
-      const second = others.shift();
-      if (first && second) pairs.push([first.id, second.id]);
-      else if (first) pairs.push([first.id, '__BYE__']);
-    }
+  const winners = qualified.filter((entry) => entry.position === 0)
+    .sort((a, b) => a.group.localeCompare(b.group));
+  const others = qualified.filter((entry) => entry.position > 0)
+    .sort((a, b) => strength(a) - strength(b));
+
+  const pairs: Array<[string, string]> = [];
+  const takeOpponent = (seed: typeof qualified[number]) => {
+    let index = others.findIndex((entry) => entry.group !== seed.group);
+    if (index < 0) index = 0;
+    return others.splice(index, 1)[0];
+  };
+  for (const seed of winners) {
+    const opponent = takeOpponent(seed);
+    pairs.push([seed.id, opponent ? opponent.id : '__BYE__']);
+  }
+  while (others.length > 0) {
+    const first = others.shift()!;
+    const index = others.findIndex((entry) => entry.group !== first.group);
+    const second = index >= 0 ? others.splice(index, 1)[0] : others.shift();
+    pairs.push([first.id, second ? second.id : '__BYE__']);
   }
 
   const fixtures: FixtureDraft[] = [];
   const firstBase = size / 2;
   pairs.slice(0, firstBase).forEach(([home, away], index) => {
-    if (home === '__BYE__' || away === '__BYE__') {
-      const winner = home === '__BYE__' ? away : home;
-      const parent = Math.floor((firstBase + index) / 2);
-      const side = (firstBase + index) % 2 === 0 ? 'home' : 'away';
-      fixtures.push({
-        stage: 'knockout',
-        round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
-        matchday: null,
-        group_name: null,
-        bracket_slot: firstBase + index,
-        leg: 1,
-        home_participation_id: side === 'home' ? winner : null,
-        away_participation_id: side === 'away' ? winner : null,
-      });
-      void parent;
-    } else {
-      fixtures.push({
-        stage: 'knockout',
-        round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
-        matchday: null,
-        group_name: null,
-        bracket_slot: firstBase + index,
-        leg: 1,
-        home_participation_id: home,
-        away_participation_id: away,
-      });
-    }
+    const slot = firstBase + index;
+    fixtures.push({
+      stage: 'knockout',
+      round_label: ROUND_LABELS[firstBase] ?? 'Tour 1',
+      matchday: null,
+      group_name: null,
+      bracket_slot: slot,
+      leg: 1,
+      home_participation_id: home === '__BYE__' ? null : home,
+      away_participation_id: away === '__BYE__' ? null : away,
+    });
   });
 
   for (let round = 2; round <= Math.log2(size); round += 1) {
@@ -341,9 +412,10 @@ export function buildFixtures(
     case 'knockout_single':
       return knockout(ids, Boolean(settings.allow_byes));
     case 'groups':
-      return groupStage(ids, Number(settings.groups ?? 2), false);
-    case 'groups_knockout':
-      return groupStage(ids, Number(settings.groups ?? 2), false);
+    case 'groups_knockout': {
+      const config = groupPhaseConfig(settings as unknown as FormatPlan);
+      return groupStage(ids, config.groups, config.doubleRound);
+    }
     default:
       throw new Error(`Format non pris en charge : ${kind}`);
   }
