@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cycleFixtureKind, isRosterComplete } from '@/lib/csfmmph/cycle';
 import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
-import { buildFixtures, groupStage } from '@/lib/csfmmph/fixtures';
+import { buildFixtures, groupKnockoutFixtures, groupStage, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 
 export type AutoCalendarResult = { launched: boolean; fixtures: number; reason: string };
 
@@ -131,6 +131,78 @@ export async function ensureSeasonCalendar(
   const { error } = await supabase.rpc('csf_replace_fixtures', { p_season_id: seasonId, p_fixtures: fixtures });
   if (error) return { launched: false, fixtures: 0, reason: error.message };
   return { launched: true, fixtures: fixtures.length, reason: '' };
+}
+
+/**
+ * Sème la phase finale dès que le dernier match de groupe est validé.
+ * Best-effort : la RPC refuse une seconde génération, l'erreur est ignorée.
+ */
+export async function ensureKnockoutSeeding(
+  supabase: SupabaseClient,
+  seasonId: string,
+): Promise<number> {
+  const [{ data: season }, { data: matches }] = await Promise.all([
+    supabase.from('csf_seasons').select('settings_snapshot, status').eq('id', seasonId).maybeSingle(),
+    supabase
+      .from('csf_matches')
+      .select('id, stage, status, group_name, home_participation_id, away_participation_id')
+      .eq('season_id', seasonId),
+  ]);
+  if (!season) return 0;
+
+  const settings = (season.settings_snapshot ?? {}) as Record<string, unknown>;
+  const kind = settings.kind === 'custom'
+    ? String(settings.legacy_kind ?? settings.cycle_kind ?? '')
+    : String(settings.kind ?? '');
+  if (kind !== 'groups_knockout') return 0;
+  if (!['scheduled', 'running'].includes(String(season.status))) return 0;
+
+  const rows = matches ?? [];
+  if (rows.some((match) => match.stage === 'knockout')) return 0;
+  const groupMatches = rows.filter((match) => match.stage === 'group');
+  if (groupMatches.length === 0) return 0;
+  if (groupMatches.some((match) => !['validated', 'forfeit'].includes(String(match.status)))) return 0;
+
+  const matchIds = groupMatches.map((match) => match.id as string);
+  const { data: resultRows } = await supabase
+    .from('csf_match_results')
+    .select('match_id, home_score, away_score')
+    .in('match_id', matchIds)
+    .eq('is_current', true);
+  const resultMap = new Map((resultRows ?? []).map((row) => [row.match_id as string, row]));
+
+  const inputs: GroupResultInput[] = [];
+  for (const match of groupMatches) {
+    const result = resultMap.get(match.id as string);
+    if (!result || !match.group_name || !match.home_participation_id || !match.away_participation_id) continue;
+    inputs.push({
+      group_name: match.group_name as string,
+      home_participation_id: match.home_participation_id as string,
+      away_participation_id: match.away_participation_id as string,
+      home_score: Number(result.home_score),
+      away_score: Number(result.away_score),
+    });
+  }
+  if (inputs.length !== groupMatches.length) return 0;
+
+  const config = groupPhaseConfig(settings as unknown as FormatPlan);
+  let fixtures;
+  try {
+    fixtures = groupKnockoutFixtures(inputs, config.qualifiersPerGroup, {
+      win: Number(settings.points_win ?? 3),
+      draw: Number(settings.points_draw ?? 1),
+      loss: Number(settings.points_loss ?? 0),
+    }, config.bestThirds);
+  } catch {
+    return 0;
+  }
+
+  const { data, error } = await supabase.rpc('csf_add_knockout_fixtures', {
+    p_season_id: seasonId,
+    p_fixtures: fixtures,
+  });
+  if (error) return 0;
+  return Number(data ?? fixtures.length);
 }
 
 /**

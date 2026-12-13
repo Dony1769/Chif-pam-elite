@@ -57,14 +57,17 @@ export function ParticipantsIdentity({
 
   const rows = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return participants.filter((participant) => {
-      if (filter === 'missing' && participant.club_id) return false;
-      if (filter === 'assigned' && !participant.club_id) return false;
-      if (!term) return true;
-      return [participant.nickname, participant.community_code, participant.club_name]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(term));
-    });
+    return participants
+      .filter((participant) => {
+        if (filter === 'missing' && participant.club_id) return false;
+        if (filter === 'assigned' && !participant.club_id) return false;
+        if (!term) return true;
+        return [participant.nickname, participant.community_code, participant.club_name]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(term));
+      })
+      .sort((left, right) => Number(Boolean(left.club_id)) - Number(Boolean(right.club_id))
+        || left.nickname.localeCompare(right.nickname));
   }, [participants, query, filter]);
 
   useEffect(() => {

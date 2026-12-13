@@ -3,7 +3,7 @@ import { ActionForm } from '@/components/csfmmph/ActionForm';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ParticipantsIdentity } from '@/components/csfmmph/admin/ParticipantsIdentity';
-import { CsfLogo, Empty, SectionHead, StandingsTable, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { CsfLogo, Empty, SectionHead, StandingsTable, StatusBadge } from '@/components/csfmmph/ui';
 import type { CsfChampionship, CsfSeason, CsfStandingRow } from '@/lib/csfmmph/types';
 import { getSeasonStandings } from '@/server/csfmmph/data';
 import { csfServerClient } from '@/server/csfmmph/client';
@@ -17,7 +17,6 @@ import {
   validateResultAction,
 } from '../../../actions';
 import {
-  generatePhaseAction,
   placePendingQualificationsAction,
   fillSeasonClubsAction,
   setSeasonClubsAction,
@@ -82,7 +81,6 @@ export default async function ChampionshipAdminPage({
   let matches: Array<Record<string, unknown>> = [];
   let results = new Map<string, { home_score: number; away_score: number }>();
   let standings: CsfStandingRow[] = [];
-  let phases: Array<Record<string, unknown>> = [];
 
   if (selectedSeason) {
     const [
@@ -90,18 +88,15 @@ export default async function ChampionshipAdminPage({
       { data: clubRows, error: clubError },
       { data: matchRows },
       standingsRows,
-      { data: phaseRows },
     ] = await Promise.all([
       supabase.rpc('csf_admin_participations', { p_season_id: selectedSeason.id }),
       supabase.rpc('csf_admin_season_clubs', { p_season_id: selectedSeason.id }),
       supabase.from('csf_matches').select('*').eq('season_id', selectedSeason.id).order('matchday', { ascending: true, nullsFirst: false }),
       getSeasonStandings(selectedSeason.id),
-      supabase.from('csf_season_phases').select('*').eq('season_id', selectedSeason.id).order('ordinal'),
     ]);
     loadError = participantError?.message ?? clubError?.message ?? null;
     participants = (participantRows ?? []) as AdminParticipant[];
     clubs = (clubRows ?? []) as AdminClubOption[];
-    phases = phaseRows ?? [];
     matches = matchRows ?? [];
     standings = standingsRows ?? [];
 
@@ -114,6 +109,17 @@ export default async function ChampionshipAdminPage({
         .eq('is_current', true);
       results = new Map((resultRows ?? []).map((r) => [r.match_id as string, { home_score: r.home_score, away_score: r.away_score }]));
     }
+  }
+
+  let pendingQualifications = 0;
+  if (selectedSeason) {
+    const { count } = await supabase
+      .from('csf_qualifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('target_championship_id', id)
+      .in('status', ['pending', 'waitlisted'])
+      .or(`target_season_id.is.null,target_season_id.eq.${selectedSeason.id}`);
+    pendingQualifications = count ?? 0;
   }
 
   const participationMap = new Map(participants.map((p) => [p.participation_id, p]));
@@ -132,6 +138,7 @@ export default async function ChampionshipAdminPage({
   const groupMatches = matches.filter((match) => match.stage === 'group');
   const groupReady = groupMatches.length > 0
     && groupMatches.every((match) => ['validated', 'forfeit'].includes(String(match.status)));
+  const needsKnockout = seasonKind === 'groups_knockout' && !hasKnockout && groupReady;
 
   return (
     <>
@@ -142,7 +149,22 @@ export default async function ChampionshipAdminPage({
             <h1 className="csf-h1">{championshipRow.name}</h1>
             <div className="csf-row">
               <StatusBadge status={championshipRow.status} />
-              <span className="csf-small csf-muted">{seasonList.length} saison(s)</span>
+              {seasonList.length > 1 ? (
+                <div className="csf-season-switch" aria-label="Choisir la saison">
+                  {seasonList.map((season) => (
+                    <Link
+                      key={season.id}
+                      href={`/csfmmph/admin/championships/${id}?season=${season.id}`}
+                      className={`csf-season-pill${season.id === selectedSeason?.id ? ' is-active' : ''}`}
+                      aria-current={season.id === selectedSeason?.id ? 'true' : undefined}
+                    >
+                      {season.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : selectedSeason ? (
+                <span className="csf-small csf-muted">Saison {selectedSeason.label}</span>
+              ) : null}
             </div>
           </div>
           <div className="csf-actions">
@@ -171,95 +193,37 @@ export default async function ChampionshipAdminPage({
 
       {selectedSeason ? (
         <>
-          <section className="csf-card">
-            <div className="csf-spread">
-              <div>
-                <div className="csf-kicker">{seasonLocked ? 'Saison clôturée' : 'Saison en cours'}</div>
-                <h2 className="csf-h2">{selectedSeason.label}</h2>
-                <p className="csf-small csf-muted">
-                  {formatDate(selectedSeason.start_date)} → {formatDate(selectedSeason.end_date)} ·{' '}
-                  {selectedSeason.participant_count} participants · {selectedSeason.match_count} matchs
-                </p>
-                <p className="csf-hint">
-                  {seasonLocked
-                    ? 'Les résultats restent corrigeables tant que la saison suivante n’est pas lancée. Chaque correction est justifiée et versionnée.'
-                    : selectedSeason.status === 'registration'
-                      ? 'Inscriptions ouvertes : le calendrier se génère seul dès que l’effectif est complet.'
-                      : selectedSeason.match_count === 0
-                        ? 'Effectif complet : le calendrier se génère automatiquement.'
-                        : 'La saison se clôture seule quand le dernier match est validé.'}
-                </p>
-                {seasonList.length > 1 ? (
-                  <div className="csf-row" style={{ marginTop: 10 }}>
-                    <span className="csf-small csf-muted">Autres saisons :</span>
-                    {seasonList
-                      .filter((season) => season.id !== selectedSeason.id)
-                      .map((season) => (
-                        <Link
-                          key={season.id}
-                          href={`/csfmmph/admin/championships/${id}?season=${season.id}`}
-                          className="csf-btn csf-btn--ghost csf-btn--sm"
-                        >
-                          {season.label}
-                        </Link>
-                      ))}
-                  </div>
-                ) : null}
-              </div>
-              <div className="csf-actions">
-                <StatusBadge status={selectedSeason.status} />
-                <Link href={`/csfmmph/seasons/${selectedSeason.id}`} className="csf-btn csf-btn--ghost csf-btn--sm">Vue publique</Link>
-              </div>
-            </div>
-            {seasonKind === 'groups_knockout' && !hasKnockout && !seasonLocked ? (
-              <div className="csf-row" style={{ marginTop: 12 }}>
-                {groupReady ? (
+          {!seasonLocked && (needsKnockout || pendingQualifications > 0) ? (
+            <section className="csf-todo" aria-label="Actions en attente">
+              {needsKnockout ? (
+                <div className="csf-todo__row">
+                  <span className="csf-todo__text">
+                    Tous les matchs de groupe sont validés : le tableau final peut être semé.
+                  </span>
                   <ActionForm action={seedKnockoutAction}>
                     <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                    <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Générer les phases finales</button>
+                    <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">
+                      Générer les phases finales
+                    </button>
                   </ActionForm>
-                ) : (
-                  <span className="csf-small csf-muted">Validez tous les matchs de groupe pour générer les phases finales.</span>
-                )}
-              </div>
-            ) : null}
-          </section>
-
-          {phases.length > 0 ? (
-            <section className="csf-section">
-              <SectionHead kicker="Architecture" title="Phases et calendriers" />
-              <div className="csf-grid">
-                {phases.map((phase) => {
-                  const phaseMatches = matches.filter((match) => match.phase_id === phase.id);
-                  const done = phaseMatches.filter((match) => ['validated', 'forfeit', 'cancelled'].includes(String(match.status))).length;
-                  return (
-                    <div key={phase.id as string} className="csf-card">
-                      <div className="csf-card-head">
-                        <div>
-                          <div className="csf-kicker">Phase {String(phase.ordinal)} · {String(phase.phase_type)}</div>
-                          <h3 className="csf-card-title">{String(phase.name)}</h3>
-                        </div>
-                        <StatusBadge status={String(phase.status)} />
-                      </div>
-                      <p className="csf-small csf-muted">{done} / {phaseMatches.length} match(s) traité(s)</p>
-                      <ActionForm action={generatePhaseAction}>
-                        <input type="hidden" name="seasonId" value={selectedSeason.id} />
-                        <input type="hidden" name="phaseId" value={phase.id as string} />
-                        <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">
-                          {phaseMatches.length > 0 ? 'Régénérer la phase' : 'Générer la phase'}
-                        </button>
-                      </ActionForm>
-                    </div>
-                  );
-                })}
-              </div>
-              <ActionForm action={placePendingQualificationsAction} style={{ marginTop: 12 }}>
-                <input type="hidden" name="targetSeasonId" value={selectedSeason.id} />
-                <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">Placer les qualifications en attente</button>
-              </ActionForm>
+                </div>
+              ) : null}
+              {pendingQualifications > 0 ? (
+                <div className="csf-todo__row">
+                  <span className="csf-todo__text">
+                    {pendingQualifications} qualification{pendingQualifications > 1 ? 's' : ''} en attente
+                    de placement dans cette saison.
+                  </span>
+                  <ActionForm action={placePendingQualificationsAction}>
+                    <input type="hidden" name="targetSeasonId" value={selectedSeason.id} />
+                    <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">
+                      Placer les qualifications
+                    </button>
+                  </ActionForm>
+                </div>
+              ) : null}
             </section>
           ) : null}
-
           <div className="csf-grid">
             <section className="csf-section">
               <SectionHead kicker="Participants" title="Sélection des players" />

@@ -6,7 +6,7 @@ import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
-import { ensureEditionCalendars } from '@/server/csfmmph/auto-season';
+import { ensureEditionCalendars, ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import {
   canManageChampionship,
@@ -176,6 +176,7 @@ export async function submitResultAction(formData: FormData) {
     if (match?.phase_id) {
       await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
     }
+    await ensureKnockoutSeeding(supabase, seasonId);
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
@@ -194,6 +195,7 @@ export async function validateResultAction(formData: FormData) {
     if (match?.phase_id) {
       await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
     }
+    await ensureKnockoutSeeding(supabase, seasonId);
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
@@ -212,6 +214,7 @@ export async function declareForfeitAction(formData: FormData) {
       p_reason: String(formData.get('reason') ?? ''),
     });
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Forfait impossible.'));
+    await ensureKnockoutSeeding(supabase, seasonId);
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Forfait enregistré.');

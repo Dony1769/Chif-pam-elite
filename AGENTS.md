@@ -248,6 +248,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Candidatures : la file de travail est `pending` + `waitlisted`. Une candidature acceptée n'est jamais
   comptée dans « À traiter » ni affichée par défaut ; elle reste consultable via l'onglet Acceptées.
   La page `/csfmmph/admin/applications` regroupe les dossiers par championnat (`status=open` par défaut).
+- La page de gestion d'un championnat ne montre plus de carte « saison en cours » ni de section
+  « phases et calendriers » : la saison se choisit par pastilles dans l'en-tête, et le calendrier, les
+  matchs puis le tableau final se génèrent seuls (`ensureSeasonCalendar`, `ensureKnockoutSeeding`).
+  Seules les actions réellement en attente apparaissent (tableau final à semer, qualifications à placer).
 - Identité des players (`/csfmmph/admin/championships/[id]`) : la liste est repliée (accordéon
   `<details>`), avec recherche et filtres Tous / Sans club / Avec club. Les players sans club sont
   signalés en ambre (badge + liseré) ; la fiche s'ouvre au clic sur le nom.

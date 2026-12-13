@@ -4583,3 +4583,49 @@ a.csf-honours__row:hover { background: rgba(216, 180, 90, 0.06); }
   .csf-id-row__body { animation: none; }
   .csf-id-row__chevron { transition: none; }
 }
+
+/* Sélecteur de saison compact et actions contextuelles de la gestion */
+
+.csf-season-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.csf-season-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--csf-line);
+  color: var(--csf-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.csf-season-pill:hover { color: var(--csf-text); border-color: var(--csf-line-strong); }
+
+.csf-season-pill.is-active {
+  color: #201804;
+  background: linear-gradient(135deg, var(--csf-gold-2), var(--csf-gold));
+  border-color: transparent;
+}
+
+.csf-todo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(216, 180, 90, 0.28);
+  background: linear-gradient(120deg, rgba(216, 180, 90, 0.1), rgba(255, 255, 255, 0.02));
+}
+
+.csf-todo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.csf-todo__text { font-size: 12.5px; line-height: 1.45; color: var(--csf-text); }
+
+.csf-todo__row form { margin: 0; }
