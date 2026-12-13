@@ -1061,11 +1061,14 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
 }
 
 .csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active {
-  color: #fff7e0;
+  color: #120d02;
+  background: linear-gradient(135deg, #fff3cf, var(--csf-cl-gold) 55%, var(--csf-cl-gold-deep));
+  box-shadow: 0 10px 26px rgba(244, 214, 138, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .csf-ch[data-motion="champions"] .csf-ch-tabs__btn.is-active::after {
-  background: linear-gradient(90deg, transparent, var(--csf-cl-gold), transparent);
+  background: linear-gradient(90deg, transparent, #fff3cf, transparent);
+  opacity: 0.75;
   animation: csf-cl-underline 3.4s ease-in-out infinite;
 }
 
