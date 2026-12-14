@@ -257,6 +257,19 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Le sitemap déclare aussi chaque championnat (`listChampionships`), pas seulement les routes
   fixes de `PUBLIC_ROUTES`.
 
+## Notifications push
+
+- Trois objets : `csf_push_subscriptions` (un abonnement par appareil),
+  `csf_push_outbox` (file d'envoi), `csf_push_enqueue` (porte d'entrée).
+- Les déclencheurs SQL n'empilent que des lignes ; l'envoi réseau vit dans
+  `src/server/csfmmph/push.ts` et utilise `VAPID_PRIVATE_KEY`, jamais la base.
+- Envoi immédiat via `after()` (`push-kick.ts`) dans les actions de mutation ;
+  cron quotidien en rattrapage.
+- Un déclencheur qui échoue ne doit jamais faire échouer l'action métier.
+- Sur iPhone, le push exige iOS 16.4+ et l'installation sur l'écran d'accueil :
+  ne pas promettre mieux dans l'interface.
+- Runbook : `docs/CSFMMPH_PUSH.md`.
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

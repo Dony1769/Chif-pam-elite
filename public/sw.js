@@ -84,58 +84,51 @@ self.addEventListener("push", (event) => {
   } catch {
     return;
   }
+  if (!payload) return;
 
-  // Si c'est une notif CHIF PAM
-  if (payload && (payload.title || payload.message)) {
-      const title = payload.title || "CHIF PAM ⚡";
-      const options = {
-        body: payload.message || payload.body || "Nouvelle information disponible !",
-        icon: "/icons/icon-192.png", 
-        badge: "/icons/icon-192.png",
-        vibrate: [200, 100, 200],
-        tag: "chif-pam-notif", // Tag unique pour ne pas empiler les notifs
+  // CSFMMPH fournit sa propre icône et son propre regroupement ; ChifPam garde
+  // son comportement d'origine quand aucun indicateur n'est présent.
+  const isCsf = payload.source === "csfmmph";
+  const fallbackIcon = isCsf ? "/icons/csf-192.png" : "/icons/icon-192.png";
+
+  event.waitUntil(
+    self.registration.showNotification(
+      payload.title || (isCsf ? "CSFMMPH" : "CHIF PAM ⚡"),
+      {
+        body: payload.body || payload.message || "Nouvelle information disponible !",
+        icon: payload.icon || fallbackIcon,
+        badge: payload.badge || (isCsf ? "/icons/csf-96.png" : "/icons/icon-192.png"),
+        vibrate: isCsf ? [120, 60, 120] : [200, 100, 200],
+        tag: payload.tag || (isCsf ? "csfmmph" : "chif-pam-notif"),
         renotify: true,
-        data: { 
-            url: payload.url || "/client/notifications"
-        }
-      };
-
-      event.waitUntil(
-        self.registration.showNotification(title, options)
-      );
-  }
+        data: { url: payload.url || (isCsf ? "/csfmmph" : "/client/notifications") },
+      }
+    )
+  );
 });
 
 // 3. GESTION DES CLICS (Le plus important pour l'UX)
 self.addEventListener("notificationclick", (event) => {
   const notification = event.notification;
-  
-  // On ne gère que NOS notifications
-  if (notification.tag === "chif-pam-notif") {
-      event.notification.close(); // On ferme la notif
+  const targetUrl = (notification.data && notification.data.url) || "/client/notifications";
 
-      const targetUrl = notification.data.url || "/client/notifications";
+  notification.close();
 
-      // Logique pour rouvrir l'app ou mettre le focus
-      event.waitUntil(
-        clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-          // A. Chercher si un onglet est déjà ouvert
-          for (const client of clientList) {
-            const clientUrl = new URL(client.url, self.location.origin).pathname;
-            // Si on est sur le site (peu importe la page exact), on focus
-            if (client.url.includes(self.location.origin) && "focus" in client) {
-              // Si on veut rediriger vers la page spécifique :
-              if (client.navigate) {
-                  client.navigate(targetUrl);
-              }
-              return client.focus();
-            }
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      // A. Chercher si un onglet est déjà ouvert
+      for (const client of clientList) {
+        if (client.url.includes(self.location.origin) && "focus" in client) {
+          if (client.navigate) {
+            client.navigate(targetUrl);
           }
-          // B. Sinon, ouvrir une nouvelle fenêtre
-          if (clients.openWindow) {
-            return clients.openWindow(targetUrl);
-          }
-        })
-      );
-  }
+          return client.focus();
+        }
+      }
+      // B. Sinon, ouvrir une nouvelle fenêtre
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
 });

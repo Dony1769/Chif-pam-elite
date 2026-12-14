@@ -10,6 +10,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { ensureEditionCalendars, ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import { ensureSupercupEdition } from '@/server/csfmmph/specials';
+import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
 import {
   canManageChampionship,
   getCsfSession,
@@ -202,6 +203,7 @@ export async function validateResultAction(formData: FormData) {
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    scheduleCsfPushDispatch();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat validé et classement actualisé.');
   });
 }
@@ -278,6 +280,7 @@ export async function saveAnnouncementAction(formData: FormData) {
     if (error) back(returnTo, 'error', errorMessage(error, 'Publication impossible.'));
     revalidatePath('/csfmmph/news');
     revalidatePath('/csfmmph/admin/announcements');
+    scheduleCsfPushDispatch();
     back(returnTo, 'ok', 'Publication enregistrée.');
   });
 }
@@ -383,6 +386,7 @@ export async function correctResultAction(formData: FormData) {
     });
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Correction impossible.'));
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    scheduleCsfPushDispatch();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat corrigé et journalisé.');
   });
 }

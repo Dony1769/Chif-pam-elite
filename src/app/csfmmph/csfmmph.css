@@ -5841,3 +5841,41 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   overflow: hidden;
 }
 .csf-institution-figures .csf-kpi { background: rgba(8, 14, 26, 0.94); }
+
+/* Alertes push --------------------------------------------------------------- */
+.csf-push {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.csf-push__body {
+  display: grid;
+  gap: 6px;
+  max-width: 62ch;
+}
+
+.csf-push__lead {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--csf-text);
+}
+
+.csf-push .csf-alert {
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .csf-push {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .csf-push .csf-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

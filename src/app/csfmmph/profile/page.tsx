@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AvatarUploader } from '@/components/csfmmph/AvatarUploader';
 import { GuideSettings } from '@/components/csfmmph/GuideSettings';
+import { PushAlerts } from '@/components/csfmmph/PushAlerts';
 import { CsfLogo, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { memberAccentStyle } from '@/lib/csfmmph/accent';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
@@ -115,6 +116,13 @@ export default async function ProfilePage({
           )}
         </section>
       </div>
+
+      <section className="csf-section" id="alertes">
+        <SectionHead kicker="Alertes" title="Notifications sur votre téléphone" />
+        <div className="csf-card">
+          <PushAlerts />
+        </div>
+      </section>
 
       <section className="csf-section" id="guide" data-csf-tour="profile-guide">
         <SectionHead kicker="Préférences" title="Guide de prise en main" />

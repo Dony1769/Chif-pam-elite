@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/generate-pari",
       "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/csfmmph/push/dispatch",
+      "schedule": "0 4 * * *"
     }
   ]
 }
