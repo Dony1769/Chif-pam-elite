@@ -23,6 +23,7 @@ export const PUBLIC_ROUTES: { path: string; priority: number; freq: "daily" | "w
   { path: "/legal/confidentialite", priority: 0.3, freq: "yearly" },
   { path: "/legal/mention-legales", priority: 0.3, freq: "yearly" },
   { path: "/csfmmph", priority: 1, freq: "daily" },
+  { path: "/csfmmph/institution", priority: 0.7, freq: "monthly" },
   { path: "/csfmmph/championships", priority: 0.9, freq: "daily" },
   { path: "/csfmmph/players", priority: 0.8, freq: "daily" },
   { path: "/csfmmph/hall-of-fame", priority: 0.7, freq: "weekly" },

@@ -243,6 +243,20 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   sont connus. Si le champion d'Europe est aussi champion de sa ligue, le vice-champion remplace sa place.
 - La phase éliminatoire se joue en match unique ; l'aller-retour n'existe qu'en phase de groupes.
 
+## Identité publique et référencement
+
+- `src/lib/csfmmph/institution.ts` est la source unique de l'identité : nom, développement de
+  l'acronyme, description, URL, logo, sujets d'autorité. Les métadonnées, les données
+  structurées et la page institution en dérivent — ne pas réécrire ces libellés ailleurs.
+- Le layout CSFMMPH injecte un graphe `SportsOrganization` + `WebSite` sur chaque page ;
+  `/csfmmph/institution` ajoute `WebPage`, `BreadcrumbList` et `FAQPage`.
+- L'acronyme doit rester développé mot pour mot (« Communauté Sakalakawèl de FC Mobile des
+  meilleurs players d'Haïti ») : c'est ce que les moteurs rapprochent du nom.
+- `sameAs` n'est renseigné que si `NEXT_PUBLIC_CSF_SOCIAL` liste des URL réelles. Aucun profil
+  ne doit être inventé.
+- Le sitemap déclare aussi chaque championnat (`listChampionships`), pas seulement les routes
+  fixes de `PUBLIC_ROUTES`.
+
 ## Invariants métier
 
 - Un player est un `csf_members` permanent. Une inscription à une compétition est un `csf_participations`.

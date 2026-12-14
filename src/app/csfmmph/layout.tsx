@@ -10,6 +10,8 @@ import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
 import { CsfSoundRuntime } from '@/components/csfmmph/SoundRuntime';
 import { CsfSoundToggle } from '@/components/csfmmph/SoundToggle';
+import { JsonLd } from '@/components/csfmmph/JsonLd';
+import { csfGraph, csfOrganizationNode, csfWebSiteNode } from '@/lib/csfmmph/structured-data';
 import { countPendingApplications } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
@@ -17,7 +19,10 @@ import './csfmmph.css';
 import './motion.css';
 
 const CSF_DESCRIPTION =
-  'CSFMMPH : championnats, résultats, classements, trophées et mémoire sportive de la communauté FC Mobile haïtienne.';
+  'CSFMMPH — Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti : championnats permanents, classements vérifiés, trophées, records et archives du football compétitif FC Mobile.';
+
+/** Organisation + site : lus par les moteurs sur chaque page CSFMMPH. */
+const CSF_JSON_LD = csfGraph([csfOrganizationNode(), csfWebSiteNode()]);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,6 +65,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
   return (
     <CsfToaster>
       <div className={`csf ${fontVars}`}>
+        <JsonLd data={CSF_JSON_LD} />
         <CsfScrollProgress />
         <CsfSoundRuntime />
         {managesApplications ? <ApplicationAlerts initialPending={pendingApplications} /> : null}
@@ -140,6 +146,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
             </div>
             <div>
               <span className="csf-footer__label">Institution</span>
+              <Link href="/csfmmph/institution">Qui sommes-nous</Link>
               <Link href="/csfmmph/news">Actualités</Link>
               <Link href={session ? '/csfmmph/dashboard' : '/csfmmph/register'}>{session ? 'Mon espace' : 'Créer un profil'}</Link>
               <Link href="/">Portail ChifPam</Link>

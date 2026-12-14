@@ -111,21 +111,22 @@ export function CsfMotionRuntime() {
 
     const hasObserver = 'IntersectionObserver' in window;
 
-    // Modifier un nœud texte avant la fin de l'hydratation fait échouer React
-    // (le texte serveur ne correspond plus) et régénère tout l'arbre. On attend
-    // donc que React ait posé sa fibre sur le nœud avant d'écrire dedans.
+    // Toucher un nœud avant que React l'ait hydraté produit un écart entre le
+    // HTML servi et les props du client : React signale l'erreur et régénère
+    // l'arbre, ce qui efface les classes de révélation. On attend donc la fibre.
+    // Passé le délai de grâce, on agit quand même : mieux vaut un contenu
+    // visible qu'un contenu qui ne s'affiche jamais.
     let disposed = false;
     const isHydrated = (element: Element) =>
       Object.getOwnPropertyNames(element).some((key) => key.startsWith('__reactFiber$'));
 
-    const whenTextReady = (element: Element, run: () => void, attempt = 0) => {
+    const whenHydrated = (element: Element, run: () => void, attempt = 0) => {
       if (disposed) return;
-      if (isHydrated(element)) {
+      if (isHydrated(element) || attempt > 60) {
         run();
         return;
       }
-      if (attempt > 60) return;
-      window.setTimeout(() => whenTextReady(element, run, attempt + 1), 60);
+      window.setTimeout(() => whenHydrated(element, run, attempt + 1), 60);
     };
 
 
@@ -134,8 +135,9 @@ export function CsfMotionRuntime() {
           (entries) => {
             entries.forEach((entry) => {
               if (!entry.isIntersecting) return;
-              entry.target.classList.add('is-inview');
-              revealObserver?.unobserve(entry.target);
+              const target = entry.target;
+              revealObserver?.unobserve(target);
+              whenHydrated(target, () => target.classList.add('is-inview'));
             });
           },
           { rootMargin: '0px 0px -8% 0px', threshold: 0.01 },
@@ -149,7 +151,7 @@ export function CsfMotionRuntime() {
               if (!entry.isIntersecting) return;
               const target = entry.target as HTMLElement;
               countObserver?.unobserve(target);
-              whenTextReady(target, () => animateCounter(target));
+              whenHydrated(target, () => animateCounter(target));
             });
           },
           { threshold: 0.35 },
@@ -163,7 +165,7 @@ export function CsfMotionRuntime() {
               if (!entry.isIntersecting) return;
               const target = entry.target as HTMLElement;
               decodeObserver?.unobserve(target);
-              whenTextReady(target, () => animateDecode(target));
+              whenHydrated(target, () => animateDecode(target));
             });
           },
           { threshold: 0.6 },
@@ -257,13 +259,13 @@ export function CsfMotionRuntime() {
     const observeCount = (element: HTMLElement) => {
       if (element.dataset.counted === 'true') return;
       if (countObserver) countObserver.observe(element);
-      else whenTextReady(element, () => animateCounter(element));
+      else whenHydrated(element, () => animateCounter(element));
     };
 
     const observeDecode = (element: HTMLElement) => {
       if (element.dataset.decoded === 'true') return;
       if (decodeObserver) decodeObserver.observe(element);
-      else whenTextReady(element, () => animateDecode(element));
+      else whenHydrated(element, () => animateDecode(element));
     };
 
     const scanStaggerGroup = (group: Element) => {

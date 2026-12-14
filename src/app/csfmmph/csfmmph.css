@@ -5829,3 +5829,15 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-sound { transition: none; }
   .csf-sound:hover { transform: none; }
 }
+
+/* Bandeau de chiffres — page institution : une seule ligne de filets. */
+.csf-institution-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--csf-line);
+  border-radius: 18px;
+  background: var(--csf-line);
+  overflow: hidden;
+}
+.csf-institution-figures .csf-kpi { background: rgba(8, 14, 26, 0.94); }

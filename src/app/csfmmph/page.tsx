@@ -17,7 +17,10 @@ import {
 } from '@/server/csfmmph/home';
 
 export const metadata: Metadata = {
-  title: { absolute: 'CSFMMPH — Every player has a story. Every championship makes history.' },
+  title: { absolute: 'CSFMMPH — Communauté Sakalakawèl de FC Mobile, Haïti' },
+  description:
+    'CSFMMPH (Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti) : championnats permanents, classements vérifiés, trophées, records et archives du football compétitif FC Mobile.',
+  alternates: { canonical: '/csfmmph' },
 };
 
 const MARQUEE = [
