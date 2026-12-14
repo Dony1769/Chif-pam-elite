@@ -19,7 +19,7 @@ export function PushAlerts() {
     }
   }
 
-  const disabled = busy || push.loading || push.needsInstall || !push.supported || push.blocked;
+  const disabled = busy || push.loading || push.needsInstall || !push.supported || push.blocked || !push.configured;
 
   return (
     <div className="csf-push">
@@ -29,7 +29,9 @@ export function PushAlerts() {
           la notification arrive sur ce téléphone, même quand le site est fermé.
         </p>
 
-        {push.needsInstall ? (
+        {!push.configured ? (
+          <p className="csf-hint">Les alertes ne sont pas encore ouvertes sur cette version du site.</p>
+        ) : push.needsInstall ? (
           <p className="csf-hint">
             Sur iPhone et iPad, Apple n’autorise les alertes qu’une fois le site installé :
             appuyez sur <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>, et rouvrez CSFMMPH

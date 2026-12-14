@@ -7,6 +7,8 @@ const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '';
 
 export type CsfPushState = {
   supported: boolean;
+  /** Clé publique VAPID absente : l'activation échouerait, on le dit d'emblée. */
+  configured: boolean;
   subscribed: boolean;
   loading: boolean;
   error: string | null;
@@ -46,6 +48,7 @@ async function currentSubscription() {
 export function useCsfPush() {
   const [state, setState] = useState<CsfPushState>({
     supported: false,
+    configured: Boolean(VAPID_PUBLIC_KEY),
     subscribed: false,
     loading: true,
     error: null,
@@ -59,7 +62,15 @@ export function useCsfPush() {
     const needsInstall = isIos() && !isStandalone();
 
     if (!supported) {
-      setState({ supported: false, subscribed: false, loading: false, error: null, needsInstall, blocked: false });
+      setState({
+        supported: false,
+        configured: Boolean(VAPID_PUBLIC_KEY),
+        subscribed: false,
+        loading: false,
+        error: null,
+        needsInstall,
+        blocked: false,
+      });
       return;
     }
 
@@ -69,6 +80,7 @@ export function useCsfPush() {
         if (cancelled) return;
         setState({
           supported: true,
+          configured: Boolean(VAPID_PUBLIC_KEY),
           subscribed: Boolean(subscription),
           loading: false,
           error: null,
@@ -106,7 +118,15 @@ export function useCsfPush() {
       });
       if (error) throw new Error(error.message);
 
-      setState({ supported: true, subscribed: true, loading: false, error: null, needsInstall: false, blocked: false });
+      setState({
+        supported: true,
+        configured: true,
+        subscribed: true,
+        loading: false,
+        error: null,
+        needsInstall: false,
+        blocked: false,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Activation impossible.';
       setState((s) => ({ ...s, loading: false, error: message, blocked: Notification.permission === 'denied' }));
