@@ -55,13 +55,13 @@ export default async function AdminLegacyHonoursPage({
           resetOnSuccess
           confirm={{
             title: 'Enregistrer ce titre historique ?',
-            body: 'Le titre est ajouté au palmarès public du player, à côté des trophées officiels. Vérifiez le player, le championnat et le nombre de titres avant de valider.',
+            body: 'Le titre rejoint le palmarès public du player, à côté des trophées officiels. En mode « Ajouter », un titre déjà présent s’additionne (2 Coupes du Monde = ×2) au lieu de le remplacer.',
             details: [
               { label: 'Portée', value: 'titre antérieur à la plateforme' },
               { label: 'Visible sur', value: 'profil du player et page Palmarès' },
             ],
             confirmLabel: 'Enregistrer le titre',
-            note: 'Une saisie erronée se corrige en supprimant la ligne dans la liste ci-dessous.',
+            note: 'Le mode « Définir le total » corrige une saisie erronée ; la suppression reste possible dans la liste ci-dessous.',
           }}
         >
           <input type="hidden" name="redirectTo" value={RETURN_TO} />
@@ -101,9 +101,18 @@ export default async function AdminLegacyHonoursPage({
           </div>
           <div className="csf-form-row">
             <div className="csf-field">
+              <label className="csf-label" htmlFor="legacyMode">Opération</label>
+              <select className="csf-select" id="legacyMode" name="mode" defaultValue="add">
+                <option value="add">Ajouter — s’additionne au total existant</option>
+                <option value="set">Définir le total — corrige une saisie</option>
+              </select>
+            </div>
+            <div className="csf-field">
               <label className="csf-label" htmlFor="legacyPeriod">Période (facultatif)</label>
               <input className="csf-input" id="legacyPeriod" name="periodLabel" maxLength={60} placeholder="2019-2022" />
             </div>
+          </div>
+          <div className="csf-form-row">
             <div className="csf-field">
               <label className="csf-label" htmlFor="legacyNote">Note (facultatif)</label>
               <input className="csf-input" id="legacyNote" name="note" maxLength={160} placeholder="Édition fondatrice" />
@@ -133,6 +142,7 @@ export default async function AdminLegacyHonoursPage({
               <tbody>
                 {rows.map((honour) => {
                   const member = honour.member;
+                  const count = Number(honour.titles_count ?? 1);
                   return (
                     <tr key={honour.id}>
                       <td className="csf-cell-team">
@@ -141,24 +151,44 @@ export default async function AdminLegacyHonoursPage({
                       </td>
                       <td data-label="Championnat">{honour.championship?.name ?? '—'}</td>
                       <td data-label="Distinction">{honour.trophy?.name ?? '—'}</td>
-                      <td data-label="Titres"><span className="csf-honours__count">×{Number(honour.titles_count ?? 1)}</span></td>
+                      <td data-label="Titres"><span className="csf-honours__count">×{count}</span></td>
                       <td data-label="Période">{honour.period_label ?? '—'}</td>
                       <td data-label="Action">
-                        <ActionForm
-                          action={removeLegacyHonourAction}
-                          className="csf-row"
-                          confirm={{
-                            title: 'Supprimer ce titre ?',
-                            body: `Le titre « ${honour.trophy?.name ?? 'distinction'} » de ${member?.nickname ?? 'ce player'} disparaît du palmarès public.`,
-                            tone: 'danger',
-                            confirmLabel: 'Supprimer',
-                            note: 'Cette action est définitive : le titre devra être ressaisi.',
-                          }}
-                        >
-                          <input type="hidden" name="honourId" value={honour.id} />
-                          <input type="hidden" name="redirectTo" value={RETURN_TO} />
-                          <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Supprimer</button>
-                        </ActionForm>
+                        <div className="csf-actions">
+                          <ActionForm
+                            action={saveLegacyHonourAction}
+                            className="csf-row"
+                            confirm={{
+                              title: 'Ajouter un titre supplémentaire ?',
+                              body: `« ${honour.trophy?.name ?? 'Distinction'} » pour ${member?.nickname ?? 'ce player'} passe de ×${count} à ×${Math.min(99, count + 1)}. Le titre existant est conservé.`,
+                              confirmLabel: 'Ajouter un titre',
+                              note: 'Utilisez la saisie au-dessus pour en ajouter plusieurs à la fois.',
+                            }}
+                          >
+                            <input type="hidden" name="memberId" value={honour.member_id} />
+                            <input type="hidden" name="championshipId" value={honour.championship_id} />
+                            <input type="hidden" name="trophyCode" value={honour.trophy?.code ?? ''} />
+                            <input type="hidden" name="mode" value="add" />
+                            <input type="hidden" name="titlesCount" value="1" />
+                            <input type="hidden" name="redirectTo" value={RETURN_TO} />
+                            <button className="csf-btn csf-btn--ghost csf-btn--sm" type="submit">+1</button>
+                          </ActionForm>
+                          <ActionForm
+                            action={removeLegacyHonourAction}
+                            className="csf-row"
+                            confirm={{
+                              title: 'Supprimer ce titre ?',
+                              body: `Le titre « ${honour.trophy?.name ?? 'distinction'} » de ${member?.nickname ?? 'ce player'} disparaît du palmarès public.`,
+                              tone: 'danger',
+                              confirmLabel: 'Supprimer',
+                              note: 'Cette action est définitive : le titre devra être ressaisi.',
+                            }}
+                          >
+                            <input type="hidden" name="honourId" value={honour.id} />
+                            <input type="hidden" name="redirectTo" value={RETURN_TO} />
+                            <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Supprimer</button>
+                          </ActionForm>
+                        </div>
                       </td>
                     </tr>
                   );

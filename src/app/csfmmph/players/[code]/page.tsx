@@ -6,7 +6,8 @@ import { CareerChart, type CareerChartPoint } from '@/components/csfmmph/CareerC
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
+import { TrophyCabinet } from '@/components/csfmmph/TrophyCabinet';
+import { buildCabinet, type CabinetAward } from '@/lib/csfmmph/cabinet';
 import { isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { loadFinalIndex } from '@/server/csfmmph/finals';
@@ -44,7 +45,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   const [{ data: participations }, { data: awards }, { data: honours }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
     db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
-    db.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', member.id).order('awarded_at', { ascending: false }),
+    db.from('csf_trophy_awards').select('id, awarded_at, season_id, csf_trophies(code, name, category), csf_seasons(label, csf_championships(name, slug, kind))').eq('member_id', member.id).order('awarded_at', { ascending: false }),
     db.from('csf_legacy_honours').select(LEGACY_HONOUR_SELECT).eq('member_id', member.id).order('created_at', { ascending: true }),
     db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
     db.from('csf_records').select('*').eq('holder_member_id', member.id),
@@ -95,6 +96,22 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
     seasonIds: (awards ?? []).map((award) => award.season_id),
     championshipIds: legacyHonours.map((honour) => honour.championship_id),
   });
+  const cabinet = buildCabinet(
+    legacyHonours,
+    ((awards ?? []) as unknown as {
+      id: string;
+      awarded_at: string | null;
+      csf_trophies: CabinetAward['trophy'];
+      csf_seasons: (CabinetAward['season'] & { csf_championships?: CabinetAward['championship'] }) | null;
+    }[]).map((award) => ({
+      id: award.id,
+      awarded_at: award.awarded_at,
+      trophy: award.csf_trophies,
+      season: award.csf_seasons ? { label: award.csf_seasons.label } : null,
+      championship: award.csf_seasons?.csf_championships ?? null,
+    })),
+  );
+
   const finals =
     (awards ?? []).filter((award) =>
       isFinalAward(
@@ -218,41 +235,17 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
             </Link>
           ) : undefined}
         />
-        {legacyHonours.length > 0 ? (
-          <div className="csf-palmares-block">
-            <div className="csf-kicker">Titres historiques</div>
-            <p className="csf-small csf-muted">
-              Obtenus avant l’ouverture de la plateforme, vérifiés par la direction.
-            </p>
-            <LegacyHonourList rows={legacyHonours} />
-          </div>
-        ) : null}
-        {!awards || awards.length === 0 ? (
-          legacyHonours.length === 0 ? (
-            <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
-          ) : null
+        {cabinet.length === 0 ? (
+          <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
         ) : (
-          <div className="csf-cabinet">
-            {awards.map((award) => {
-              const trophy = award.csf_trophies as { name?: string; category?: string } | null;
-              const season = award.csf_seasons as { label?: string } | null;
-              return (
-                <article key={award.id} className="csf-cabinet__item">
-                  <span className="csf-cabinet__seal" aria-hidden>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
-                      <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
-                    </svg>
-                  </span>
-                  <div className="csf-cabinet__body">
-                    <span className="csf-cabinet__cat">{trophy?.category ?? 'Distinction'}</span>
-                    <h3 className="csf-cabinet__title">{trophy?.name ?? 'Trophée'}</h3>
-                    <span className="csf-cabinet__meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <>
+            <TrophyCabinet entries={cabinet} />
+            {legacyHonours.length > 0 ? (
+              <p className="csf-small csf-muted csf-vitrine__note">
+                Les pièces cerclées d’or ont été gagnées avant l’ouverture de la plateforme, vérifiées par la direction.
+              </p>
+            ) : null}
+          </>
         )}
       </section>
 

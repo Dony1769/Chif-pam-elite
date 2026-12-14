@@ -109,6 +109,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`member_id`, `championship_id`, `trophy_id`, `titles_count`, `period_label`, `note`).
 - Seuls les ADM principaux écrivent, via `csf_set_legacy_honour` (upsert sur membre + championnat +
   distinction) et `csf_remove_legacy_honour` ; chaque appel écrit dans `csf_audit_logs`.
+- Les titres s'accumulent : une nouvelle victoire sur la même distinction **additionne**
+  `titles_count` (plafond 99), elle ne remplace jamais la précédente. `p_mode = 'set'` n'existe
+  que pour corriger une saisie. Migration : `20261226120000_csfmmph_legacy_honour_accumulate.sql`.
 - Lecture publique (`select` pour `anon`), aucune politique d'écriture : la table ne s'écrit que par RPC.
 - La migration amorce `csf_ensure_trophy_catalog()` et ajoute `mvp` / `revelation` : sans catalogue,
   aucun titre ne serait saisissable avant la première clôture de saison.
@@ -120,6 +123,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Rendu : `LegacyHonourList` groupe par championnat (`groupLegacyHonours`) : une ligne par membre +
   championnat, distinctions en pastilles `×N`. Le tableau admin reste une ligne par saisie.
   L'annuaire `/csfmmph/players` reste volontairement nu : avatar, pseudonyme, code, clic vers le profil.
+- Profil du player : la vitrine (`TrophyCabinet` + `buildCabinet`) regroupe titres officiels et
+  titres historiques par championnat. Chaque championnat a son trophée (`trophyDesign`) : silhouette
+  selon le format (grandes oreilles, globe, bouclier, coupe) et métal propre au championnat.
+  Aucun trophée ne tourne ; seuls le halo du socle et l'apparition en cascade bougent.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
 
 ## Ligue des Champions
@@ -153,6 +160,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Livre des records : valeurs comptées (`data-count` sur `.csf-record__value`) et
   trait d'or qui se trace.
 - Titres historiques : liseré d'or qui se déploie sur chaque ligne.
+- Vitrine du profil : halo qui respire sous chaque trophée (`csf-trophy-breathe`), socle qui se
+  soulève au survol. Pas de rotation.
 - Le compteur de `Motion.tsx` n'écrit que dans le nœud texte : les spans
   (unités, suffixes) sont préservés.
 - Barrage : championnat séparé « Barrage Ligue des Champions » (10 players, une

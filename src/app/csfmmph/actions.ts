@@ -476,7 +476,8 @@ export async function saveLegacyHonourAction(formData: FormData) {
     await requireCsfPrincipal();
     const returnTo = adminReturnPath(formData);
     const supabase = await csfServerClient();
-    const { error } = await supabase.rpc('csf_set_legacy_honour', {
+    const mode = String(formData.get('mode') ?? 'add') === 'set' ? 'set' : 'add';
+    const { error } = await supabase.rpc(mode === 'set' ? 'csf_set_legacy_honour' : 'csf_add_legacy_honour', {
       p_member_id: String(formData.get('memberId') ?? ''),
       p_championship_id: String(formData.get('championshipId') ?? ''),
       p_trophy_code: String(formData.get('trophyCode') ?? ''),
@@ -488,7 +489,7 @@ export async function saveLegacyHonourAction(formData: FormData) {
     revalidatePath('/csfmmph/admin/palmares');
     revalidatePath('/csfmmph/trophies');
     revalidatePath('/csfmmph/players/[code]', 'page');
-    back(returnTo, 'ok', 'Titre historique enregistré.');
+    back(returnTo, 'ok', mode === 'set' ? 'Total du titre historique corrigé.' : 'Titre historique ajouté au palmarès.');
   });
 }
 
