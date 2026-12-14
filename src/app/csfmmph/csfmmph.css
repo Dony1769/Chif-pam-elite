@@ -5811,7 +5811,7 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
 .csf-sound__label { line-height: 1; }
 
 @media (max-width: 1120px) {
-  .csf-sound { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+  .csf-sound { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 520px) {
   .csf-sound__label { display: none; }
