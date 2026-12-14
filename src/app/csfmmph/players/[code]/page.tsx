@@ -8,25 +8,13 @@ import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
 import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
+import { memberAccentStyle } from '@/lib/csfmmph/accent';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { getMemberByCode, listAdminBadges } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { csfPublicClient } from '@/server/csfmmph/client';
-
-/** Teinte stable par player : la fiche garde la même signature chromatique. */
-function memberAccent(code: string): React.CSSProperties {
-  let hash = 0;
-  for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  const hue = hash;
-  return {
-    ['--csf-accent' as string]: `hsl(${hue} 72% 64%)`,
-    ['--csf-accent-2' as string]: `hsl(${hue} 86% 82%)`,
-    ['--csf-accent-soft' as string]: `hsla(${hue}, 72%, 60%, 0.16)`,
-    ['--csf-accent-ring' as string]: `hsla(${hue}, 78%, 66%, 0.46)`,
-  };
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -151,7 +139,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   return (
     <>
-      <section className="csf-cinema csf-player-hero csf-profile" data-spotlight style={memberAccent(member.community_code)}>
+      <section className="csf-cinema csf-player-hero csf-profile" data-spotlight style={memberAccentStyle(member.community_code)}>
         <span className="csf-profile__aura" aria-hidden />
         <div className="csf-cinema__inner">
           <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />

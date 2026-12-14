@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AvatarUploader } from '@/components/csfmmph/AvatarUploader';
 import { GuideSettings } from '@/components/csfmmph/GuideSettings';
 import { CsfLogo, SectionHead, formatDate } from '@/components/csfmmph/ui';
+import { memberAccentStyle } from '@/lib/csfmmph/accent';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
@@ -10,19 +11,6 @@ import { changeNicknameAction, updateProfileAction } from '../actions';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Mon profil', robots: { index: false, follow: false, nocache: true } };
-
-/** Teinte stable, identique à celle de la fiche publique. */
-function memberAccent(code: string): React.CSSProperties {
-  let hash = 0;
-  for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  const hue = hash;
-  return {
-    ['--csf-accent' as string]: `hsl(${hue} 72% 64%)`,
-    ['--csf-accent-2' as string]: `hsl(${hue} 86% 82%)`,
-    ['--csf-accent-soft' as string]: `hsla(${hue}, 72%, 60%, 0.16)`,
-    ['--csf-accent-ring' as string]: `hsla(${hue}, 78%, 66%, 0.46)`,
-  };
-}
 
 export default async function ProfilePage({
   searchParams,
@@ -47,7 +35,7 @@ export default async function ProfilePage({
 
   return (
     <>
-      <section className="csf-console" data-spotlight style={memberAccent(session.member.community_code)}>
+      <section className="csf-console" data-spotlight style={memberAccentStyle(session.member.community_code)}>
         <span className="csf-profile__aura" aria-hidden />
         <div className="csf-console__main">
           <span className="csf-profile__avatar">
