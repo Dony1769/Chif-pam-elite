@@ -286,6 +286,9 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   dans le trigger `csf_admin_assignment_guard`). Un conseiller sans délégation ne saisit pas de
   résultat et ne touche pas aux logos : `csf_can_manage_championship` ignore le rôle `council`.
 - Toute opération sensible passe par une RPC `security definer` qui vérifie `auth.uid()` côté serveur.
+- Les gestes lourds ou irréversibles (créer une saison, ouvrir une édition, saisir un titre,
+  révoquer un rôle, déclarer un forfait, supprimer) passent par `<ActionForm confirm={{…}}>` :
+  `ConfirmDialog` affiche titre, détails et note avant d'appeler l'action. Aucun `window.confirm`.
 - Une politique RLS ouverte à `anon` ne peut appeler que des fonctions exécutables par `anon`
   (`csf_season_is_public`). `csf_can_manage_season` est réservée aux comptes connectés : l'appeler
   dans une politique `to anon` casse toute la lecture (page de candidature servie avec la clé anonyme).

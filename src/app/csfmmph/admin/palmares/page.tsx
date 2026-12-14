@@ -49,7 +49,21 @@ export default async function AdminLegacyHonoursPage({
 
       <section className="csf-section" data-csf-tour="legacy-honour-form">
         <SectionHead kicker="Saisie" title="Ajouter ou corriger un titre" />
-        <ActionForm className="csf-card csf-form" action={saveLegacyHonourAction} resetOnSuccess>
+        <ActionForm
+          className="csf-card csf-form"
+          action={saveLegacyHonourAction}
+          resetOnSuccess
+          confirm={{
+            title: 'Enregistrer ce titre historique ?',
+            body: 'Le titre est ajouté au palmarès public du player, à côté des trophées officiels. Vérifiez le player, le championnat et le nombre de titres avant de valider.',
+            details: [
+              { label: 'Portée', value: 'titre antérieur à la plateforme' },
+              { label: 'Visible sur', value: 'profil du player et page Palmarès' },
+            ],
+            confirmLabel: 'Enregistrer le titre',
+            note: 'Une saisie erronée se corrige en supprimant la ligne dans la liste ci-dessous.',
+          }}
+        >
           <input type="hidden" name="redirectTo" value={RETURN_TO} />
           <div className="csf-form-row">
             <div className="csf-field">
@@ -130,7 +144,17 @@ export default async function AdminLegacyHonoursPage({
                       <td data-label="Titres"><span className="csf-honours__count">×{Number(honour.titles_count ?? 1)}</span></td>
                       <td data-label="Période">{honour.period_label ?? '—'}</td>
                       <td data-label="Action">
-                        <ActionForm action={removeLegacyHonourAction} className="csf-row">
+                        <ActionForm
+                          action={removeLegacyHonourAction}
+                          className="csf-row"
+                          confirm={{
+                            title: 'Supprimer ce titre ?',
+                            body: `Le titre « ${honour.trophy?.name ?? 'distinction'} » de ${member?.nickname ?? 'ce player'} disparaît du palmarès public.`,
+                            tone: 'danger',
+                            confirmLabel: 'Supprimer',
+                            note: 'Cette action est définitive : le titre devra être ressaisi.',
+                          }}
+                        >
                           <input type="hidden" name="honourId" value={honour.id} />
                           <input type="hidden" name="redirectTo" value={RETURN_TO} />
                           <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Supprimer</button>

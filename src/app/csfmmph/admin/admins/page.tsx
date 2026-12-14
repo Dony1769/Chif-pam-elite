@@ -122,7 +122,17 @@ export default async function AdminAdminsPage({
                       <td data-label="Périmètre">{championship?.name ?? 'Global'}</td>
                       <td data-label="Nommé le">{formatDate(assignment.granted_at)}</td>
                       <td data-label="Action">
-                        <ActionForm action={revokeRoleAction} className="csf-row">
+                        <ActionForm
+                          action={revokeRoleAction}
+                          className="csf-row"
+                          confirm={{
+                            title: 'Révoquer ce rôle ?',
+                            body: `${member?.nickname ?? 'Ce membre'} perd immédiatement ses droits sur ${championship?.name ?? 'l’ensemble de la plateforme'}.`,
+                            tone: 'danger',
+                            confirmLabel: 'Révoquer',
+                            note: 'Le rôle pourra être réattribué plus tard depuis cette même page.',
+                          }}
+                        >
                           <input type="hidden" name="assignmentId" value={assignment.id} />
                           <input type="hidden" name="redirectTo" value="/csfmmph/admin/admins" />
                           <input type="hidden" name="reason" value="Révocation administrative" />

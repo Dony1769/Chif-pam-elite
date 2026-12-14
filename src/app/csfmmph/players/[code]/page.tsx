@@ -6,7 +6,6 @@ import { CareerChart, type CareerChartPoint } from '@/components/csfmmph/CareerC
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
-import { TrophyCard } from '@/components/csfmmph/premium/cards';
 import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
 import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
@@ -15,6 +14,19 @@ import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { getMemberByCode, listAdminBadges } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { csfPublicClient } from '@/server/csfmmph/client';
+
+/** Teinte stable par player : la fiche garde la même signature chromatique. */
+function memberAccent(code: string): React.CSSProperties {
+  let hash = 0;
+  for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+  const hue = hash;
+  return {
+    ['--csf-accent' as string]: `hsl(${hue} 72% 64%)`,
+    ['--csf-accent-2' as string]: `hsl(${hue} 86% 82%)`,
+    ['--csf-accent-soft' as string]: `hsla(${hue}, 72%, 60%, 0.16)`,
+    ['--csf-accent-ring' as string]: `hsla(${hue}, 78%, 66%, 0.46)`,
+  };
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -139,24 +151,27 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   return (
     <>
-      <section className="csf-cinema csf-player-hero">
+      <section className="csf-cinema csf-player-hero csf-profile" data-spotlight style={memberAccent(member.community_code)}>
+        <span className="csf-profile__aura" aria-hidden />
         <div className="csf-cinema__inner">
           <Breadcrumbs items={[{ href: '/csfmmph/players', label: 'Players' }, { label: member.nickname }]} />
           <div className="csf-cinema__grid">
-            <div className="csf-hero-champion">
-              <span className="csf-avatar-badge">
+            <div className="csf-profile__identity">
+              <span className="csf-profile__avatar">
+                <span className="csf-profile__halo" aria-hidden />
                 <CsfLogo path={member.avatar_path} name={member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
                 <AdminStar role={badges[member.id]} size="lg" overlay />
               </span>
-              <div>
+              <div className="csf-profile__id">
                 <div className="csf-kicker">Player CSFMMPH</div>
-                <h1 className="csf-h1" style={{ margin: '6px 0 8px' }}>{member.nickname}</h1>
-                <p className="csf-small csf-muted">
-                  {member.community_code} · Membre depuis {formatDate(member.joined_at)}
-                </p>
-                {member.full_name ? <p className="csf-small csf-muted">{member.full_name}</p> : null}
-                {member.bio ? <p className="csf-cinema__lead">{member.bio}</p> : null}
-                <div className="csf-row" style={{ marginTop: 14 }}>
+                <h1 className="csf-profile__name">{member.nickname}</h1>
+                <div className="csf-profile__facts">
+                  <span className="csf-profile__code">{member.community_code}</span>
+                  <span>Membre depuis {formatDate(member.joined_at)}</span>
+                  {member.full_name ? <span>{member.full_name}</span> : null}
+                </div>
+                {member.bio ? <p className="csf-profile__bio">{member.bio}</p> : null}
+                <div className="csf-row" style={{ marginTop: 16 }}>
                   <ShareLinks
                     url={csfAbsoluteUrl(`/csfmmph/players/${member.community_code}`)}
                     title={`${member.nickname} — palmarès et histoire`}
@@ -188,11 +203,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           </div>
         </div>
         <div className="csf-cinema__kpis">
-          <div className="csf-kpi"><b className="csf-kpi__value">{participations?.length ?? 0}</b><span className="csf-kpi__label">Championnats</span></div>
-          <div className="csf-kpi"><b className="csf-kpi__value">{totals.played}</b><span className="csf-kpi__label">Matchs</span></div>
-          <div className="csf-kpi"><b className="csf-kpi__value">{totals.wins}</b><span className="csf-kpi__label">Victoires</span></div>
-          <div className="csf-kpi"><b className="csf-kpi__value">{totals.goals}</b><span className="csf-kpi__label">Buts</span></div>
-          <div className="csf-kpi"><b className="csf-kpi__value">{titles}</b><span className="csf-kpi__label">Titres</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{participations?.length ?? 0}</b><span className="csf-kpi__label">Championnats</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{totals.played}</b><span className="csf-kpi__label">Matchs</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{totals.wins}</b><span className="csf-kpi__label">Victoires</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{totals.goals}</b><span className="csf-kpi__label">Buts</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{titles}</b><span className="csf-kpi__label">Titres</span></div>
         </div>
       </section>
 
@@ -221,17 +236,24 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
             <Empty title="Le palmarès commence ici.">Aucun trophée pour le moment. Le palmarès se construit à la clôture des saisons.</Empty>
           ) : null
         ) : (
-          <div className="csf-grid">
+          <div className="csf-cabinet">
             {awards.map((award) => {
               const trophy = award.csf_trophies as { name?: string; category?: string } | null;
               const season = award.csf_seasons as { label?: string } | null;
               return (
-                <TrophyCard
-                  key={award.id}
-                  label={trophy?.category ?? 'Distinction'}
-                  title={trophy?.name ?? 'Trophée'}
-                  meta={`Saison ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
-                />
+                <article key={award.id} className="csf-cabinet__item">
+                  <span className="csf-cabinet__seal" aria-hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+                      <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+                    </svg>
+                  </span>
+                  <div className="csf-cabinet__body">
+                    <span className="csf-cabinet__cat">{trophy?.category ?? 'Distinction'}</span>
+                    <h3 className="csf-cabinet__title">{trophy?.name ?? 'Trophée'}</h3>
+                    <span className="csf-cabinet__meta">Saison {season?.label ?? '—'} · {formatDate(award.awarded_at)}</span>
+                  </div>
+                </article>
               );
             })}
           </div>

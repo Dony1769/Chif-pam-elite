@@ -365,7 +365,17 @@ export default async function ChampionshipAdminPage({
                             <input type="hidden" name="seasonId" value={selectedSeason.id} />
                             <button className="csf-btn csf-btn--gold csf-btn--sm" type="submit">Valider</button>
                           </ActionForm>
-                          <ActionForm className="csf-row" action={declareForfeitAction}>
+                          <ActionForm
+                            className="csf-row"
+                            action={declareForfeitAction}
+                            confirm={{
+                              title: 'Déclarer un forfait ?',
+                              body: 'Le match est clos et attribué au vainqueur choisi. Le résultat entre immédiatement dans le classement.',
+                              tone: 'danger',
+                              confirmLabel: 'Déclarer le forfait',
+                              note: 'Le forfait se corrige ensuite depuis « Corriger le résultat ».',
+                            }}
+                          >
                             <input type="hidden" name="matchId" value={matchId} />
                             <input type="hidden" name="seasonId" value={selectedSeason.id} />
                             <select className="csf-select" name="winnerId" style={{ maxWidth: 190 }} required>

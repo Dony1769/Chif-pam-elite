@@ -3,7 +3,10 @@
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ConfirmDialog, type ConfirmOptions } from '@/components/csfmmph/ConfirmDialog';
 import type { CsfActionResult } from '@/lib/csfmmph/action-result';
+
+export type { ConfirmOptions };
 
 type ToastKind = 'ok' | 'error';
 type ToastItem = { id: number; kind: ToastKind; message: string };
@@ -60,6 +63,8 @@ type ActionFormProps = Omit<React.ComponentPropsWithoutRef<'form'>, 'action'> & 
   redirectTo?: string;
   /** Vide les champs après un succès (création, invitation, etc.). */
   resetOnSuccess?: boolean;
+  /** Demande une validation explicite avant d'exécuter l'action. */
+  confirm?: ConfirmOptions;
 };
 
 export function ActionForm({
@@ -68,14 +73,22 @@ export function ActionForm({
   className,
   redirectTo,
   resetOnSuccess,
+  confirm,
   ...rest
 }: ActionFormProps) {
   const router = useRouter();
   const notify = useContext(ToastContext);
   const [pending, setPending] = useState(false);
+  const [request, setRequest] = useState<FormData | null>(null);
+  const confirmedRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   async function handle(formData: FormData) {
+    if (confirm && !confirmedRef.current) {
+      setRequest(formData);
+      return;
+    }
+    confirmedRef.current = false;
     setPending(true);
     try {
       const result = (await action(formData)) ?? { ok: true, message: 'Opération enregistrée.' };
@@ -96,19 +109,32 @@ export function ActionForm({
     }
   }
 
+  const confirmRequest = () => {
+    if (!request) return;
+    const data = request;
+    setRequest(null);
+    confirmedRef.current = true;
+    void handle(data);
+  };
+
   return (
-    <form
-      ref={formRef}
-      action={handle}
-      className={className}
-      data-csf-action
-      data-pending={pending ? 'true' : undefined}
-      aria-busy={pending}
-      {...rest}
-    >
-      {pending ? <span className="csf-action-veil" aria-hidden /> : null}
-      {children}
-    </form>
+    <>
+      <form
+        ref={formRef}
+        action={handle}
+        className={className}
+        data-csf-action
+        data-pending={pending ? 'true' : undefined}
+        aria-busy={pending}
+        {...rest}
+      >
+        {pending ? <span className="csf-action-veil" aria-hidden /> : null}
+        {children}
+      </form>
+      {confirm && request ? (
+        <ConfirmDialog options={confirm} onConfirm={confirmRequest} onCancel={() => setRequest(null)} />
+      ) : null}
+    </>
   );
 }
 

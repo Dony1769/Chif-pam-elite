@@ -85,7 +85,20 @@ export default async function AdminSpecialsPage() {
                     </Link>
                   </div>
                 ) : definition.automatic ? (
-                  <ActionForm action={generateSupercupAction} className="csf-special-card__form">
+                  <ActionForm
+                    action={generateSupercupAction}
+                    className="csf-special-card__form"
+                    confirm={{
+                      title: 'Générer la Supercoupe ?',
+                      body: 'Une édition est créée avec les six champions désignés, les groupes et le calendrier sont générés immédiatement.',
+                      details: (selection?.slots ?? []).map((slot) => ({
+                        label: slot.label,
+                        value: slot.clubName ?? 'à définir',
+                      })),
+                      confirmLabel: 'Générer l’édition',
+                      note: 'La Supercoupe se génère aussi automatiquement après la clôture des ligues.',
+                    }}
+                  >
                     {selection && selection.slots.length > 0 ? (
                       <ul className="csf-special-card__slots">
                         {selection.slots.map((slot) => (
@@ -104,7 +117,22 @@ export default async function AdminSpecialsPage() {
                     </button>
                   </ActionForm>
                 ) : (
-                  <ActionForm action={openSpecialEditionAction} className="csf-special-card__form">
+                  <ActionForm
+                    action={openSpecialEditionAction}
+                    className="csf-special-card__form"
+                    confirm={{
+                      title: `Ouvrir une édition de ${definition.name} ?`,
+                      body: 'L’édition passe en inscriptions avec le format réglé ci-dessus. Elle se fermera d’elle-même au dernier match validé.',
+                      details: [
+                        { label: 'Compétition', value: definition.name },
+                        { label: 'Format par défaut', value: definition.summary },
+                        { label: 'Tableau des équipes', value: definition.pool === 'nations' ? 'sélections nationales' : 'clubs' },
+                        { label: 'Éditions existantes', value: edition.seasons.length },
+                      ],
+                      confirmLabel: 'Ouvrir l’édition',
+                      note: 'Vérifiez le format et les dates avant de confirmer : une édition ouverte ne se supprime pas.',
+                    }}
+                  >
                     <input type="hidden" name="slug" value={definition.slug} />
                     {definition.customizable ? (
                       <details className="csf-special-card__builder">

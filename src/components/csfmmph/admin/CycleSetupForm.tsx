@@ -25,10 +25,31 @@ export function CycleSetupForm({
   const initialFormat = CYCLE_FORMATS.find((item) => item.capacity === defaultCapacity) ?? CYCLE_FORMATS[0];
   const [formatId, setFormatId] = useState(initialFormat.id);
   const [capacity, setCapacity] = useState(defaultCapacity);
+  const [label, setLabel] = useState(defaultLabel);
+  const [direct, setDirect] = useState(defaultDirect);
+  const [playoff, setPlayoff] = useState(String(defaultPlayoff));
+  const [copyPrevious, setCopyPrevious] = useState(hasPrevious);
   const format = getCycleFormat(formatId);
 
   return (
-    <ActionForm action={action} className="csf-card csf-form csf-cycle-form" data-csf-tour="cycle-setup">
+    <ActionForm
+      action={action}
+      className="csf-card csf-form csf-cycle-form"
+      data-csf-tour="cycle-setup"
+      confirm={{
+        title: 'Créer et lancer la saison ?',
+        body: 'La saison en cours est clôturée, puis la suivante est ouverte dans tous les championnats principaux. Les inscriptions restent ensuite ouvertes jusqu’à l’effectif complet.',
+        details: [
+          { label: 'Saison', value: label || '—' },
+          { label: 'Players par championnat', value: capacity },
+          { label: 'Qualifiés directs', value: `1 à ${direct}` },
+          { label: 'Barrage', value: playoff === '1' ? '5e de chaque ligue' : 'aucun' },
+          { label: 'Effectifs', value: copyPrevious ? 'repris de la saison précédente' : 'à constituer' },
+        ],
+        confirmLabel: 'Créer la saison',
+        note: 'Les calendriers se génèrent dès que l’effectif est complet. Une fois lancée, la saison ne se supprime pas : elle se clôture.',
+      }}
+    >
       <input type="hidden" name="formatPreset" value={formatId} />
       <div className="csf-format-picker" role="group" aria-label="Format européen">
         {CYCLE_FORMATS.map((item) => (
@@ -52,7 +73,15 @@ export function CycleSetupForm({
       <div className="csf-form-row">
         <div className="csf-field">
           <label className="csf-label" htmlFor="cycleLabel">Nom de la saison</label>
-          <input className="csf-input" id="cycleLabel" name="label" defaultValue={defaultLabel} required maxLength={24} />
+          <input
+            className="csf-input"
+            id="cycleLabel"
+            name="label"
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+            required
+            maxLength={24}
+          />
         </div>
         <div className="csf-field">
           <label className="csf-label" htmlFor="cycleCapacity">Players par championnat</label>
@@ -74,12 +103,28 @@ export function CycleSetupForm({
       <div className="csf-form-row">
         <div className="csf-field">
           <label className="csf-label" htmlFor="cycleDirect">Qualifiés directs</label>
-          <input className="csf-input" id="cycleDirect" name="direct" type="number" min={0} max={16} defaultValue={defaultDirect} required />
-          <span className="csf-small csf-muted">Positions 1 à {defaultDirect} → Ligue des Champions.</span>
+          <input
+            className="csf-input"
+            id="cycleDirect"
+            name="direct"
+            type="number"
+            min={0}
+            max={16}
+            value={direct}
+            onChange={(event) => setDirect(Number(event.target.value))}
+            required
+          />
+          <span className="csf-small csf-muted">Positions 1 à {direct} → Ligue des Champions.</span>
         </div>
         <div className="csf-field">
           <label className="csf-label" htmlFor="cyclePlayoff">Barragistes</label>
-          <select className="csf-select" id="cyclePlayoff" name="playoff" defaultValue={String(defaultPlayoff)}>
+          <select
+            className="csf-select"
+            id="cyclePlayoff"
+            name="playoff"
+            value={playoff}
+            onChange={(event) => setPlayoff(event.target.value)}
+          >
             <option value="0">Aucun barrage</option>
             <option value="1">1 player (5e)</option>
           </select>
@@ -88,7 +133,12 @@ export function CycleSetupForm({
       </div>
 
       <label className="csf-check">
-        <input type="checkbox" name="copyPrevious" defaultChecked={hasPrevious} />
+        <input
+          type="checkbox"
+          name="copyPrevious"
+          checked={copyPrevious}
+          onChange={(event) => setCopyPrevious(event.target.checked)}
+        />
         Reprendre les players de la saison précédente
       </label>
       <p className="csf-small csf-muted">

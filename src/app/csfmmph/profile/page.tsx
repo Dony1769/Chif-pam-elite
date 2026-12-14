@@ -11,6 +11,19 @@ import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Mon profil', robots: { index: false, follow: false, nocache: true } };
 
+/** Teinte stable, identique à celle de la fiche publique. */
+function memberAccent(code: string): React.CSSProperties {
+  let hash = 0;
+  for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+  const hue = hash;
+  return {
+    ['--csf-accent' as string]: `hsl(${hue} 72% 64%)`,
+    ['--csf-accent-2' as string]: `hsl(${hue} 86% 82%)`,
+    ['--csf-accent-soft' as string]: `hsla(${hue}, 72%, 60%, 0.16)`,
+    ['--csf-accent-ring' as string]: `hsla(${hue}, 78%, 66%, 0.46)`,
+  };
+}
+
 export default async function ProfilePage({
   searchParams,
 }: {
@@ -20,30 +33,46 @@ export default async function ProfilePage({
   const session = await requireCsfMember();
   const supabase = await csfServerClient();
 
-  const { data: identityHistory } = await supabase
-    .from('csf_member_identity_history')
-    .select('*')
-    .eq('member_id', session.userId)
-    .order('changed_at', { ascending: false })
-    .limit(10);
+  const [{ data: identityHistory }, { count: participations }, { count: awards }, { count: records }] = await Promise.all([
+    supabase
+      .from('csf_member_identity_history')
+      .select('*')
+      .eq('member_id', session.userId)
+      .order('changed_at', { ascending: false })
+      .limit(10),
+    supabase.from('csf_participations').select('id', { count: 'exact', head: true }).eq('member_id', session.userId),
+    supabase.from('csf_trophy_awards').select('id', { count: 'exact', head: true }).eq('member_id', session.userId),
+    supabase.from('csf_records').select('id', { count: 'exact', head: true }).eq('holder_member_id', session.userId),
+  ]);
 
   return (
     <>
-      <section className="csf-hero csf-hero--compact">
-        <div className="csf-spread">
-          <div className="csf-hero-champion">
+      <section className="csf-console" data-spotlight style={memberAccent(session.member.community_code)}>
+        <span className="csf-profile__aura" aria-hidden />
+        <div className="csf-console__main">
+          <span className="csf-profile__avatar">
+            <span className="csf-profile__halo" aria-hidden />
             <CsfLogo path={session.member.avatar_path} name={session.member.nickname} bucket={CSF_BUCKETS.avatars} size="xl" />
-            <div>
-              <div className="csf-kicker">Identité permanente</div>
-              <h1 className="csf-h1">{session.member.nickname}</h1>
-              <p className="csf-small csf-muted">
-                {session.member.community_code} · {formatDate(session.member.joined_at)}
-              </p>
+          </span>
+          <div className="csf-profile__id">
+            <div className="csf-kicker">Identité permanente</div>
+            <h1 className="csf-console__name">{session.member.nickname}</h1>
+            <div className="csf-profile__facts">
+              <span className="csf-profile__code">{session.member.community_code}</span>
+              <span>Membre depuis {formatDate(session.member.joined_at)}</span>
+            </div>
+            <div className="csf-console__actions">
+              <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--gold csf-btn--sm">
+                Voir mon profil public
+              </Link>
+              <Link href="#guide" className="csf-btn csf-btn--ghost csf-btn--sm">Guide de prise en main</Link>
             </div>
           </div>
-          <Link href={`/csfmmph/players/${session.member.community_code}`} className="csf-btn csf-btn--ghost">
-            Voir mon profil public
-          </Link>
+        </div>
+        <div className="csf-console__stats">
+          <div className="csf-console__stat"><b data-count>{participations ?? 0}</b><span>Championnats</span></div>
+          <div className="csf-console__stat"><b data-count>{awards ?? 0}</b><span>Distinctions</span></div>
+          <div className="csf-console__stat"><b data-count>{records ?? 0}</b><span>Records</span></div>
         </div>
       </section>
 
