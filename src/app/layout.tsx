@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import PWARegister from "@/components/PWARegister";
 import WebVitalsReporter from "@/components/WebVitalsReporter";
-import UISoundEffects from "@/components/ui/UISoundEffects";
 import GlobalPageLoader from "@/components/ui/GlobalPageLoader";
 import { AppFeedbackProvider } from "@/components/ui/AppFeedbackProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -48,11 +47,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThreeSurface variant="ambient" className="fixed z-0 opacity-25" />
         <PWARegister />
         <WebVitalsReporter />
-        <UISoundEffects />
         <GlobalPageLoader />
         <AppFeedbackProvider>{children}</AppFeedbackProvider>
         <SpeedInsights />
-
       </body>
     </html>
   );

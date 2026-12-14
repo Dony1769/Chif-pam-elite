@@ -192,6 +192,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   et `ActionForm` qui sonne selon la nature du toast (`toastSfx`).
 - Ne pas ajouter de son « casino » (pièces, arpèges rapides, répétitions) : le
   registre reste celui d'une cérémonie institutionnelle.
+- Aucun son global au clic : l'ancien `UISoundEffects` (pop.mp3 sur chaque
+  `pointerdown`) est supprimé, il sonnait « enfantin » sur tout ChifPam. Les jeux
+  gardent leurs propres sons, CSFMMPH garde son moteur et son interrupteur.
 
 ## Départage (tous les championnats)
 
