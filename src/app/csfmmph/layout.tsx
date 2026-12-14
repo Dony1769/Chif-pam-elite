@@ -8,6 +8,8 @@ import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts'
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
+import { CsfSoundRuntime } from '@/components/csfmmph/SoundRuntime';
+import { CsfSoundToggle } from '@/components/csfmmph/SoundToggle';
 import { countPendingApplications } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
@@ -58,6 +60,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
     <CsfToaster>
       <div className={`csf ${fontVars}`}>
         <CsfScrollProgress />
+        <CsfSoundRuntime />
         {managesApplications ? <ApplicationAlerts initialPending={pendingApplications} /> : null}
         <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
         <div className="csf-top-scrim" aria-hidden />
@@ -148,6 +151,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
           </div>
         </footer>
 
+          <CsfSoundToggle />
           <CsfMobileNav session={navSession} />
           <CsfGuide joinedAt={session?.member.joined_at ?? ''} />
       </div>

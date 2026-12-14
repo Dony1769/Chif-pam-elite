@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog, type ConfirmOptions } from '@/components/csfmmph/ConfirmDialog';
 import type { CsfActionResult } from '@/lib/csfmmph/action-result';
+import { playSfx, toastSfx } from '@/lib/csfmmph/sfx';
 
 export type { ConfirmOptions };
 
@@ -22,6 +23,7 @@ export function CsfToaster({ children }: { children: React.ReactNode }) {
   const timers = useRef<number[]>([]);
 
   const push = useCallback((kind: ToastKind, message: string) => {
+    playSfx(toastSfx(kind));
     const id = Date.now() + Math.random();
     setToasts((list) => [...list.slice(-2), { id, kind, message }]);
     const timer = window.setTimeout(() => {

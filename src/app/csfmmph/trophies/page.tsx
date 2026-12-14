@@ -193,7 +193,13 @@ export default async function TrophiesPage() {
           <SectionHead kicker="Légendes" title="Les plus décorés" />
           <div className="csf-laureats">
             {podium.map((laureat, index) => (
-              <article key={laureat.code ?? laureat.name} className="csf-laureat" data-rank={index + 1} data-reveal="up">
+              <article
+                key={laureat.code ?? laureat.name}
+                className="csf-laureat"
+                data-rank={index + 1}
+                data-reveal="up"
+                data-sfx="trophy"
+              >
                 <span className="csf-laureat__rank" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
                 <div className="csf-laureat__who">
                   <CsfLogo path={null} name={laureat.name} bucket={CSF_BUCKETS.avatars} size="md" />

@@ -177,6 +177,22 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   championnat y mènent. La capacité LdC doit valoir 24
   (`ligues × directs + 4`), sinon le cycle refuse la création.
 
+## Sound design
+
+- Moteur : `src/lib/csfmmph/sfx.ts` (WebAudio, aucun fichier audio). Bus commun →
+  compresseur → sortie, plus une petite réverbération de salle (`ConvolverNode`
+  avec impulsion synthétisée). Timbres feutrés : mailloche, cloches, nappes.
+- Quatre sons : `tap` (bouton, 60 ms), `success` (toast ok), `error` (toast refus),
+  `trophy` (entrée au Hall of Fame, carte du podium). Niveaux par son dans `LEVELS`
+  (pic mesuré ≈ −18 dBFS pour `tap`, −14 dBFS pour `trophy`).
+- Règles : uniquement sur un geste volontaire — jamais au survol, au défilement ni
+  au chargement. Le contexte audio n'est créé qu'au premier clic.
+- Câblage : `CsfSoundRuntime` (délégation sur `.csf-btn` et `[data-sfx]`),
+  `CsfSoundToggle` (bouton « Son / Muet », préférence `csf.sound` en localStorage),
+  et `ActionForm` qui sonne selon la nature du toast (`toastSfx`).
+- Ne pas ajouter de son « casino » (pièces, arpèges rapides, répétitions) : le
+  registre reste celui d'une cérémonie institutionnelle.
+
 ## Départage (tous les championnats)
 
 Ordre officiel : points, confrontation directe (points puis différence), différence de

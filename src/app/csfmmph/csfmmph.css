@@ -5776,3 +5776,48 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-registry__card { animation: none; transition: none; }
   .csf-registry__card:hover { transform: none; }
 }
+
+/* --------------------------------------------------------------------------
+   Sound design — interrupteur discret, au-dessus de l'aide
+   -------------------------------------------------------------------------- */
+
+.csf-sound {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  z-index: 75;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--csf-line-strong);
+  border-radius: 999px;
+  color: var(--csf-gold-2);
+  background: rgba(8, 15, 29, 0.92);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  font-size: 9.5px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 180ms var(--csf-ease-out), border-color 180ms ease, color 180ms ease;
+}
+.csf-sound:hover { transform: translateY(-2px); border-color: var(--csf-gold); }
+.csf-sound:active { transform: scale(0.97); }
+.csf-sound:not(.is-on) { color: var(--csf-faint); border-color: var(--csf-line); }
+.csf-sound svg { flex: none; }
+.csf-sound__label { line-height: 1; }
+
+@media (max-width: 1120px) {
+  .csf-sound { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 520px) {
+  .csf-sound__label { display: none; }
+  .csf-sound { width: 36px; padding: 0; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .csf-sound { transition: none; }
+  .csf-sound:hover { transform: none; }
+}

@@ -69,6 +69,7 @@ export default async function HallOfFamePage() {
                   key={entry.id}
                   href={`/csfmmph/players/${member?.community_code ?? ''}`}
                   className="csf-hof"
+                  data-sfx="trophy"
                 >
                   <span className="csf-hof__year" aria-hidden>{entry.induction_year}</span>
                   <span className="csf-hof__tag">{entry.category}</span>
