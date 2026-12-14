@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
-import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
+import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { ensureEditionCalendars, ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
@@ -449,7 +449,7 @@ export async function seedKnockoutAction(formData: FormData) {
         win: Number(settings.points_win ?? 3),
         draw: Number(settings.points_draw ?? 1),
         loss: Number(settings.points_loss ?? 0),
-      }, groupConfig.bestThirds);
+      }, groupConfig.bestThirds, { twoLegged: knockoutTwoLegged(plan) });
     } catch (error) {
       back(
         `/csfmmph/admin/championships/${championshipId}`,

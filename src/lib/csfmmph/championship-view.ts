@@ -283,6 +283,87 @@ export function bracketRounds(matches: ChampionshipMatch[]): BracketRound[] {
     .sort((a, b) => b.order - a.order);
 }
 
+export type BracketTie = {
+  key: string;
+  slot: number;
+  label: string;
+  /** Manches de la confrontation, de l'aller à l'appui. */
+  legs: ChampionshipMatch[];
+  home: ChampionshipSide | null;
+  away: ChampionshipSide | null;
+  /** Cumul des manches jouées, hors appui. */
+  aggregate: { home: number; away: number } | null;
+  winnerId: string | null;
+  played: boolean;
+  hasAppui: boolean;
+};
+
+/**
+ * Regroupe les manches d'une même confrontation (même tour, même slot). La
+ * manche d'appui n'apparaît que si elle a été créée par le moteur, quand le
+ * cumul des deux manches était à égalité.
+ */
+export function bracketTies(matches: ChampionshipMatch[]): BracketTie[] {
+  const groups = new Map<string, ChampionshipMatch[]>();
+  for (const match of matches) {
+    if (match.stage !== 'knockout' && match.stage !== 'playoff') continue;
+    const round = (match.roundLabel ?? '').replace(/\s*\(retour\)$/i, '');
+    const key = `${round}|${match.bracketSlot ?? match.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), match]);
+  }
+
+  return [...groups.entries()]
+    .map(([key, legs]) => {
+      const ordered = [...legs].sort((a, b) => a.leg - b.leg);
+      const first = ordered[0];
+      const homeId = first.home?.participationId ?? null;
+      const awayId = first.away?.participationId ?? null;
+      const appui = ordered.find((leg) => leg.leg >= 3) ?? null;
+
+      let aggregate: BracketTie['aggregate'] = null;
+      if (ordered.some((leg) => leg.leg === 2)) {
+        let home = 0;
+        let away = 0;
+        let counted = 0;
+        for (const leg of ordered) {
+          if (leg.leg >= 3) continue;
+          if (leg.homeScore === null || leg.awayScore === null) continue;
+          counted += 1;
+          const atHome = leg.home?.participationId === homeId;
+          home += atHome ? leg.homeScore : leg.awayScore;
+          away += atHome ? leg.awayScore : leg.homeScore;
+        }
+        aggregate = counted > 0 ? { home, away } : null;
+      }
+
+      let winnerId: string | null = null;
+      if (appui && appui.homeScore !== null && appui.awayScore !== null) {
+        if (appui.homeScore !== appui.awayScore) {
+          winnerId = (appui.homeScore > appui.awayScore ? appui.home : appui.away)?.participationId ?? null;
+        } else if (appui.homePenalties !== null && appui.awayPenalties !== null
+          && appui.homePenalties !== appui.awayPenalties) {
+          winnerId = (appui.homePenalties > appui.awayPenalties ? appui.home : appui.away)?.participationId ?? null;
+        }
+      } else if (aggregate && ordered.filter((leg) => leg.leg < 3).every((leg) => leg.homeScore !== null)) {
+        if (aggregate.home !== aggregate.away) winnerId = aggregate.home > aggregate.away ? homeId : awayId;
+      }
+
+      return {
+        key,
+        slot: first.bracketSlot ?? 0,
+        label: (first.roundLabel ?? 'Phase finale').replace(/\s*\(retour\)$/i, ''),
+        legs: ordered,
+        home: first.home,
+        away: first.away,
+        aggregate,
+        winnerId,
+        played: ordered.every((leg) => leg.homeScore !== null && leg.awayScore !== null),
+        hasAppui: Boolean(appui),
+      } satisfies BracketTie;
+    })
+    .sort((a, b) => a.slot - b.slot);
+}
+
 export type MatchScope = 'all' | 'upcoming' | 'results';
 
 export type MatchFilter = {

@@ -1,5 +1,5 @@
 import type { FormatPlan, FormatPlanPhase } from './formats';
-import { roundRobin, knockout } from './fixtures';
+import { roundRobin, knockout, returnLegs, roundNumberOf } from './fixtures';
 import type { FixtureDraft } from './types';
 
 export type PhaseEntryInput = {
@@ -39,42 +39,18 @@ export function initialEntries(phase: FormatPlanPhase, ids: string[]): PhaseEntr
   return ids.map((id, index) => ({ participation_id: id, seed: index + 1 }));
 }
 
-function roundNumber(label: string): number {
-  if (label === 'Finale') return 1;
-  if (label === 'Demi-finales') return 2;
-  if (label === 'Quarts de finale') return 3;
-  if (label === 'Huitièmes de finale') return 4;
-  if (label === 'Seizièmes de finale') return 5;
-  return 6;
-}
-
 function withTieMetadata(fixtures: FixtureDraft[], twoLegged: boolean): PhaseFixtureDraft[] {
-  const mapped: PhaseFixtureDraft[] = [];
-  for (const fixture of fixtures) {
-    const round = fixture.round_no ?? roundNumber(fixture.round_label);
+  const expanded = twoLegged ? returnLegs(fixtures) : fixtures;
+  return expanded.map((fixture, index) => {
+    const round = fixture.round_no ?? roundNumberOf(fixture.round_label);
     const bracketSlot = fixture.bracket_slot ?? null;
-    const key = `R${round}-S${bracketSlot ?? mapped.length + 1}`;
-    const first: PhaseFixtureDraft = {
+    return {
       ...fixture,
       round_no: round,
       group_code: fixture.group_code ?? null,
-      tie_key: key,
+      tie_key: `R${round}-S${bracketSlot ?? index + 1}`,
     };
-    mapped.push(first);
-    if (twoLegged) {
-      mapped.push({
-        ...fixture,
-        round_no: round,
-        group_code: fixture.group_code ?? null,
-        tie_key: key,
-        leg: 2,
-        round_label: `${fixture.round_label} (retour)`,
-        home_participation_id: fixture.away_participation_id,
-        away_participation_id: fixture.home_participation_id,
-      });
-    }
-  }
-  return mapped;
+  });
 }
 
 export function buildPhaseFixtures(

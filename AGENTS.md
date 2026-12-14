@@ -249,6 +249,14 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Les candidatures à traiter sont visibles hors administration : badge de compte sur le bouton Admin
   (`countPendingApplications`, RLS) et résumé en superposition une fois par session.
 - La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
+- La phase finale se joue en aller-retour ; la finale reste toujours un match unique.
+  `csf_add_knockout_fixtures` crée une `csf_ties` par slot (sans elle, aucun vainqueur n'avance).
+- Le match d'appui (`leg = 3`) n'existe pas à la génération : `csf_advance_tie` le crée uniquement
+  quand le cumul des deux manches est à égalité (jamais pour la finale), et le retire si une
+  correction rend le cumul décisif. Les tirs au but ne sont exigés que sur un match décisif à lui
+  seul (match unique ou appui) : une manche retour nulle est légitime.
+- Le tableau affiche une carte par confrontation (`bracketTies`), avec le cumul ; la manche d'appui
+  n'apparaît que si elle existe. Test SQL : `supabase/tests/csfmmph_knockout_appui.sql`.
 - Cycle automatique : les inscriptions restent ouvertes tant que `max_participants` n'est pas atteint.
   Dès que l'effectif est complet, `src/server/csfmmph/auto-season.ts` génère le calendrier
   (`buildFixtures` + `csf_replace_fixtures`). Aucun bouton « Générer le calendrier ».

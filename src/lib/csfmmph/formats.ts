@@ -182,6 +182,11 @@ export function planHasType(plan: FormatPlan, type: PlanPhaseType): boolean {
   return plan.phases.some((phase) => phase.type === type);
 }
 
+/** Phase finale en aller-retour ? La finale, elle, reste toujours un match sec. */
+export function knockoutTwoLegged(plan: FormatPlan | null | undefined): boolean {
+  return Boolean(plan?.phases?.find((phase) => phase.type === 'knockout')?.two_legged);
+}
+
 export function validateFormatSettings(
   kind: string,
   settings: Record<string, unknown>,

@@ -1426,6 +1426,73 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   animation: csf-cl-score-in 620ms ease-out both;
 }
 
+/* Confrontation en aller-retour : chaque manche garde ses deux lignes. Le
+   match d'appui n'apparaît qu'une fois créé par le moteur, quand le cumul des
+   deux manches est à égalité. */
+.csf-cl-tie.is-appui { border-color: rgba(244, 214, 138, 0.36); }
+
+.csf-cl-tie__leg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.csf-cl-tie__leg + .csf-cl-tie__leg {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(244, 214, 138, 0.14);
+}
+
+.csf-cl-tie__leg-tag {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--csf-faint);
+}
+
+.csf-cl-tie__leg-tag em {
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+.csf-cl-tie__leg.is-appui { border-top-color: rgba(244, 214, 138, 0.42); }
+.csf-cl-tie__leg.is-appui .csf-cl-tie__leg-tag { color: var(--csf-cl-gold); }
+
+.csf-cl-tie__agg {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(244, 214, 138, 0.22);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--csf-faint);
+}
+
+.csf-cl-tie__agg-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--csf-muted);
+}
+
+.csf-cl-tie__agg-score b.is-winner {
+  color: #fff7e0;
+  text-shadow: 0 0 12px rgba(244, 214, 138, 0.4);
+}
+
 /* Onglet Matches ---------------------------------------------------------- */
 
 .csf-ch[data-motion="champions"] .csf-ch-round__head {

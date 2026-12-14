@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cycleFixtureKind, isRosterComplete, settingsFixtureKind } from '@/lib/csfmmph/cycle';
-import { groupPhaseConfig, type FormatPlan } from '@/lib/csfmmph/formats';
+import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { buildFixtures, groupKnockoutFixtures, groupStage, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 
 export type AutoCalendarResult = { launched: boolean; fixtures: number; reason: string };
@@ -190,7 +190,7 @@ export async function ensureKnockoutSeeding(
       win: Number(settings.points_win ?? 3),
       draw: Number(settings.points_draw ?? 1),
       loss: Number(settings.points_loss ?? 0),
-    }, config.bestThirds);
+    }, config.bestThirds, { twoLegged: knockoutTwoLegged(settings as unknown as FormatPlan) });
   } catch {
     return 0;
   }

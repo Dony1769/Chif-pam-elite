@@ -4,7 +4,7 @@ import {
   bestPlacedAcrossGroups, buildFixtures, groupKnockoutFixtures, groupStage, groupTables,
   type GroupResultInput,
 } from '../../fixtures';
-import { bracketRounds, type ChampionshipMatch } from '../../championship-view';
+import { bracketRounds, bracketTies, type ChampionshipMatch } from '../../championship-view';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 
@@ -183,5 +183,91 @@ describe('tableau final', () => {
   it('ignore les matchs de groupe', () => {
     const group: ChampionshipMatch = { ...tie('g1', 'Groupe A', 0), stage: 'group', groupName: 'A' };
     expect(bracketRounds([group])).toHaveLength(0);
+  });
+});
+
+describe('confrontations à double manche', () => {
+  const side = (id: string) => ({
+    participationId: id,
+    name: id.toUpperCase(),
+    nickname: id,
+    code: id,
+    clubName: null,
+    logoPath: null,
+  });
+
+  const leg = (
+    id: string,
+    legNumber: number,
+    home: string,
+    away: string,
+    homeScore: number | null,
+    awayScore: number | null,
+    slot = 2,
+  ): ChampionshipMatch => ({
+    id,
+    matchday: null,
+    roundLabel: legNumber === 2 ? 'Demi-finales (retour)' : 'Demi-finales',
+    stage: 'knockout',
+    groupName: null,
+    status: homeScore === null ? 'scheduled' : 'validated',
+    scheduledAt: null,
+    leg: legNumber,
+    bracketSlot: slot,
+    home: side(home),
+    away: side(away),
+    homeScore,
+    awayScore,
+    homePenalties: null,
+    awayPenalties: null,
+    counted: homeScore !== null,
+  });
+
+  it('regroupe les manches et calcule le cumul', () => {
+    const ties = bracketTies([
+      leg('a1', 1, 'p1', 'p2', 2, 0),
+      leg('a2', 2, 'p2', 'p1', 1, 1),
+    ]);
+    expect(ties).toHaveLength(1);
+    expect(ties[0].legs.map((match) => match.leg)).toEqual([1, 2]);
+    expect(ties[0].aggregate).toEqual({ home: 3, away: 1 });
+    expect(ties[0].winnerId).toBe('p1');
+    expect(ties[0].hasAppui).toBe(false);
+  });
+
+  it('déclare la confrontation indécise quand le cumul est à égalité', () => {
+    const ties = bracketTies([
+      leg('a1', 1, 'p1', 'p2', 1, 1),
+      leg('a2', 2, 'p2', 'p1', 2, 2),
+    ]);
+    expect(ties[0].aggregate).toEqual({ home: 3, away: 3 });
+    expect(ties[0].winnerId).toBeNull();
+    expect(ties[0].hasAppui).toBe(false);
+  });
+
+  it('affiche le match d\'appui seulement quand il existe', () => {
+    const without = bracketTies([
+      leg('a1', 1, 'p1', 'p2', 1, 1),
+      leg('a2', 2, 'p2', 'p1', 1, 1),
+    ]);
+    expect(without[0].legs).toHaveLength(2);
+
+    const withAppui = bracketTies([
+      leg('a1', 1, 'p1', 'p2', 1, 1),
+      leg('a2', 2, 'p2', 'p1', 1, 1),
+      leg('a3', 3, 'p1', 'p2', 3, 1),
+    ]);
+    expect(withAppui[0].legs).toHaveLength(3);
+    expect(withAppui[0].hasAppui).toBe(true);
+    // Le cumul reste celui des deux manches, l'appui départage à lui seul.
+    expect(withAppui[0].aggregate).toEqual({ home: 2, away: 2 });
+    expect(withAppui[0].winnerId).toBe('p1');
+  });
+
+  it('laisse la finale en match unique', () => {
+    const ties = bracketTies([leg('f1', 1, 'p1', 'p2', 2, 1, 1)]);
+    expect(ties[0].legs).toHaveLength(1);
+    expect(ties[0].aggregate).toBeNull();
+    expect(ties[0].hasAppui).toBe(false);
   });
 });

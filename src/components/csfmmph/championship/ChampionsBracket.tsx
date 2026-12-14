@@ -2,7 +2,12 @@
 
 import Link from 'next/link';
 import { CsfLogo } from '@/components/csfmmph/ui';
-import { bracketRounds, type ChampionshipMatch } from '@/lib/csfmmph/championship-view';
+import {
+  bracketRounds,
+  bracketTies,
+  type BracketTie,
+  type ChampionshipMatch,
+} from '@/lib/csfmmph/championship-view';
 import { formatMatchDate, matchStatusLabel } from './parts';
 
 function BracketSide({ side, score, penalties, winner, played }: {
@@ -30,36 +35,68 @@ function BracketSide({ side, score, penalties, winner, played }: {
   );
 }
 
-function TieCard({ match, index }: { match: ChampionshipMatch; index: number }) {
-  const played = match.homeScore !== null && match.awayScore !== null;
-  const homeWon = played && (match.homeScore ?? 0) > (match.awayScore ?? 0);
-  const awayWon = played && (match.awayScore ?? 0) > (match.homeScore ?? 0);
-  const date = match.scheduledAt ? formatMatchDate(match.scheduledAt) : null;
+function legTag(leg: ChampionshipMatch, total: number): string | null {
+  if (leg.leg >= 3) return 'Appui';
+  if (total < 2) return null;
+  return leg.leg === 2 ? 'Retour' : 'Aller';
+}
+
+function TieCard({ tie, index }: { tie: BracketTie; index: number }) {
+  const target = tie.legs.find((leg) => leg.homeScore === null || leg.awayScore === null)
+    ?? tie.legs[tie.legs.length - 1];
+  const twoLegged = tie.legs.some((leg) => leg.leg === 2);
+  const meta = twoLegged
+    ? (tie.hasAppui ? 'Aller-retour · appui' : 'Aller-retour')
+    : (target.scheduledAt ? formatMatchDate(target.scheduledAt) : 'Date à définir');
 
   return (
     <Link
-      href={`/csfmmph/matches/${match.id}`}
-      className={`csf-cl-tie${played ? ' is-played' : ''}`}
+      href={`/csfmmph/matches/${target.id}`}
+      className={`csf-cl-tie${tie.played ? ' is-played' : ''}${tie.hasAppui ? ' is-appui' : ''}`}
       style={{ ['--i' as string]: index }}
     >
       <span className="csf-cl-tie__meta">
-        <span>{date ?? 'Date à définir'}</span>
-        <span className={`csf-cl-tie__status is-${match.status}`}>{matchStatusLabel(match.status)}</span>
+        <span>{meta}</span>
+        <span className={`csf-cl-tie__status is-${target.status}`}>{matchStatusLabel(target.status)}</span>
       </span>
-      <BracketSide
-        side={match.home}
-        score={match.homeScore}
-        penalties={match.homePenalties}
-        winner={homeWon}
-        played={played}
-      />
-      <BracketSide
-        side={match.away}
-        score={match.awayScore}
-        penalties={match.awayPenalties}
-        winner={awayWon}
-        played={played}
-      />
+      {tie.legs.map((leg) => {
+        const tag = legTag(leg, tie.legs.length);
+        const played = leg.homeScore !== null && leg.awayScore !== null;
+        return (
+          <span key={leg.id} className={`csf-cl-tie__leg${leg.leg >= 3 ? ' is-appui' : ''}`}>
+            {tag ? (
+              <span className="csf-cl-tie__leg-tag">
+                {tag}
+                {leg.scheduledAt ? <em>{formatMatchDate(leg.scheduledAt)}</em> : null}
+              </span>
+            ) : null}
+            <BracketSide
+              side={leg.home}
+              score={leg.homeScore}
+              penalties={leg.homePenalties}
+              winner={tie.winnerId !== null && tie.winnerId === leg.home?.participationId}
+              played={played}
+            />
+            <BracketSide
+              side={leg.away}
+              score={leg.awayScore}
+              penalties={leg.awayPenalties}
+              winner={tie.winnerId !== null && tie.winnerId === leg.away?.participationId}
+              played={played}
+            />
+          </span>
+        );
+      })}
+      {tie.aggregate ? (
+        <span className="csf-cl-tie__agg">
+          <span>Cumul</span>
+          <span className="csf-cl-tie__agg-score">
+            <b className={tie.winnerId === tie.home?.participationId ? 'is-winner' : ''}>{tie.aggregate.home}</b>
+            <span aria-hidden>–</span>
+            <b className={tie.winnerId === tie.away?.participationId ? 'is-winner' : ''}>{tie.aggregate.away}</b>
+          </span>
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -67,6 +104,8 @@ function TieCard({ match, index }: { match: ChampionshipMatch; index: number }) 
 export function ChampionsBracket({ matches }: { matches: ChampionshipMatch[] }) {
   const rounds = bracketRounds(matches);
   if (rounds.length === 0) return null;
+  const columns = rounds.map((round) => ({ ...round, ties: bracketTies(round.matches) }));
+  const twoLegged = columns.some((column) => column.ties.some((tie) => tie.legs.length > 1));
 
   return (
     <section className="csf-cl-bracket" aria-label="Tableau final">
@@ -74,21 +113,22 @@ export function ChampionsBracket({ matches }: { matches: ChampionshipMatch[] }) 
         <p className="csf-cl-kicker">Phase finale</p>
         <h2 className="csf-cl-title">Tableau des huitièmes</h2>
         <p className="csf-cl-sub">
-          {rounds.length} tour{rounds.length > 1 ? 's' : ''} · 16 équipes · finale à 1 match
+          {columns.length} tour{columns.length > 1 ? 's' : ''} · 16 équipes ·{' '}
+          {twoLegged ? 'aller-retour, finale à 1 match' : 'finale à 1 match'}
         </p>
       </header>
       <div className="csf-cl-bracket__scroll">
-        <div className="csf-cl-bracket__grid" style={{ ['--rounds' as string]: rounds.length }}>
-          {rounds.map((round, column) => (
+        <div className="csf-cl-bracket__grid" style={{ ['--rounds' as string]: columns.length }}>
+          {columns.map((column, index) => (
             <div
-              key={round.label}
+              key={column.label}
               className="csf-cl-bracket__col"
-              style={{ ['--c' as string]: column }}
+              style={{ ['--c' as string]: index }}
             >
-              <h3 className="csf-cl-bracket__round">{round.label}</h3>
+              <h3 className="csf-cl-bracket__round">{column.label}</h3>
               <div className="csf-cl-bracket__ties">
-                {round.matches.map((match, index) => (
-                  <TieCard key={match.id} match={match} index={index} />
+                {column.ties.map((tie, position) => (
+                  <TieCard key={tie.key} tie={tie} index={position} />
                 ))}
               </div>
             </div>

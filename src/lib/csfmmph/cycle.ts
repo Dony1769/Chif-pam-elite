@@ -209,6 +209,7 @@ export function championsLeaguePlan(): ChampionsLeaguePlan {
         allow_byes: false,
         penalties: true,
         third_place: false,
+        two_legged: true,
         seeding: 'cross_group',
       },
     ],

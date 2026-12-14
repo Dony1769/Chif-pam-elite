@@ -77,6 +77,43 @@ const ROUND_LABELS: Record<number, string> = {
   16: 'Seizièmes de finale',
 };
 
+const ROUND_PATTERNS: Array<[RegExp, number]> = [
+  [/^finale/i, 1],
+  [/^demi/i, 2],
+  [/^quarts/i, 3],
+  [/^huiti/i, 4],
+  [/^seizi/i, 5],
+];
+
+/** Numéro de tour d'un libellé : 1 = finale, 2 = demies, 3 = quarts, etc. */
+export function roundNumberOf(label: string | null | undefined): number {
+  if (!label) return 6;
+  const match = ROUND_PATTERNS.find(([pattern]) => pattern.test(label));
+  return match ? match[1] : 6;
+}
+
+/**
+ * Ajoute la manche retour de chaque confrontation. La finale reste un match
+ * unique : elle n'a jamais d'aller-retour.
+ */
+export function returnLegs(fixtures: FixtureDraft[]): FixtureDraft[] {
+  const expanded: FixtureDraft[] = [];
+  for (const fixture of fixtures) {
+    const round = fixture.round_no ?? roundNumberOf(fixture.round_label);
+    expanded.push({ ...fixture, round_no: round });
+    if (round <= 1) continue;
+    expanded.push({
+      ...fixture,
+      round_no: round,
+      leg: 2,
+      round_label: `${fixture.round_label} (retour)`,
+      home_participation_id: fixture.away_participation_id,
+      away_participation_id: fixture.home_participation_id,
+    });
+  }
+  return expanded;
+}
+
 function seedOrder(size: number): number[] {
   let order = [1];
   while (order.length < size) {
@@ -309,6 +346,7 @@ export function groupKnockoutFixtures(
   qualifiersPerGroup: number,
   points: Points = { win: 3, draw: 1, loss: 0 },
   bestThirds = 0,
+  options: { twoLegged?: boolean } = {},
 ): FixtureDraft[] {
   if (results.length === 0) throw new Error('Aucun résultat de groupe validé.');
   if (qualifiersPerGroup < 1) throw new Error('Nombre de qualifiés invalide.');
@@ -396,7 +434,7 @@ export function groupKnockoutFixtures(
     }
   }
 
-  return fixtures;
+  return options.twoLegged ? returnLegs(fixtures) : fixtures;
 }
 
 export function buildFixtures(
