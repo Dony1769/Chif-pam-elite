@@ -120,8 +120,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les relations PostgREST sont aliasées via `LEGACY_HONOUR_SELECT[_WITH_MEMBER]` (`trophy:`,
   `championship:`, `member:`) : sans alias, les libellés retombent sur « Distinction » / « CSFMMPH »
   et les titres historiques ne sont pas comptés.
-- Rendu : `LegacyHonourList` groupe par championnat (`groupLegacyHonours`) : une ligne par membre +
-  championnat, distinctions en pastilles `×N`. Le tableau admin reste une ligne par saisie.
+- Rendu : plus de liste séparée des titres historiques, ils sont fondus dans le registre du
+  palmarès. `groupLegacyHonours` reste le groupement par championnat (une ligne par membre +
+  championnat, distinctions en pastilles `×N`). Le tableau admin reste une ligne par saisie.
   L'annuaire `/csfmmph/players` reste volontairement nu : avatar, pseudonyme, code, clic vers le profil.
 - Profil du player : la vitrine (`TrophyCabinet` + `buildCabinet`) regroupe titres officiels et
   titres historiques par championnat. Chaque championnat a son trophée (`trophyDesign`) : silhouette
