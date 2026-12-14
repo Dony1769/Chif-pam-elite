@@ -3,14 +3,17 @@ import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
 import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
+import { EMPTY_FINAL_INDEX, championshipHasFinal, isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT_WITH_MEMBER, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { csfPublicClient } from '@/server/csfmmph/client';
+import { loadFinalIndex } from '@/server/csfmmph/finals';
 
 export const metadata: Metadata = { title: 'Palmarès' };
 
 type Award = {
   id: string;
+  season_id: string | null;
   awarded_at: string;
   csf_trophies: { name?: string | null; category?: string | null; description?: string | null } | null;
   csf_seasons: { label?: string | null; csf_championships?: { name?: string | null; slug?: string | null } | null } | null;
@@ -36,7 +39,7 @@ export default async function TrophiesPage() {
       ? db
         .from('csf_trophy_awards')
         .select(
-          'id, awarded_at, csf_trophies(name, category, description), csf_seasons(label, csf_championships(name, slug)), csf_members!csf_trophy_awards_member_id_fkey(nickname, community_code, avatar_path)',
+          'id, season_id, awarded_at, csf_trophies(name, category, description), csf_seasons(label, csf_championships(name, slug)), csf_members!csf_trophy_awards_member_id_fkey(nickname, community_code, avatar_path)',
         )
         .order('awarded_at', { ascending: false })
         .limit(120)
@@ -53,9 +56,20 @@ export default async function TrophiesPage() {
   const rows = (awards ?? []) as unknown as Award[];
   const legacyRows = (honours ?? []) as unknown as LegacyHonour[];
   const showSeasonGallery = rows.length > 0 || legacyRows.length === 0;
+  const finalIndex = db
+    ? await loadFinalIndex(db, {
+        seasonIds: rows.map((row) => row.season_id),
+        championshipIds: legacyRows.map((row) => row.championship_id),
+      })
+    : EMPTY_FINAL_INDEX;
 
   const titles = rows.filter((row) => row.csf_trophies?.category === 'title');
-  const finalists = rows.filter((row) => row.csf_trophies?.category === 'runner_up');
+  const finalists = rows.filter((row) => isFinalAward(row, finalIndex));
+  const lostFinals =
+    finalists.length +
+    legacyRows
+      .filter((row) => row.trophy?.category === 'runner_up' && championshipHasFinal(row.championship_id, row.championship?.kind, finalIndex))
+      .reduce((total, row) => total + Number(row.titles_count ?? 1), 0);
   const legacyTitles = countLegacyTitles(legacyRows);
   const decorated = new Set<string>([
     ...rows.map((row) => row.csf_members?.community_code).filter((code): code is string => Boolean(code)),
@@ -67,11 +81,18 @@ export default async function TrophiesPage() {
   ]);
 
   const laureats = new Map<string, { name: string; code: string | null; titles: number; finals: number }>();
-  const tally = (key: string, name: string | null | undefined, code: string | null | undefined, category: string | null | undefined, count = 1) => {
+  const tally = (
+    key: string,
+    name: string | null | undefined,
+    code: string | null | undefined,
+    category: string | null | undefined,
+    count = 1,
+    isFinal = false,
+  ) => {
     if (category !== 'title' && category !== 'runner_up') return;
     const entry = laureats.get(key) ?? { name: name ?? 'Player', code: code ?? null, titles: 0, finals: 0 };
     if (category === 'title') entry.titles += count;
-    else entry.finals += count;
+    if (isFinal) entry.finals += count;
     laureats.set(key, entry);
   };
   for (const row of rows) {
@@ -80,10 +101,19 @@ export default async function TrophiesPage() {
       row.csf_members?.nickname,
       row.csf_members?.community_code,
       row.csf_trophies?.category,
+      1,
+      isFinalAward(row, finalIndex),
     );
   }
   for (const row of legacyRows) {
-    tally(row.member_id, row.member?.nickname, row.member?.community_code, row.trophy?.category, Number(row.titles_count ?? 1));
+    tally(
+      row.member_id,
+      row.member?.nickname,
+      row.member?.community_code,
+      row.trophy?.category,
+      Number(row.titles_count ?? 1),
+      championshipHasFinal(row.championship_id, row.championship?.kind, finalIndex),
+    );
   }
   const podium = [...laureats.values()]
     .sort((a, b) => b.titles - a.titles || b.finals - a.finals)
@@ -221,9 +251,9 @@ export default async function TrophiesPage() {
             </div>
           )}
 
-          {finalists.length > 0 ? (
+          {lostFinals > 0 ? (
             <p className="csf-palmares-note">
-              {finalists.length} finale{finalists.length > 1 ? 's' : ''} perdue{finalists.length > 1 ? 's' : ''} figurent aussi au palmarès des players.
+              {lostFinals} finale{lostFinals > 1 ? 's' : ''} perdue{lostFinals > 1 ? 's' : ''} figurent aussi au palmarès des players.
             </p>
           ) : null}
         </section>

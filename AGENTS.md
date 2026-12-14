@@ -205,6 +205,14 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   (championnat et saison), bouton « Gérer clubs et logos » dans l'en-tête, raccourci « Clubs et logos »
   dans l'administration. Chaque carte participant (`id="participant-<id>"`) est ciblable par ancre.
 - Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
+- Une finale n'existe que dans une compétition à phase éliminatoire : un titre de ligue ne compte
+  jamais comme finale. `src/lib/csfmmph/finals.ts` décide depuis les phases (`knockout`/`playoff`) ;
+  un titre historique compte comme finale si son championnat est une coupe/spéciale ou a une phase
+  éliminatoire. Ne pas revenir à « titre + vice-champion = finale ».
+- Un ADM principal ne peut pas révoquer son propre rôle (`csf_revoke_role`) : seul un autre principal
+  le peut, et jamais le dernier. L'interface affiche « Votre rôle » à la place du bouton.
+- Les candidatures à traiter sont visibles hors administration : badge de compte sur le bouton Admin
+  (`countPendingApplications`, RLS) et résumé en superposition une fois par session.
 - La clôture d'une saison est transactionnelle et idempotente ; les archives sont figées.
 - Cycle automatique : les inscriptions restent ouvertes tant que `max_participants` n'est pas atteint.
   Dès que l'effectif est complet, `src/server/csfmmph/auto-season.ts` génère le calendrier

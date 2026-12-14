@@ -306,6 +306,20 @@ export async function listApplications(seasonId?: string): Promise<CsfSeasonAppl
   return (data ?? []) as CsfSeasonApplication[];
 }
 
+/**
+ * Candidatures à traiter visibles par l'utilisateur courant (RLS : personnel et
+ * ADM de championnat sur leur périmètre). Sert au badge de la barre de navigation.
+ */
+export async function countPendingApplications(memberId: string): Promise<number> {
+  const db = await csfServerClient();
+  const { count } = await db
+    .from('csf_season_applications')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['pending', 'waitlisted'])
+    .neq('member_id', memberId);
+  return count ?? 0;
+}
+
 export async function listSeasonAvailableClubs(seasonId: string): Promise<CsfClub[]> {
   const db = csfPublicClient();
   if (!db) return [];

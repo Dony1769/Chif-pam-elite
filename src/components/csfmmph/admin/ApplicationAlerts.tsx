@@ -11,7 +11,9 @@ import {
 
 const MAX_VISIBLE = 3;
 const DISMISS_MS = 12000;
+const SUMMARY_MS = 20000;
 const POLL_MS = 45000;
+const SUMMARY_KEY = 'csf:applications-summary';
 
 type Toast = ApplicationAlertItem & { closing?: boolean };
 
@@ -25,12 +27,14 @@ function timeAgo(iso: string): string {
 }
 
 /**
- * Superposition d'alertes pour les ADM principaux : chaque nouvelle candidature
- * apparaît en haut de l'écran. Realtime quand la table est publiée, sondage en
- * secours pour ne jamais rater une candidature.
+ * Superposition d'alertes pour les ADM : un résumé des candidatures déjà en
+ * attente s'affiche dès l'arrivée sur la communauté (une fois par session),
+ * puis chaque nouvelle candidature apparaît en haut de l'écran. Realtime quand
+ * la table est publiée, sondage en secours pour ne jamais rater une candidature.
  */
-export function ApplicationAlerts() {
+export function ApplicationAlerts({ initialPending = 0 }: { initialPending?: number }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [summary, setSummary] = useState(0);
   const seen = useRef<Set<string> | null>(null);
   const timers = useRef<Map<string, number>>(new Map());
 
@@ -79,6 +83,22 @@ export function ApplicationAlerts() {
   }, []);
 
   useEffect(() => {
+    if (initialPending <= 0) return;
+    try {
+      if (window.sessionStorage.getItem(SUMMARY_KEY)) return;
+      window.sessionStorage.setItem(SUMMARY_KEY, '1');
+    } catch {
+      // Stockage indisponible : le résumé s'affiche à chaque chargement complet.
+    }
+    // Après hydratation : le serveur ne connaît pas sessionStorage, le résumé ne
+    // peut donc apparaître qu'ici.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSummary(initialPending);
+    const timer = window.setTimeout(() => setSummary(0), SUMMARY_MS);
+    return () => window.clearTimeout(timer);
+  }, [initialPending]);
+
+  useEffect(() => {
     const timerMap = timers.current;
     let active = true;
     void sync();
@@ -124,13 +144,33 @@ export function ApplicationAlerts() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (toasts.length === 0) return null;
+  if (toasts.length === 0 && summary === 0) return null;
 
   const visible = toasts.slice(0, MAX_VISIBLE);
   const overflow = toasts.length - visible.length;
 
   return (
     <div className="csf-alert-stack" role="status" aria-live="polite" aria-relevant="additions">
+      {summary > 0 ? (
+        <article className="csf-alert-pop csf-alert-pop--summary">
+          <span className="csf-alert-pop__icon" aria-hidden>
+            <ClipboardList size={17} strokeWidth={2} />
+          </span>
+          <div className="csf-alert-pop__body">
+            <div className="csf-alert-pop__kicker">Candidatures en attente</div>
+            <div className="csf-alert-pop__title">
+              {summary} candidature{summary > 1 ? 's' : ''} à traiter
+            </div>
+            <div className="csf-alert-pop__meta">Accepter ou refuser depuis la file.</div>
+          </div>
+          <Link href="/csfmmph/admin/applications?status=open" className="csf-alert-pop__cta" onClick={() => setSummary(0)}>
+            Traiter
+          </Link>
+          <button type="button" className="csf-alert-pop__close" onClick={() => setSummary(0)} aria-label="Fermer l’alerte">
+            <X size={14} aria-hidden />
+          </button>
+        </article>
+      ) : null}
       {visible.map((toast) => (
         <article
           key={toast.id}

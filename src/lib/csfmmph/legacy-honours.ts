@@ -1,3 +1,5 @@
+import { championshipHasFinal, type FinalIndex } from './finals';
+
 /**
  * Titres gagnés avant la plateforme : ni saison ni participation, seulement un
  * membre, un championnat, une distinction et un nombre de titres.
@@ -7,7 +9,7 @@
  */
 export const LEGACY_HONOUR_SELECT =
   'id, member_id, championship_id, titles_count, period_label, note, ' +
-  'trophy:csf_trophies(code, name, category), championship:csf_championships(name, slug)';
+  'trophy:csf_trophies(code, name, category), championship:csf_championships(name, slug, kind)';
 
 export const LEGACY_HONOUR_SELECT_WITH_MEMBER =
   `${LEGACY_HONOUR_SELECT}, member:csf_members!csf_legacy_honours_member_id_fkey(nickname, community_code)`;
@@ -20,7 +22,7 @@ export type LegacyHonour = {
   period_label: string | null;
   note: string | null;
   trophy: { code: string | null; name: string | null; category: string | null } | null;
-  championship: { name: string | null; slug: string | null } | null;
+  championship: { name: string | null; slug: string | null; kind?: string | null } | null;
   member?: { nickname: string | null; community_code: string | null } | null;
 };
 
@@ -32,11 +34,19 @@ export function countLegacyTitles(honours: Pick<LegacyHonour, 'titles_count' | '
   );
 }
 
-/** Titres et places de finaliste cumulés, titres historiques compris. */
-export function countLegacyFinals(honours: Pick<LegacyHonour, 'titles_count' | 'trophy'>[]): number {
+/**
+ * Titres et places de finaliste cumulés, titres historiques compris. Un titre
+ * de ligue ne compte pas : sans phase éliminatoire, il n'y a pas de finale.
+ */
+export function countLegacyFinals(
+  honours: Pick<LegacyHonour, 'titles_count' | 'trophy' | 'championship_id' | 'championship'>[],
+  finals: FinalIndex,
+): number {
   return honours.reduce((total, honour) => {
     const category = honour.trophy?.category;
-    return category === 'title' || category === 'runner_up' ? total + Number(honour.titles_count ?? 0) : total;
+    if (category !== 'title' && category !== 'runner_up') return total;
+    if (!championshipHasFinal(honour.championship_id, honour.championship?.kind, finals)) return total;
+    return total + Number(honour.titles_count ?? 0);
   }, 0);
 }
 

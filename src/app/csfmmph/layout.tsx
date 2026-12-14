@@ -8,6 +8,7 @@ import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts'
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
+import { countPendingApplications } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
@@ -40,11 +41,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function CsfLayout({ children }: { children: React.ReactNode }) {
   const session = await getCsfSession();
+  const managesApplications = Boolean(session && (session.isStaff || session.championshipIds.length > 0));
+  const pendingApplications = session && managesApplications
+    ? await countPendingApplications(session.member.id)
+    : 0;
   const navSession: CsfNavSession = session
     ? {
         nickname: session.member.nickname,
         isStaff: session.isStaff,
         hasChampionship: session.championshipIds.length > 0,
+        pendingApplications,
       }
     : null;
 
@@ -52,7 +58,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
     <CsfToaster>
       <div className={`csf ${fontVars}`}>
         <CsfScrollProgress />
-        {session?.isPrincipal ? <ApplicationAlerts /> : null}
+        {managesApplications ? <ApplicationAlerts initialPending={pendingApplications} /> : null}
         <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
         <div className="csf-top-scrim" aria-hidden />
 
@@ -69,8 +75,21 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
               <>
                 <Link href="/csfmmph/dashboard" className="csf-account-name">{session.member.nickname}</Link>
                 <Link href="/csfmmph/profile#guide" className="csf-account-settings">Paramètres</Link>
-                {(session.isStaff || session.championshipIds.length > 0) ? (
-                  <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost csf-btn--sm">Admin</Link>
+                {managesApplications ? (
+                  <Link
+                    href={pendingApplications > 0 ? '/csfmmph/admin/applications?status=open' : '/csfmmph/admin'}
+                    className="csf-btn csf-btn--ghost csf-btn--sm csf-admin-entry"
+                    aria-label={
+                      pendingApplications > 0
+                        ? `Administration, ${pendingApplications} candidature${pendingApplications > 1 ? 's' : ''} à traiter`
+                        : 'Administration'
+                    }
+                  >
+                    Admin
+                    {pendingApplications > 0 ? (
+                      <span className="csf-admin-entry__badge">{pendingApplications}</span>
+                    ) : null}
+                  </Link>
                 ) : null}
                 <LogoutButton />
               </>

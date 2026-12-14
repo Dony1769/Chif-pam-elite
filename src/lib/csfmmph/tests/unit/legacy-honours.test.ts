@@ -1,3 +1,4 @@
+import { EMPTY_FINAL_INDEX, indexFinalPhases } from '../../finals';
 import { countLegacyFinals, countLegacyTitles, groupLegacyHonours, type LegacyHonour } from '../../legacy-honours';
 
 const honour = (overrides: Partial<LegacyHonour> = {}): LegacyHonour => ({
@@ -30,13 +31,34 @@ describe('palmarès historique', () => {
     expect(countLegacyTitles(rows)).toBe(0);
   });
 
-  it('compte les finales comme les titres et les places de vice-champion', () => {
+  it('ne compte pas de finale pour un titre de ligue', () => {
     const rows = [
       honour({ titles_count: 2 }),
       honour({ id: 'h2', trophy: { code: 'runner_up', name: 'Vice-champion', category: 'runner_up' }, titles_count: 1 }),
-      honour({ id: 'h3', trophy: { code: 'third_place', name: 'Troisième place', category: 'third_place' }, titles_count: 5 }),
     ];
-    expect(countLegacyFinals(rows)).toBe(3);
+    expect(countLegacyFinals(rows, EMPTY_FINAL_INDEX)).toBe(0);
+  });
+
+  it('compte les finales des coupes et des championnats à phase éliminatoire', () => {
+    const finals = indexFinalPhases([
+      { season_id: 's1', phase_type: 'knockout', csf_seasons: { championship_id: 'c1' } },
+    ]);
+    const rows = [
+      honour({ championship: { name: 'CSFMMPH Ligue des Champions', slug: 'ldc', kind: 'league' } }),
+      honour({
+        id: 'h2',
+        championship_id: 'c2',
+        championship: { name: 'Coupe du Monde', slug: 'cdm', kind: 'special' },
+        trophy: { code: 'runner_up', name: 'Vice-champion', category: 'runner_up' },
+      }),
+      honour({
+        id: 'h3',
+        championship_id: 'c3',
+        championship: { name: 'CSFMMPH Serie A', slug: 'serie-a', kind: 'league' },
+        titles_count: 4,
+      }),
+    ];
+    expect(countLegacyFinals(rows, finals)).toBe(2);
   });
 });
 

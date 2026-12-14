@@ -28,6 +28,7 @@ export type CsfNavSession = {
   nickname: string;
   isStaff: boolean;
   hasChampionship: boolean;
+  pendingApplications?: number;
 } | null;
 
 type NavItem = {
@@ -134,7 +135,14 @@ export function CsfMobileNav({ session }: { session: CsfNavSession }) {
         { href: '/csfmmph/dashboard', label: 'Mon espace', description: 'Votre tableau de bord', icon: UserRound },
         { href: '/csfmmph/profile#guide', label: 'Paramètres', description: 'Profil et guide de prise en main', icon: Sparkles },
         ...(session.isStaff || session.hasChampionship
-          ? [{ href: '/csfmmph/admin', label: 'Administration', description: 'Gérer les compétitions', icon: ShieldCheck }]
+          ? [{
+              href: '/csfmmph/admin',
+              label: 'Administration',
+              description: session.pendingApplications
+                ? `${session.pendingApplications} candidature${session.pendingApplications > 1 ? 's' : ''} à traiter`
+                : 'Gérer les compétitions',
+              icon: ShieldCheck,
+            }]
           : []),
       ]
     : [

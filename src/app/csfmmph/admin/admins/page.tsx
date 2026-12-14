@@ -21,7 +21,7 @@ export default async function AdminAdminsPage({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const { ok, error } = await searchParams;
-  await requireCsfPrincipal();
+  const session = await requireCsfPrincipal();
   const supabase = await csfServerClient();
   const [{ data: members }, { data: championships }, { data: assignments }, { data: history }] = await Promise.all([
     supabase.from('csf_members').select('*').eq('status', 'active').order('nickname'),
@@ -112,6 +112,7 @@ export default async function AdminAdminsPage({
                 {assignments.map((assignment) => {
                   const member = assignment.csf_members as { nickname?: string; community_code?: string } | null;
                   const championship = championshipList.find((item) => item.id === assignment.championship_id);
+                  const isSelfPrincipal = assignment.role === 'principal' && assignment.member_id === session.member.id;
                   return (
                     <tr key={assignment.id}>
                       <td className="csf-cell-team">
@@ -122,22 +123,29 @@ export default async function AdminAdminsPage({
                       <td data-label="Périmètre">{championship?.name ?? 'Global'}</td>
                       <td data-label="Nommé le">{formatDate(assignment.granted_at)}</td>
                       <td data-label="Action">
-                        <ActionForm
-                          action={revokeRoleAction}
-                          className="csf-row"
-                          confirm={{
-                            title: 'Révoquer ce rôle ?',
-                            body: `${member?.nickname ?? 'Ce membre'} perd immédiatement ses droits sur ${championship?.name ?? 'l’ensemble de la plateforme'}.`,
-                            tone: 'danger',
-                            confirmLabel: 'Révoquer',
-                            note: 'Le rôle pourra être réattribué plus tard depuis cette même page.',
-                          }}
-                        >
-                          <input type="hidden" name="assignmentId" value={assignment.id} />
-                          <input type="hidden" name="redirectTo" value="/csfmmph/admin/admins" />
-                          <input type="hidden" name="reason" value="Révocation administrative" />
-                          <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Révoquer</button>
-                        </ActionForm>
+                        {isSelfPrincipal ? (
+                          <span className="csf-self-role">
+                            <span className="csf-badge csf-badge--gold">Votre rôle</span>
+                            <small className="csf-small csf-muted">Un autre ADM principal doit le révoquer.</small>
+                          </span>
+                        ) : (
+                          <ActionForm
+                            action={revokeRoleAction}
+                            className="csf-row"
+                            confirm={{
+                              title: 'Révoquer ce rôle ?',
+                              body: `${member?.nickname ?? 'Ce membre'} perd immédiatement ses droits sur ${championship?.name ?? 'l’ensemble de la plateforme'}.`,
+                              tone: 'danger',
+                              confirmLabel: 'Révoquer',
+                              note: 'Le rôle pourra être réattribué plus tard depuis cette même page.',
+                            }}
+                          >
+                            <input type="hidden" name="assignmentId" value={assignment.id} />
+                            <input type="hidden" name="redirectTo" value="/csfmmph/admin/admins" />
+                            <input type="hidden" name="reason" value="Révocation administrative" />
+                            <button className="csf-btn csf-btn--danger csf-btn--sm" type="submit">Révoquer</button>
+                          </ActionForm>
+                        )}
                       </td>
                     </tr>
                   );

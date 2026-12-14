@@ -30,16 +30,17 @@ type AlertRow = {
   } | null;
 };
 
-/** Candidatures à traiter, pour la superposition d'alertes des ADM principaux. */
+/** Candidatures à traiter, pour la superposition d'alertes des ADM. */
 export async function pendingApplicationAlertsAction(): Promise<ApplicationAlertItem[]> {
   const session = await getCsfSession();
-  if (!session?.isPrincipal) return [];
+  if (!session || (!session.isStaff && session.championshipIds.length === 0)) return [];
 
   const supabase = await csfServerClient();
   const { data } = await supabase
     .from('csf_season_applications')
     .select('id, status, created_at, season_id, csf_members!csf_season_applications_member_id_fkey(nickname, community_code), csf_clubs(name), csf_seasons(label, championship_id, csf_championships(name))')
     .in('status', ['pending', 'waitlisted'])
+    .neq('member_id', session.member.id)
     .order('created_at', { ascending: false })
     .limit(12);
 

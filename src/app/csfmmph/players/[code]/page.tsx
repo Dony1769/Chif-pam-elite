@@ -7,7 +7,9 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
+import { isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
+import { loadFinalIndex } from '@/server/csfmmph/finals';
 import { memberAccentStyle } from '@/lib/csfmmph/accent';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
@@ -89,11 +91,17 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const titles =
     (awards ?? []).filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length +
     countLegacyTitles(legacyHonours);
+  const finalIndex = await loadFinalIndex(db, {
+    seasonIds: (awards ?? []).map((award) => award.season_id),
+    championshipIds: legacyHonours.map((honour) => honour.championship_id),
+  });
   const finals =
-    (awards ?? []).filter((a) => {
-      const category = (a.csf_trophies as { category?: string } | null)?.category;
-      return category === 'title' || category === 'runner_up';
-    }).length + countLegacyFinals(legacyHonours);
+    (awards ?? []).filter((award) =>
+      isFinalAward(
+        { season_id: award.season_id, csf_trophies: award.csf_trophies as { category?: string } | null },
+        finalIndex,
+      ),
+    ).length + countLegacyFinals(legacyHonours, finalIndex);
 
   const careerBySeason = new Map<string, CareerChartPoint>();
   const seasonEntryCount = new Map<string, number>();
