@@ -14,6 +14,7 @@ import { countPendingApplications } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
+import './motion.css';
 
 const CSF_DESCRIPTION =
   'CSFMMPH : championnats, résultats, classements, trophées et mémoire sportive de la communauté FC Mobile haïtienne.';

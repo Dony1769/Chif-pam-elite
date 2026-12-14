@@ -80,17 +80,17 @@ export default async function CsfHomePage() {
   return (
     <>
       <section className="csf-cinema" data-spotlight data-csf-tour="home-hero">
-        <div className="csf-cinema__seal" aria-hidden>
+        <div className="csf-cinema__seal" aria-hidden data-breathe>
           <CsfEmblem size={320} />
         </div>
         <div className="csf-cinema__inner">
           <div className="csf-cinema__grid">
             <div>
-              <div className="csf-eyebrow">
+              <div className="csf-eyebrow" data-decode>
                 <span className="csf-eyebrow__line" aria-hidden />
                 Fondée pour durer · Haïti
               </div>
-              <h1 className="csf-cinema__title">CSF<span>MMPH</span></h1>
+              <h1 className="csf-cinema__title" data-mask>CSF<span>MMPH</span></h1>
               <p className="csf-cinema__tagline">
                 Every player has a story.<br />
                 <em>Every championship makes history.</em>

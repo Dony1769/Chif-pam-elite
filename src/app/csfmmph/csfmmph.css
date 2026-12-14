@@ -24,6 +24,14 @@
   --csf-shadow: 0 28px 80px rgba(0, 0, 0, 0.48);
   --csf-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --csf-ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Mouvement : le papier (cut), la lumière (loop), le moment (hero). */
+  --csf-motion-cut: 140ms;
+  --csf-motion-hover: 220ms;
+  --csf-motion-in: 420ms;
+  --csf-motion-hero: 720ms;
+  --csf-motion-loop: 18s;
+  --csf-stagger: 70ms;
+  --csf-parallax: 8px;
   --csf-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --csf-display: var(--font-hubot), "Segoe UI", system-ui, sans-serif;
   --csf-body: var(--font-mona), "Segoe UI", system-ui, sans-serif;

@@ -177,6 +177,27 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   championnat y mènent. La capacité LdC doit valoir 24
   (`ligues × directs + 4`), sinon le cycle refuse la création.
 
+## Couche de mouvement (`src/app/csfmmph/motion.css`)
+
+- Trois registres nommés : le papier (coupes nettes), la lumière (boucles lentes),
+  le moment (révélation). Durées dans les tokens `--csf-motion-*` de `csfmmph.css`.
+- Quatre gestes réutilisables :
+  - `data-mask` sur un titre → `csf-mask-in` (le titre se dévoile par le bas).
+  - `.csf-rule` → `csf-rule-in` (filet qui se trace depuis son origine).
+  - `data-decode` sur un micro-label → résolution caractère par caractère
+    (`decodeFrame` dans `src/lib/csfmmph/motion.ts`, testé).
+  - `data-breathe` → halo qui respire, bornes réglables via
+    `--csf-breathe-min` / `--csf-breathe-max`.
+- Ne jamais animer une propriété de mise en page. Uniquement `opacity`,
+  `transform`, `clip-path`, `color`.
+- Le masque et le filet sont des animations CSS pures, sans observateur : un état
+  masqué par `clip-path` empêche `IntersectionObserver` de voir l'élément, donc
+  le déclenchement au scroll ne se ferait jamais.
+- `Motion.tsx` n'écrit dans un nœud texte (compteurs, décodage) qu'une fois la
+  fibre React posée sur l'élément. Sinon React régénère l'arbre après une erreur
+  d'hydratation et les classes de révélation sont perdues.
+- Le scan des mutations ne parcourt que les sous-arbres ajoutés.
+
 ## Sound design
 
 - Moteur : `src/lib/csfmmph/sfx.ts` (WebAudio, aucun fichier audio). Bus commun →

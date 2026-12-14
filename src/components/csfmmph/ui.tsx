@@ -102,8 +102,8 @@ export function SectionHead({
   return (
     <div className="csf-section-head" id={id} data-reveal="fade">
       <div>
-        {kicker ? <div className="csf-kicker">{kicker}</div> : null}
-        <h2 className="csf-h2">{renderTitle(title)}</h2>
+        {kicker ? <div className="csf-kicker" data-decode>{kicker}</div> : null}
+        <h2 className="csf-h2" data-mask>{renderTitle(title)}</h2>
       </div>
       {action}
     </div>

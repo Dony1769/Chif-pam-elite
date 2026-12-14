@@ -88,7 +88,7 @@ export function CompetitionDeck({ items }: { items: CompetitionDeckItem[] }) {
             <div className="csf-deck__spine" aria-hidden={open}>
               {item.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="csf-deck__crest" src={item.logo} alt="" loading="lazy" decoding="async" />
+                <img className="csf-deck__crest" src={item.logo} alt="" width={40} height={40} loading="lazy" decoding="async" />
               ) : (
                 <span className="csf-deck__crest csf-deck__crest--ph">
                   {(item.shortName ?? item.name).slice(0, 3).toUpperCase()}
@@ -101,7 +101,7 @@ export function CompetitionDeck({ items }: { items: CompetitionDeckItem[] }) {
               <div className="csf-deck__head">
                 {item.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.logo} alt="" loading="lazy" decoding="async" />
+                  <img src={item.logo} alt="" width={44} height={44} loading="lazy" decoding="async" />
                 ) : null}
                 <div>
                   <div className="csf-kicker" style={{ color: 'var(--csf-accent-2)' }}>{item.statusLabel}</div>

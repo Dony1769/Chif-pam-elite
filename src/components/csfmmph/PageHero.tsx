@@ -55,8 +55,9 @@ export function PageHero({
       ) : null}
       <div className="csf-page-hero__body">
         {breadcrumbs?.length ? <Breadcrumbs items={breadcrumbs} /> : null}
-        <div className="csf-kicker">{eyebrow}</div>
-        <h1 className="csf-h1">{title}</h1>
+        <div className="csf-kicker" data-decode>{eyebrow}</div>
+        <span className="csf-rule" data-rule aria-hidden />
+        <h1 className="csf-h1" data-mask>{title}</h1>
         {description ? <p className="csf-lead">{description}</p> : null}
         {actions ? <div className="csf-actions">{actions}</div> : null}
         {children}

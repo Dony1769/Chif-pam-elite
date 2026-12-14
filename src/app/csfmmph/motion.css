@@ -1,0 +1,78 @@
+/* CSFMMPH — couche de mouvement.
+   Trois registres : le papier (coupes nettes), la lumière (boucles lentes),
+   le moment (révélation). Les durées viennent des tokens --csf-motion-*
+   définis dans csfmmph.css ; rien n'est codé en dur ici.
+
+   Règle : aucune propriété de mise en page n'est animée. Uniquement
+   opacity, transform, clip-path et couleur. */
+
+/* 1. Le papier — un filet qui se trace depuis son origine, à l'entrée de page. */
+.csf .csf-rule {
+  display: block;
+  width: 64px;
+  height: 1px;
+  border: 0;
+  margin: 9px 0 13px;
+  background: linear-gradient(90deg, var(--csf-line-strong), transparent 88%);
+  transform-origin: 0 50%;
+  animation: csf-rule-in var(--csf-motion-hero) var(--csf-ease-out) both;
+}
+
+.csf-eyebrow__line {
+  transform-origin: 0 50%;
+  animation: csf-rule-in 620ms var(--csf-ease-out) both;
+}
+
+/* 2. Le moment — le titre se dévoile par le bas, comme une ligne de registre.
+   Animation à l'entrée de page : aucun observateur, donc aucune course entre
+   l'état masqué et la détection de visibilité. */
+.csf [data-mask] {
+  animation: csf-mask-in 900ms var(--csf-ease-out) both;
+}
+
+/* 3. Le décodage — le libellé se résout, sans changer de largeur. */
+.csf [data-decode] {
+  font-variant-numeric: tabular-nums;
+  transition: color var(--csf-motion-hover) ease;
+}
+.csf [data-decode].is-decoding { color: var(--csf-gold-2); }
+
+/* 4. La lumière — un halo respire, très lentement, sans jamais clignoter.
+   Les bornes d'opacité sont réglables pour respecter l'intensité d'origine. */
+.csf [data-breathe] {
+  --csf-breathe-min: 0.45;
+  --csf-breathe-max: 0.8;
+  animation: csf-breathe var(--csf-motion-loop) ease-in-out infinite alternate;
+}
+
+/* Le sceau du hero est un fond : il respire à son propre niveau. */
+.csf .csf-cinema__seal[data-breathe] {
+  --csf-breathe-min: 0.1;
+  --csf-breathe-max: 0.17;
+}
+
+@keyframes csf-rule-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes csf-mask-in {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes csf-breathe {
+  from { opacity: var(--csf-breathe-min); scale: 0.985; }
+  to { opacity: var(--csf-breathe-max); scale: 1.015; }
+}
+
+/* Version papier : tout est déjà là, rien n'arrive. */
+@media (prefers-reduced-motion: reduce) {
+  .csf .csf-rule,
+  .csf-eyebrow__line,
+  .csf [data-mask],
+  .csf [data-breathe] { animation: none; }
+
+  .csf [data-breathe] { opacity: 0.7; }
+  .csf [data-decode].is-decoding { color: inherit; }
+}

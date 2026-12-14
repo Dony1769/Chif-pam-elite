@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { decodeFrame } from '@/lib/csfmmph/motion';
 
 const REVEAL_TARGETS = [
   '[data-reveal]',
@@ -24,6 +25,7 @@ const STAGGER_GROUPS = [
 ].join(',');
 
 const EASE_OUT = (value: number) => 1 - Math.pow(1 - value, 4);
+const DECODE_DURATION = 420;
 
 function numberNode(element: HTMLElement): Text | null {
   for (const node of Array.from(element.childNodes)) {
@@ -71,6 +73,34 @@ function animateCounter(element: HTMLElement) {
   requestAnimationFrame(tick);
 }
 
+/**
+ * Le libellé se résout sur place. On ne touche qu'au nœud texte existant :
+ * remplacer `textContent` casserait les références DOM détenues par React.
+ */
+function animateDecode(element: HTMLElement) {
+  const node = numberNode(element);
+  if (!node || element.dataset.decoded === 'true') return;
+  const finalText = node.nodeValue ?? '';
+  if (!finalText.trim()) return;
+
+  element.dataset.decoded = 'true';
+  const start = performance.now();
+  element.classList.add('is-decoding');
+
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - start) / DECODE_DURATION);
+    node.nodeValue = decodeFrame(finalText, progress);
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      node.nodeValue = finalText;
+      element.classList.remove('is-decoding');
+    }
+  };
+
+  requestAnimationFrame(tick);
+}
+
 export function CsfMotionRuntime() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('.csf');
@@ -80,8 +110,24 @@ export function CsfMotionRuntime() {
     if (reduced) return;
 
     const hasObserver = 'IntersectionObserver' in window;
-    const revealSeen = new WeakSet<Element>();
-    const countSeen = new WeakSet<Element>();
+
+    // Modifier un nœud texte avant la fin de l'hydratation fait échouer React
+    // (le texte serveur ne correspond plus) et régénère tout l'arbre. On attend
+    // donc que React ait posé sa fibre sur le nœud avant d'écrire dedans.
+    let disposed = false;
+    const isHydrated = (element: Element) =>
+      Object.getOwnPropertyNames(element).some((key) => key.startsWith('__reactFiber$'));
+
+    const whenTextReady = (element: Element, run: () => void, attempt = 0) => {
+      if (disposed) return;
+      if (isHydrated(element)) {
+        run();
+        return;
+      }
+      if (attempt > 60) return;
+      window.setTimeout(() => whenTextReady(element, run, attempt + 1), 60);
+    };
+
 
     const revealObserver = hasObserver
       ? new IntersectionObserver(
@@ -101,11 +147,26 @@ export function CsfMotionRuntime() {
           (entries) => {
             entries.forEach((entry) => {
               if (!entry.isIntersecting) return;
-              animateCounter(entry.target as HTMLElement);
-              countObserver?.unobserve(entry.target);
+              const target = entry.target as HTMLElement;
+              countObserver?.unobserve(target);
+              whenTextReady(target, () => animateCounter(target));
             });
           },
           { threshold: 0.35 },
+        )
+      : null;
+
+    const decodeObserver = hasObserver
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const target = entry.target as HTMLElement;
+              decodeObserver?.unobserve(target);
+              whenTextReady(target, () => animateDecode(target));
+            });
+          },
+          { threshold: 0.6 },
         )
       : null;
 
@@ -185,58 +246,94 @@ export function CsfMotionRuntime() {
       };
     };
 
+    // L'état de révélation vit dans le DOM : si React régénère un sous-arbre,
+    // le nouveau nœud est simplement ré-observé.
     const observeReveal = (element: Element) => {
-      if (revealSeen.has(element)) return;
-      revealSeen.add(element);
+      if (element.classList.contains('is-inview')) return;
       if (revealObserver) revealObserver.observe(element);
       else element.classList.add('is-inview');
     };
 
-    const scan = () => {
-      root.querySelectorAll(REVEAL_TARGETS).forEach(observeReveal);
-      root.querySelectorAll(STAGGER_GROUPS).forEach((group) => {
-        Array.from(group.children).forEach((child) => {
-          if (child instanceof Element) observeReveal(child);
-        });
-      });
-      root.querySelectorAll<HTMLElement>('[data-count]').forEach((element) => {
-        if (countSeen.has(element)) return;
-        countSeen.add(element);
-        if (countObserver) countObserver.observe(element);
-        else animateCounter(element);
-      });
-      setupParallax();
-      setupSpotlight();
+    const observeCount = (element: HTMLElement) => {
+      if (element.dataset.counted === 'true') return;
+      if (countObserver) countObserver.observe(element);
+      else whenTextReady(element, () => animateCounter(element));
     };
 
+    const observeDecode = (element: HTMLElement) => {
+      if (element.dataset.decoded === 'true') return;
+      if (decodeObserver) decodeObserver.observe(element);
+      else whenTextReady(element, () => animateDecode(element));
+    };
+
+    const scanStaggerGroup = (group: Element) => {
+      Array.from(group.children).forEach((child) => {
+        if (child instanceof Element) observeReveal(child);
+      });
+    };
+
+    const scanScope = (scope: ParentNode) => {
+      scope.querySelectorAll(REVEAL_TARGETS).forEach(observeReveal);
+      scope.querySelectorAll(STAGGER_GROUPS).forEach(scanStaggerGroup);
+      scope.querySelectorAll<HTMLElement>('[data-count]').forEach(observeCount);
+      scope.querySelectorAll<HTMLElement>('[data-decode]').forEach(observeDecode);
+    };
+
+    // Un nœud ajouté peut être lui-même une cible : on le teste avant son sous-arbre.
+    const scanNode = (node: Element) => {
+      if (node.matches(REVEAL_TARGETS)) observeReveal(node);
+      if (node.matches(STAGGER_GROUPS)) scanStaggerGroup(node);
+      if (node.matches('[data-count]')) observeCount(node as HTMLElement);
+      if (node.matches('[data-decode]')) observeDecode(node as HTMLElement);
+      scanScope(node);
+    };
+
+    let pending: Set<Element> | null = null;
     let scanFrame = 0;
-    const scheduleScan = () => {
+    const flush = () => {
+      scanFrame = 0;
+      const nodes = pending;
+      pending = null;
+      nodes?.forEach(scanNode);
+    };
+    const scheduleScan = (node: Element) => {
+      if (!pending) pending = new Set();
+      pending.add(node);
       if (scanFrame) return;
-      scanFrame = requestAnimationFrame(() => {
-        scanFrame = 0;
-        scan();
-      });
+      scanFrame = requestAnimationFrame(flush);
     };
 
+    // Seuls les sous-arbres ajoutés sont analysés : re-parcourir tout le
+    // document à chaque mutation devenait coûteux sur les pages riches.
     const mutation = new MutationObserver((records) => {
-      const changed = records.some(
-        (record) =>
-          Array.from(record.addedNodes).some((node) => node.nodeType === 1) ||
-          Array.from(record.removedNodes).some((node) => node.nodeType === 1),
-      );
-      if (changed) scheduleScan();
+      for (const record of records) {
+        for (const added of Array.from(record.addedNodes)) {
+          if (added.nodeType === 1) scheduleScan(added as Element);
+        }
+      }
     });
+
     // Deux frames : laisse React terminer l'hydratation avant de marquer les
     // éléments visibles, sinon les classes ajoutées divergent du HTML serveur.
-    const boot = requestAnimationFrame(() => requestAnimationFrame(scheduleScan));
+    let bootFrame = 0;
+    const boot = requestAnimationFrame(() => {
+      bootFrame = requestAnimationFrame(() => {
+        scanScope(root);
+        setupParallax();
+        setupSpotlight();
+      });
+    });
     mutation.observe(root, { childList: true, subtree: true });
 
     return () => {
+      disposed = true;
       mutation.disconnect();
       cancelAnimationFrame(boot);
+      cancelAnimationFrame(bootFrame);
       if (scanFrame) cancelAnimationFrame(scanFrame);
       revealObserver?.disconnect();
       countObserver?.disconnect();
+      decodeObserver?.disconnect();
       removeParallax();
       removeSpotlight();
     };
