@@ -241,7 +241,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           <>
             <TrophyCabinet entries={cabinet} />
             {legacyHonours.length > 0 ? (
-              <p className="csf-small csf-muted csf-vitrine__note">
+              <p className="csf-small csf-muted csf-showcase__note">
                 Les pièces cerclées d’or ont été gagnées avant l’ouverture de la plateforme, vérifiées par la direction.
               </p>
             ) : null}

@@ -127,6 +127,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   titres historiques par championnat. Chaque championnat a son trophée (`trophyDesign`) : silhouette
   selon le format (grandes oreilles, globe, bouclier, coupe) et métal propre au championnat.
   Aucun trophée ne tourne ; seuls le halo du socle et l'apparition en cascade bougent.
+- Page Palmarès : `buildRegistry` (`palmares-registry.ts`) fusionne titres officiels et titres
+  historiques en **une carte par player** (tous ses championnats à l'intérieur). Recherche
+  insensible aux accents/casse (nom ou code) et tris `REGISTRY_SORTS` (titres décroissant par
+  défaut, croissant, A→Z, Z→A, derniers décorés). La galerie « derniers titres » a été remplacée
+  par ce registre ; `PalmaresRegistry` est un composant client, le reste de la page reste serveur.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
 
 ## Ligue des Champions
@@ -155,7 +160,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Motion des trophées
 
-- Palmarès : reflet doré qui balaie chaque carte (`[data-csf-tour="trophies-gallery"]`).
+- Palmarès : cartes du registre qui apparaissent en cascade (`csf-registry-in`), liseré doré au
+  survol ; filtre et tri restent instantanés (état local, pas de requête).
 - Hall of Fame : projecteur d'intronisation, année révélée, portrait qui s'allume.
 - Livre des records : valeurs comptées (`data-count` sur `.csf-record__value`) et
   trait d'or qui se trace.

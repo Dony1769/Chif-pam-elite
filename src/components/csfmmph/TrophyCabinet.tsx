@@ -26,41 +26,41 @@ function metaFor(entry: CabinetEntry): string | null {
  */
 export function TrophyCabinet({ entries }: { entries: CabinetEntry[] }) {
   return (
-    <div className="csf-vitrine">
+    <div className="csf-showcase">
       {entries.map((entry) => {
         const meta = metaFor(entry);
         const href = entry.championship.slug ? `/csfmmph/championships/${entry.championship.slug}` : null;
         const title = (
-          <h3 className="csf-vitrine__name">
+          <h3 className="csf-showcase__name">
             {href ? <Link href={href}>{entry.championship.name}</Link> : entry.championship.name}
           </h3>
         );
 
         return (
-          <article key={entry.key} className="csf-vitrine__case">
-            <div className="csf-vitrine__pedestal">
-              <span className="csf-vitrine__halo" aria-hidden />
+          <article key={entry.key} className="csf-showcase__case">
+            <div className="csf-showcase__pedestal">
+              <span className="csf-showcase__halo" aria-hidden />
               <ChampionshipTrophy
                 championship={entry.championship}
                 size={66}
                 label={`Trophée ${entry.championship.name}`}
               />
               {entry.titles > 0 ? (
-                <span className="csf-vitrine__tally" aria-label={`${entry.titles} titre${entry.titles > 1 ? 's' : ''}`}>
+                <span className="csf-showcase__tally" aria-label={`${entry.titles} titre${entry.titles > 1 ? 's' : ''}`}>
                   ×{entry.titles}
                 </span>
               ) : null}
             </div>
-            <div className="csf-vitrine__body">
-              <span className="csf-vitrine__kicker">
+            <div className="csf-showcase__body">
+              <span className="csf-showcase__kicker">
                 {KIND_LABEL[entry.championship.kind ?? ''] ?? 'Compétition'}
               </span>
               {title}
-              <ul className="csf-vitrine__chips">
+              <ul className="csf-showcase__chips">
                 {entry.distinctions.map((distinction) => (
                   <li
                     key={distinction.name}
-                    className={`csf-vitrine__chip${distinction.historic ? ' is-historic' : ''}`}
+                    className={`csf-showcase__chip${distinction.historic ? ' is-historic' : ''}`}
                     title={distinction.historic ? 'Titre antérieur à la plateforme' : undefined}
                   >
                     {distinction.name}
@@ -68,7 +68,7 @@ export function TrophyCabinet({ entries }: { entries: CabinetEntry[] }) {
                   </li>
                 ))}
               </ul>
-              {meta ? <span className="csf-vitrine__meta">{meta}</span> : null}
+              {meta ? <span className="csf-showcase__meta">{meta}</span> : null}
             </div>
           </article>
         );

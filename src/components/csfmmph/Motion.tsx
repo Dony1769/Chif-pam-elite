@@ -18,7 +18,7 @@ const STAGGER_GROUPS = [
   '.csf-timeline',
   '.csf-criteria-grid',
   '.csf-honours',
-  '.csf-vitrine',
+  '.csf-showcase',
   '.csf-app-grid',
   '.csf-app-kpis',
 ].join(',');

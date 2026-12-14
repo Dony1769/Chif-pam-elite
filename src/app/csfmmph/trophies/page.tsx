@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
-import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
-import { LegacyHonourList } from '@/components/csfmmph/LegacyHonourList';
+import { CsfLogo, SectionHead } from '@/components/csfmmph/ui';
+import { PalmaresRegistry } from '@/components/csfmmph/PalmaresRegistry';
 import { EMPTY_FINAL_INDEX, championshipHasFinal, isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT_WITH_MEMBER, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
+import { buildRegistry, type RegistryAward } from '@/lib/csfmmph/palmares-registry';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import { csfPublicClient } from '@/server/csfmmph/client';
 import { loadFinalIndex } from '@/server/csfmmph/finals';
@@ -14,23 +15,15 @@ export const metadata: Metadata = { title: 'Palmarès' };
 type Award = {
   id: string;
   season_id: string | null;
+  member_id: string;
   awarded_at: string;
-  csf_trophies: { name?: string | null; category?: string | null; description?: string | null } | null;
-  csf_seasons: { label?: string | null; csf_championships?: { name?: string | null; slug?: string | null } | null } | null;
+  csf_trophies: { code?: string | null; name?: string | null; category?: string | null; description?: string | null } | null;
+  csf_seasons: {
+    label?: string | null;
+    csf_championships?: { name?: string | null; slug?: string | null; kind?: string | null } | null;
+  } | null;
   csf_members: { nickname?: string | null; community_code?: string | null; avatar_path?: string | null } | null;
 };
-
-const CATEGORY_LABEL: Record<string, string> = {
-  title: 'Titre',
-  runner_up: 'Finaliste',
-  award: 'Distinction',
-  individual: 'Distinction individuelle',
-};
-
-function categoryLabel(category: string | null | undefined) {
-  if (!category) return 'Distinction';
-  return CATEGORY_LABEL[category] ?? category;
-}
 
 export default async function TrophiesPage() {
   const db = csfPublicClient();
@@ -39,7 +32,7 @@ export default async function TrophiesPage() {
       ? db
         .from('csf_trophy_awards')
         .select(
-          'id, season_id, awarded_at, csf_trophies(name, category, description), csf_seasons(label, csf_championships(name, slug)), csf_members!csf_trophy_awards_member_id_fkey(nickname, community_code, avatar_path)',
+          'id, season_id, member_id, awarded_at, csf_trophies(code, name, category, description), csf_seasons(label, csf_championships(name, slug, kind)), csf_members!csf_trophy_awards_member_id_fkey(nickname, community_code, avatar_path)',
         )
         .order('awarded_at', { ascending: false })
         .limit(120)
@@ -55,7 +48,6 @@ export default async function TrophiesPage() {
 
   const rows = (awards ?? []) as unknown as Award[];
   const legacyRows = (honours ?? []) as unknown as LegacyHonour[];
-  const showSeasonGallery = rows.length > 0 || legacyRows.length === 0;
   const finalIndex = db
     ? await loadFinalIndex(db, {
         seasonIds: rows.map((row) => row.season_id),
@@ -118,6 +110,39 @@ export default async function TrophiesPage() {
   const podium = [...laureats.values()]
     .sort((a, b) => b.titles - a.titles || b.finals - a.finals)
     .slice(0, 3);
+
+  const registry = buildRegistry(
+    legacyRows,
+    rows.map(
+      (row): RegistryAward => ({
+        id: row.id,
+        awarded_at: row.awarded_at ?? null,
+        trophy: row.csf_trophies
+          ? {
+              code: row.csf_trophies.code ?? null,
+              name: row.csf_trophies.name ?? null,
+              category: row.csf_trophies.category ?? null,
+            }
+          : null,
+        season: row.csf_seasons ? { label: row.csf_seasons.label ?? null } : null,
+        championship: row.csf_seasons?.csf_championships
+          ? {
+              name: row.csf_seasons.csf_championships.name ?? null,
+              slug: row.csf_seasons.csf_championships.slug ?? null,
+              kind: row.csf_seasons.csf_championships.kind ?? null,
+            }
+          : null,
+        member_id: row.member_id,
+        member: row.csf_members
+          ? {
+              nickname: row.csf_members.nickname ?? null,
+              community_code: row.csf_members.community_code ?? null,
+              avatar_path: row.csf_members.avatar_path ?? null,
+            }
+          : null,
+      }),
+    ),
+  );
 
   const boards = new Map<string, { name: string; slug: string | null; awards: Award[] }>();
   for (const row of rows) {
@@ -193,71 +218,15 @@ export default async function TrophiesPage() {
         </section>
       ) : null}
 
-      {showSeasonGallery ? (
-        <section className="csf-section" data-csf-tour="trophies-gallery">
-          <SectionHead kicker="Vitrine" title="Les derniers titres" />
-          {titles.length === 0 ? (
-            <Empty title="La vitrine attend ses premiers trophées.">
-              Les distinctions apparaîtront après la clôture des premières saisons.
-            </Empty>
-          ) : (
-            <div className="csf-vitrine-grid">
-              {titles.slice(0, 6).map((award, index) => {
-                const member = award.csf_members;
-                const championship = award.csf_seasons?.csf_championships;
-                return (
-                  <article
-                    key={award.id}
-                    className="csf-vitrine"
-                    data-reveal="up"
-                    style={{ ['--reveal-delay' as string]: `${index * 70}ms` }}
-                  >
-                    <span className="csf-vitrine__glow" aria-hidden />
-                    <header className="csf-vitrine__top">
-                      <span className="csf-vitrine__seal" aria-hidden>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
-                          <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
-                        </svg>
-                      </span>
-                      <span className="csf-vitrine__cat">{categoryLabel(award.csf_trophies?.category)}</span>
-                    </header>
-                    <div className="csf-vitrine__who">
-                      <CsfLogo
-                        path={member?.avatar_path ?? null}
-                        name={member?.nickname ?? 'Player'}
-                        bucket={CSF_BUCKETS.avatars}
-                        size="md"
-                      />
-                      <div>
-                        <h3 className="csf-vitrine__name">
-                          {member?.community_code ? (
-                            <Link href={`/csfmmph/players/${member.community_code}`}>{member.nickname ?? 'Player'}</Link>
-                          ) : (
-                            member?.nickname ?? 'Player'
-                          )}
-                        </h3>
-                        <span className="csf-vitrine__code">{member?.community_code ?? ''}</span>
-                      </div>
-                    </div>
-                    <p className="csf-vitrine__trophy">{award.csf_trophies?.name ?? 'Trophée'}</p>
-                    <footer className="csf-vitrine__meta">
-                      <span>{championship?.name ?? 'CSFMMPH'}</span>
-                      <span>{award.csf_seasons?.label ? `Saison ${award.csf_seasons.label}` : formatDate(award.awarded_at)}</span>
-                    </footer>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-
-          {lostFinals > 0 ? (
-            <p className="csf-palmares-note">
-              {lostFinals} finale{lostFinals > 1 ? 's' : ''} perdue{lostFinals > 1 ? 's' : ''} figurent aussi au palmarès des players.
-            </p>
-          ) : null}
-        </section>
-      ) : null}
+      <section className="csf-section" data-csf-tour="trophies-registry">
+        <SectionHead kicker="Registre" title="Tout le palmarès, player par player" />
+        <PalmaresRegistry players={registry} />
+        {lostFinals > 0 ? (
+          <p className="csf-palmares-note">
+            {lostFinals} finale{lostFinals > 1 ? 's' : ''} perdue{lostFinals > 1 ? 's' : ''} figurent aussi au palmarès des players.
+          </p>
+        ) : null}
+      </section>
 
       {orderedBoards.length > 0 ? (
         <section className="csf-section" data-csf-tour="trophies-boards">
@@ -309,15 +278,6 @@ export default async function TrophiesPage() {
         </section>
       ) : null}
 
-      {legacyRows.length > 0 ? (
-        <section className="csf-section" data-csf-tour="legacy-trophies">
-          <SectionHead kicker="Avant la plateforme" title="Titres historiques" />
-          <p className="csf-small csf-muted" style={{ marginTop: 0 }}>
-            Obtenus avant l’ouverture de la plateforme, vérifiés et saisis par la direction.
-          </p>
-          <LegacyHonourList rows={legacyRows} showMember />
-        </section>
-      ) : null}
     </>
   );
 }
