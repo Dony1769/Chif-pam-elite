@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { csfServerClient } from '@/server/csfmmph/client';
-import { dispatchCsfPush, isPushConfigured } from '@/server/csfmmph/push';
+import { dispatchCsfPush, pushConfigurationProblem } from '@/server/csfmmph/push';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 const PAGE = '/csfmmph/admin/push';
@@ -37,13 +37,8 @@ async function principalClient() {
 export async function dispatchPushAction() {
   return runAction(async () => {
     await principalClient();
-    if (!isPushConfigured()) {
-      stop(
-        PAGE,
-        'error',
-        'Configuration incomplète : NEXT_PUBLIC_VAPID_PUBLIC_KEY ou VAPID_PRIVATE_KEY manque dans Vercel.',
-      );
-    }
+    const problem = pushConfigurationProblem();
+    if (problem) stop(PAGE, 'error', `Envoi impossible : ${problem}`);
 
     const report = await dispatchCsfPush();
     revalidatePath(PAGE);
