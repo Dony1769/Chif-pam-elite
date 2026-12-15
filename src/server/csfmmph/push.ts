@@ -95,6 +95,43 @@ export function isPushConfigured() {
   return pushConfig() !== null;
 }
 
+const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+
+/**
+ * Contrôle de forme des clés VAPID. `web-push` refuse une clé publique qui ne
+ * décode pas 65 octets (dont le préfixe 0x04) et une clé privée qui ne décode
+ * pas 32 octets : un copier-coller avec guillemets ou retour à la ligne casse
+ * l'envoi sans rien dire d'utile. On le dit ici, en clair.
+ * La concordance des deux clés, elle, ne se vérifie qu'à l'envoi.
+ */
+export function vapidKeyProblem(publicKey: string, privateKey: string): string | null {
+  const size = (value: string) => {
+    const trimmed = value.trim();
+    if (!BASE64URL.test(trimmed)) return -1;
+    return Buffer.from(trimmed, 'base64url').length;
+  };
+
+  if (size(publicKey) !== 65) {
+    return 'NEXT_PUBLIC_VAPID_PUBLIC_KEY n’est pas une clé publique VAPID valide (65 octets attendus).';
+  }
+  if (size(privateKey) !== 32) {
+    return 'VAPID_PRIVATE_KEY n’est pas une clé privée VAPID valide (32 octets attendus).';
+  }
+  if (Buffer.from(publicKey.trim(), 'base64url')[0] !== 0x04) {
+    return 'NEXT_PUBLIC_VAPID_PUBLIC_KEY n’est pas une clé publique VAPID (préfixe 0x04 attendu).';
+  }
+  return null;
+}
+
+/** Ce qui empêche l'envoi, en clair, ou `null` si la configuration est utilisable. */
+export function pushConfigurationProblem(): string | null {
+  const config = pushConfig();
+  if (!config) {
+    return 'Clés absentes : renseignez NEXT_PUBLIC_VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY dans Vercel.';
+  }
+  return vapidKeyProblem(config.publicKey, config.privateKey);
+}
+
 function statusCodeOf(error: unknown) {
   return typeof error === 'object' && error !== null && 'statusCode' in error
     ? Number((error as { statusCode?: number }).statusCode)
@@ -106,6 +143,9 @@ export async function dispatchCsfPush(): Promise<PushDispatchReport> {
   if (!config) {
     return { sent: 0, failed: 0, removed: 0, rows: 0, retrying: 0, configured: false };
   }
+
+  const problem = vapidKeyProblem(config.publicKey, config.privateKey);
+  if (problem) throw new Error(problem);
 
   webpush.setVapidDetails(`mailto:${SUPPORT_EMAIL}`, config.publicKey, config.privateKey);
 

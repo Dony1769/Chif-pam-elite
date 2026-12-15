@@ -47,7 +47,7 @@ action admin ──► RPC ──► déclencheur SQL ──► csf_push_outbox
 | --- | --- |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | clé publique, exposée au navigateur |
 | `VAPID_PRIVATE_KEY` | clé privée, serveur uniquement |
-| `PUSH_API_TOKEN` | jeton attendu par `/api/csfmmph/push/dispatch` |
+| `PUSH_API_TOKEN` | jeton attendu par `/api/csfmmph/push/dispatch` (ou `CRON_SECRET`, que Vercel Cron envoie) |
 
 Génération, si les clés n'existent pas encore :
 
@@ -57,6 +57,21 @@ npx web-push generate-vapid-keys
 
 Changer de clé VAPID invalide tous les abonnements existants : chaque player
 doit réactiver ses alertes. Ne la régénérer qu'en cas de fuite.
+
+Contrôler la paire en production (l'API Vercel ne la déchiffre que par variable,
+`decrypt=true` sur `/v1/projects/<projet>/env/<id>`) : une clé publique de 65
+octets préfixés `0x04`, une clé privée de 32 octets, et la publique redonne la
+privée multipliée par le générateur P-256.
+
+```bash
+node -e "
+const c=require('node:crypto'), pub=Buffer.from(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,'base64url'),
+  priv=Buffer.from(process.env.VAPID_PRIVATE_KEY,'base64url'), e=c.createECDH('prime256v1');
+e.setPrivateKey(priv); console.log('paire conforme :', e.getPublicKey().equals(pub));"
+```
+
+`/csfmmph/admin/push` signale d'ailleurs une clé mal collée (guillemets, retour à
+la ligne, mauvaise longueur) avant tout envoi.
 
 Si `PUSH_API_TOKEN` est absent, la route refuse tout appel (401) : c'est
 volontaire. Vercel Cron envoie `Authorization: Bearer $CRON_SECRET` ; définir

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { csfServerClient } from '@/server/csfmmph/client';
-import { isPushConfigured } from '@/server/csfmmph/push';
+import { pushConfigurationProblem } from '@/server/csfmmph/push';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 import { dispatchPushAction, retryPushAction } from './actions';
 
@@ -70,7 +70,7 @@ export default async function AdminPushPage() {
   const status = (statusData ?? null) as PushStatus | null;
   const rows = (recentData ?? []) as PushRow[];
   const maxAttempts = status?.max_attempts ?? 5;
-  const configured = isPushConfigured();
+  const configProblem = pushConfigurationProblem();
   const tokenReady = Boolean(process.env.PUSH_API_TOKEN || process.env.CRON_SECRET);
 
   return (
@@ -97,10 +97,9 @@ export default async function AdminPushPage() {
         </div>
       ) : null}
 
-      {!configured ? (
+      {configProblem ? (
         <div className="csf-alert csf-alert--error">
-          Clés VAPID incomplètes : aucun envoi ne peut partir. Renseignez
-          <code> NEXT_PUBLIC_VAPID_PUBLIC_KEY </code> et <code> VAPID_PRIVATE_KEY </code> dans Vercel.
+          Aucun envoi ne peut partir : {configProblem}
         </div>
       ) : null}
 
