@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import webpush from 'web-push';
 
@@ -49,8 +50,29 @@ function getHeaderToken(req: Request): string | null {
     : authHeader;
 }
 
+function tokenMatches(provided: string | null, expected: string): boolean {
+  if (!provided) return false;
+  const left = Buffer.from(provided);
+  const right = Buffer.from(expected);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
 export async function POST(req: Request) {
   try {
+    // Route historique de ChifPam (envoi direct vers push_subscriptions).
+    // Sans jeton configuré elle reste fermée : un appel anonyme ne doit jamais
+    // pouvoir déclencher une notification au nom de la plateforme.
+    const pushApiToken = process.env.PUSH_API_TOKEN;
+    if (!pushApiToken) {
+      return NextResponse.json(
+        { success: false, error: 'Route désactivée : PUSH_API_TOKEN n’est pas configuré.' },
+        { status: 401 }
+      );
+    }
+    if (!tokenMatches(getHeaderToken(req), pushApiToken)) {
+      return NextResponse.json({ success: false, error: 'Non autorisé.' }, { status: 401 });
+    }
+
     const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -61,14 +83,6 @@ export async function POST(req: Request) {
         { success: false, error: 'Configuration serveur incomplète.' },
         { status: 500 }
       );
-    }
-
-    const pushApiToken = process.env.PUSH_API_TOKEN;
-    if (pushApiToken) {
-      const token = getHeaderToken(req);
-      if (token !== pushApiToken) {
-        return NextResponse.json({ success: false, error: 'Non autorisé.' }, { status: 401 });
-      }
     }
 
     webpush.setVapidDetails(

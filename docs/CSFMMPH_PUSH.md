@@ -32,6 +32,14 @@ action admin ──► RPC ──► déclencheur SQL ──► csf_push_outbox
 - L'envoi réseau est immédiat (`after()` dans `src/server/csfmmph/push-kick.ts`),
   avec un cron quotidien en filet de sécurité.
 - Les abonnements morts (404/410) sont supprimés automatiquement.
+- Une ligne n'est clôturée que si **aucun** appareil visé n'a échoué. Sinon elle
+  reste en file, `attempts` augmente et `last_error` garde la dernière erreur :
+  elle repart au prochain envoi, jusqu'à 5 tentatives (`csf_push_max_attempts()`).
+  Une ligne sans abonné est clôturée tout de suite : personne ne la recevra jamais.
+- Le sort de chaque ligne est écrit en une fois par `csf_push_settle(jsonb)`,
+  réservée à `service_role`. Si la fonction manque (migration en retard), le
+  serveur se rabat sur la clôture des seules lignes livrées : aucune notification
+  n'est renvoyée deux fois.
 
 ## Variables d'environnement (Vercel, Production et Preview)
 
@@ -54,6 +62,21 @@ Si `PUSH_API_TOKEN` est absent, la route refuse tout appel (401) : c'est
 volontaire. Vercel Cron envoie `Authorization: Bearer $CRON_SECRET` ; définir
 `CRON_SECRET` fonctionne aussi.
 
+## Administration
+
+`/csfmmph/admin/push` (ADM principaux) répond à « pourquoi cette notification
+n'est jamais arrivée ? » : abonnés, lignes en file, en échec, abandonnées,
+livrées sur 24 h, dernières lignes avec leur `last_error`, et deux actions.
+
+| Action | Effet |
+| --- | --- |
+| Envoyer la file | vide la file tout de suite, sans attendre le cron de 04:00 UTC |
+| Relancer | remet une ligne en échec à zéro (`attempts`, `last_error`, `sent_at`) et écrit une trace d'audit |
+
+RPC correspondantes (migration `20261229120000`) : `csf_push_status()`,
+`csf_push_recent(p_limit)`, `csf_push_retry(p_id)` — toutes réservées aux ADM
+principaux, aucune écriture directe sur la table.
+
 ## Vérification
 
 ```bash
@@ -62,11 +85,27 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://www.chifpam.com/api/csf
 
 # envoi manuel
 curl -s -H "Authorization: Bearer $PUSH_API_TOKEN" -X POST https://www.chifpam.com/api/csfmmph/push/dispatch
-# {"sent":n,"failed":0,"removed":0,"rows":n,"configured":true}
+# {"sent":n,"failed":0,"removed":0,"rows":n,"retrying":0,"configured":true}
 ```
 
 Base (PostgreSQL 17 + shim `auth.users`/`auth.uid()`), scénario complet :
 souscription, communiqué, inscriptions, résultat validé, clôture, RLS.
+
+```bash
+psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_push_service.sql   # règlement, état, relance, droits
+scripts/csfmmph-verify-local.sh                                       # toutes les migrations puis tous les tests
+```
+
+## Route historique `/api/push`
+
+`src/app/api/push/route.ts` envoie vers l'ancienne table `push_subscriptions`.
+Elle n'est plus alimentée par le webhook de la base (le déclencheur
+`send_push_on_notification` appelle l'Edge Function `send-push`) et aucun appelant
+du dépôt ne l'utilise. Elle exige désormais `PUSH_API_TOKEN` et **reste fermée
+quand le jeton est absent** : un appel anonyme ne peut plus déclencher une
+notification au nom de la plateforme. L'Edge Function `send-push`, déployée avec
+`verify_jwt = false`, accepte encore les appels anonymes : à fermer côté Supabase
+(secret partagé + en-tête dans le déclencheur) si le legacy ChifPam est conservé.
 
 ## Limites à connaître
 
