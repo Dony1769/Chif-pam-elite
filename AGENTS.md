@@ -266,9 +266,20 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Envoi immédiat via `after()` (`push-kick.ts`) dans les actions de mutation ;
   cron quotidien en rattrapage.
 - Un déclencheur qui échoue ne doit jamais faire échouer l'action métier.
+- Une ligne n'est clôturée que si aucun appareil visé n'a échoué ; sinon
+  `attempts` augmente et `last_error` garde l'erreur, jusqu'à
+  `csf_push_max_attempts()` (5). Une ligne sans abonné est clôturée aussitôt.
+- Le sort d'un lot s'écrit par `csf_push_settle(jsonb)` (service_role seul).
+  `settleOutboxRow` (`push.ts`) décide, la SQL enregistre — testé en unité.
+- `/csfmmph/admin/push` (ADM principaux) montre la file, les échecs et
+  `last_error`, permet « Envoyer la file » et « Relancer » une ligne
+  (`csf_push_status`, `csf_push_recent`, `csf_push_retry`).
+- `/api/push` est la route historique ChifPam : elle exige `PUSH_API_TOKEN` et
+  reste fermée sans jeton. Le webhook de la base appelle l'Edge Function
+  `send-push`, pas cette route.
 - Sur iPhone, le push exige iOS 16.4+ et l'installation sur l'écran d'accueil :
   ne pas promettre mieux dans l'interface.
-- Runbook : `docs/CSFMMPH_PUSH.md`.
+- Runbook : `docs/CSFMMPH_PUSH.md`. Test SQL : `supabase/tests/csfmmph_push_service.sql`.
 
 ## Invariants métier
 
