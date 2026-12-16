@@ -21,9 +21,9 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
-import { GAME_CATALOG, QUICK_LINKS, type GameDef } from '@/lib/chifpam/catalog';
+import { GAME_CATALOG, QUICK_LINKS } from '@/lib/chifpam/catalog';
 import { GameCard } from '@/components/chifpam/GameCard';
-import { AnimatedNumber, Pill, Progress, Reveal, SectionHeading } from '@/components/chifpam/ui';
+import { AnimatedNumber, ChapterHeading, Pill, Progress, Reveal } from '@/components/chifpam/ui';
 
 export type HomeProfile = {
   id: string;
@@ -139,7 +139,6 @@ const MODE_LABEL: Record<string, string> = {
 };
 
 const FEATURED = GAME_CATALOG.filter((game) => game.featured);
-const QUICK_GAMES: GameDef[] = GAME_CATALOG.filter((game) => !game.featured).slice(0, 4);
 
 function quickIcon(label: string) {
   if (label === 'Arcade') return LayoutGrid;
@@ -167,8 +166,10 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
   const rewardsOpen = budget.remaining_cp > 0;
 
   return (
-    <div className="space-y-7">
-      <section className="cpn-hero">
+    <div className="cpn-editorial space-y-7">
+      <section className="cpn-hero cpn-stage">
+        <span className="cpn-stage__index">01 / Accueil</span>
+        <Sparkles className="cpn-stage__watermark" aria-hidden="true" />
         <div className="cpn-hero__art" aria-hidden="true" />
         <div className="cpn-hero__grid">
           <div>
@@ -178,23 +179,19 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
             <h1 className="cpn-h1 mt-3">
               Votre prochaine
               <br />
-              victoire commence ici.
+              <span className="cpn-h1__accent">victoire</span> commence ici.
             </h1>
             <p className="cpn-lead mt-4 max-w-xl">
               Jeux instantanés, duels en direct, missions sponsorisées et classements communautaires.
               Choisissez votre terrain, ChifPam s’occupe du reste.
             </p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link href="/client/arena" className="cpn-btn cpn-btn--gold">
                 <Swords size={15} /> Entrer dans l’arène
                 <span className="cpn-btn__shine" />
               </Link>
-              <Link href="/client/arcade" className="cpn-btn">
-                <Gamepad2 size={15} /> Explorer l’arcade
-              </Link>
-              <Link href="/client/sponsors" className="cpn-btn cpn-btn--ghost">
-                <Sparkles size={15} /> Offres du jour
-              </Link>
+              <Link href="/client/arcade" className="cpn-textlink">Explorer l’arcade <ArrowRight size={12} /></Link>
+              <Link href="/client/sponsors" className="cpn-textlink">Offres du jour <ArrowRight size={12} /></Link>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-2">
               <Pill tone="accent"><Flame size={11} /> Série {profile.login_streak ?? 0} jour{(profile.login_streak ?? 0) > 1 ? 's' : ''}</Pill>
@@ -244,6 +241,12 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
         </div>
       </section>
 
+      <ChapterHeading
+        index="02"
+        kicker="Univers"
+        title="Choisissez votre terrain"
+        description="Six portes, une seule plateforme. Chaque univers garde son accent et son rythme."
+      />
       <Reveal>
         <div className="cpn-bento">
           {QUICK_LINKS.map((link, index) => {
@@ -262,9 +265,11 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
 
       <div className="cpn-split">
         <Reveal>
-          <SectionHeading
+          <ChapterHeading
+            index="03"
             kicker="Sélection ChifPam"
             title="Jeux en vedette"
+            description="Les terrains qui font l’identité de ChifPam, à lancer en un geste."
             action={<Link href="/client/arcade" className="cpn-btn cpn-btn--sm">Tout l’arcade <ArrowRight size={13} /></Link>}
           />
           <div className="cpn-grid cpn-grid--2">
@@ -352,16 +357,24 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
         </div>
       </div>
 
+      <ChapterHeading
+        index="04"
+        kicker="La vie ChifPam"
+        title="Défis, direct et communauté"
+        description="Les rendez-vous et les signaux qui comptent, sans concurrence avec le terrain de jeu."
+      />
       <div className="cpn-split">
         <Reveal>
-          <SectionHeading
-            kicker="À venir"
-            title="Défis & événements"
-            action={<Link href="/client/challenges" className="cpn-btn cpn-btn--sm">Tous les défis <ArrowRight size={13} /></Link>}
-          />
+          <div className="cpn-columnhead">
+            <div>
+              <p className="cpn-kicker">À venir</p>
+              <h3 className="cpn-columnhead__title">Défis & événements</h3>
+            </div>
+            <Link href="/client/challenges" className="cpn-textlink">Tous les défis <ArrowRight size={12} /></Link>
+          </div>
           <div className="space-y-2.5">
             {challenges.length === 0 ? (
-              <div className="cpn-card cpn-card__pad text-center">
+              <div className="cpn-card cpn-quiet cpn-card__pad text-center">
                 <p className="text-sm font-bold text-white/75">Aucun défi ouvert</p>
                 <p className="cpn-small mt-1">Les prochains défis apparaîtront ici dès leur publication.</p>
               </div>
@@ -388,15 +401,17 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
         </Reveal>
 
         <Reveal delay={80}>
-          <SectionHeading
-            kicker="Communauté"
-            title="Fil d’activité"
-            action={<Link href="/client/notifications" className="cpn-btn cpn-btn--sm"><Bell size={13} /> Tout voir</Link>}
-          />
-          <div className="cpn-card">
+          <div className="cpn-columnhead">
+            <div>
+              <p className="cpn-kicker">Communauté</p>
+              <h3 className="cpn-columnhead__title">Fil d’activité</h3>
+            </div>
+            <Link href="/client/notifications" className="cpn-textlink"><Bell size={12} /> Tout voir</Link>
+          </div>
+          <div className="cpn-card cpn-quiet">
             <div className="cpn-card__pad">
               {notifications.length === 0 ? (
-                <p className="py-6 text-center text-[11px] text-white/40">Votre fil est calme. Jouez une partie pour le lancer.</p>
+                <p className="py-6 text-center text-[11px] text-white/55">Votre fil est calme. Jouez une partie pour le lancer.</p>
               ) : (
                 <div className="cpn-feed">
                   {notifications.map((item) => (
@@ -455,33 +470,18 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
         </div>
       </Reveal>
 
+      <ChapterHeading
+        index="05"
+        kicker="Continuer"
+        title="Explorer ChifPam"
+        description="Les chemins secondaires restent accessibles, sans peser sur la scène principale."
+      />
       <Reveal>
-        <SectionHeading kicker="Pour varier" title="Autres terrains" action={<Link href="/client/arcade" className="cpn-btn cpn-btn--sm">Tout voir</Link>} />
-        <div className="cpn-grid cpn-grid--4">
-          {QUICK_GAMES.map((game) => <GameCard key={game.id} game={game} />)}
-        </div>
-      </Reveal>
-
-      <Reveal>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="cpn-card cpn-card__pad">
-            <p className="cpn-kicker"><Users size={12} /> Communauté</p>
-            <p className="mt-2 text-sm font-bold">Un club, une équipe, une histoire.</p>
-            <p className="cpn-small mt-1">Invitez vos amis et suivez vos rivaux.</p>
-            <Link href="/client/social" className="cpn-btn cpn-btn--sm mt-3">Ouvrir <ArrowRight size={13} /></Link>
-          </div>
-          <div className="cpn-card cpn-card__pad">
-            <p className="cpn-kicker"><CalendarClock size={12} /> Événements</p>
-            <p className="mt-2 text-sm font-bold">Les rendez-vous ChifPam.</p>
-            <p className="cpn-small mt-1">Tournois, saisons et temps forts.</p>
-            <Link href="/client/challenges" className="cpn-btn cpn-btn--sm mt-3">Calendrier <ArrowRight size={13} /></Link>
-          </div>
-          <div className="cpn-card cpn-card__pad">
-            <p className="cpn-kicker"><Shield size={12} /> Jeu responsable</p>
-            <p className="mt-2 text-sm font-bold">Vos limites, votre rythme.</p>
-            <p className="cpn-small mt-1">Fixez un budget CP avant de jouer.</p>
-            <Link href="/client/help" className="cpn-btn cpn-btn--sm mt-3">Centre d’aide <ArrowRight size={13} /></Link>
-          </div>
+        <div className="cpn-card cpn-quiet cpn-linkrail">
+          <Link href="/client/arcade" className="cpn-linkrail__item"><Gamepad2 size={16} /> Autres jeux <ArrowRight size={12} /></Link>
+          <Link href="/client/social" className="cpn-linkrail__item"><Users size={16} /> Communauté <ArrowRight size={12} /></Link>
+          <Link href="/client/challenges" className="cpn-linkrail__item"><CalendarClock size={16} /> Événements <ArrowRight size={12} /></Link>
+          <Link href="/client/help" className="cpn-linkrail__item"><Shield size={16} /> Centre d’aide <ArrowRight size={12} /></Link>
         </div>
       </Reveal>
 

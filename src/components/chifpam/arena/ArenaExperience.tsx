@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { ARENA_MODES } from '@/lib/chifpam/catalog';
-import { Pill, Reveal, SectionHeading } from '@/components/chifpam/ui';
+import { ChapterHeading, Pill, Reveal, SectionHeading } from '@/components/chifpam/ui';
 import { GameGlyph } from '@/components/chifpam/icons';
 
 type Participant = {
@@ -405,7 +405,7 @@ export function ArenaExperience({
   if (state) {
     const result = state.match.result;
     return (
-      <div className="space-y-5">
+      <div className="cpn-editorial space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={() => { setState(null); void refreshLobby(); }} className="cpn-btn cpn-btn--sm">
             <ArrowLeft size={14} /> Quitter la vue
@@ -559,11 +559,13 @@ export function ArenaExperience({
           </div>
         ) : (
           <div className="space-y-5">
-            <div className="cpn-hero">
+            <div className="cpn-hero cpn-stage">
+              <span className="cpn-stage__index">Fin / Résultat</span>
+              <Trophy className="cpn-stage__watermark" aria-hidden="true" />
               <div className="cpn-hero__grid">
                 <div>
                   <p className="cpn-kicker cpn-kicker--accent"><Trophy size={12} /> {result?.refunded ? 'Partie annulée' : 'Résultat officiel'}</p>
-                  <h1 className="cpn-h1 mt-3">{result?.refunded ? 'Mise remboursée.' : 'Classement final.'}</h1>
+                  <h1 className="cpn-h1 mt-3">{result?.refunded ? 'Mise remboursée.' : <>Classement <span className="cpn-h1__accent">final.</span></>}</h1>
                   <p className="cpn-lead mt-3">
                     {result?.refunded
                       ? 'La partie n’a pas pu être réglée équitablement. Chaque mise a été rendue.'
@@ -627,13 +629,15 @@ export function ArenaExperience({
   }
 
   return (
-    <div className="space-y-7">
-      <section className="cpn-hero">
+    <div className="cpn-editorial space-y-7">
+      <section className="cpn-hero cpn-stage">
+        <span className="cpn-stage__index">01 / Arène</span>
+        <Swords className="cpn-stage__watermark" aria-hidden="true" />
         <div className="cpn-hero__art" aria-hidden="true" />
         <div className="cpn-hero__grid">
           <div>
             <p className="cpn-kicker cpn-kicker--accent"><Swords size={12} /> Arène ChifPam</p>
-            <h1 className="cpn-h1 mt-3">Défiez la communauté.<br />Pas le hasard.</h1>
+            <h1 className="cpn-h1 mt-3">Défiez la communauté.<br /><span className="cpn-h1__accent">Pas le hasard.</span></h1>
             <p className="cpn-lead mt-4 max-w-xl">
               Duels, triangles et équipes sur un quiz de 10 questions. Le serveur tire les questions,
               mesure le temps, calcule le classement et règle la cagnotte.
@@ -686,17 +690,25 @@ export function ArenaExperience({
       {error ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 px-4 py-3 text-xs text-rose-200">{error}</p> : null}
       {notice ? <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/8 px-4 py-3 text-xs text-emerald-200">{notice}</p> : null}
 
+      <ChapterHeading
+        index="02"
+        kicker="Lobby"
+        title="Entrez dans la partie"
+        description="Les salons ouverts d’abord, les invitations ensuite. Le reste attend dans la colonne."
+      />
       <div className="cpn-arena">
         <div className="space-y-4">
           <Reveal>
-            <SectionHeading
-              kicker="En direct"
-              title="Salons ouverts"
-              action={<button type="button" onClick={() => void refreshLobby()} className="cpn-btn cpn-btn--sm"><RefreshCw size={13} /> Actualiser</button>}
-            />
+            <div className="cpn-columnhead">
+              <div>
+                <p className="cpn-kicker">En direct</p>
+                <h3 className="cpn-columnhead__title">Salons ouverts</h3>
+              </div>
+              <button type="button" onClick={() => void refreshLobby()} className="cpn-btn cpn-btn--sm"><RefreshCw size={13} /> Actualiser</button>
+            </div>
             <div className="space-y-2">
               {openMatches.length === 0 ? (
-                <div className="cpn-card cpn-card__pad text-center">
+                <div className="cpn-card cpn-quiet cpn-card__pad text-center">
                   <p className="text-sm font-bold text-white/70">Aucun salon ouvert</p>
                   <p className="cpn-small mt-1">Créez le premier ou lancez le matchmaking rapide.</p>
                 </div>
@@ -721,9 +733,14 @@ export function ArenaExperience({
           </Reveal>
 
           <Reveal>
-            <SectionHeading kicker="Invitations" title="Défis reçus" />
+            <div className="cpn-columnhead">
+              <div>
+                <p className="cpn-kicker">Invitations</p>
+                <h3 className="cpn-columnhead__title">Défis reçus</h3>
+              </div>
+            </div>
             {incoming.length === 0 ? (
-              <div className="cpn-card cpn-card__pad text-center">
+              <div className="cpn-card cpn-quiet cpn-card__pad text-center">
                 <p className="text-sm font-bold text-white/70">Aucune invitation</p>
                 <p className="cpn-small mt-1">Défiez un joueur du classement ci-contre.</p>
               </div>
@@ -747,7 +764,7 @@ export function ArenaExperience({
           </Reveal>
 
           <Reveal>
-            <div className="cpn-card">
+            <div className="cpn-card cpn-quiet">
               <div className="cpn-card__pad">
                 <p className="cpn-kicker cpn-kicker--accent"><DoorOpen size={12} /> Rejoindre par code</p>
                 <div className="mt-3 flex gap-2">
@@ -797,7 +814,7 @@ export function ArenaExperience({
           </Reveal>
 
           <Reveal>
-            <div className="cpn-card">
+            <div className="cpn-card cpn-quiet">
               <div className="cpn-card__pad">
                 <p className="cpn-kicker"><Shield size={12} /> Comment ça marche</p>
                 <div className="mt-3 space-y-2 text-[11px] leading-5 text-white/50">

@@ -894,3 +894,293 @@
       linear-gradient(150deg, rgba(18, 24, 37, 0.97), rgba(8, 11, 18, 0.98));
   }
 }
+
+/* ==========================================================================
+   Pages éditoriales — Accueil, Arène, Profil, Récompenses.
+   Une scène forte, puis des chapitres calmes : moins de cartes concurrentes.
+   ========================================================================== */
+.cpn-editorial {
+  width: 100%;
+  max-width: 1260px;
+  margin-inline: auto;
+}
+
+.cpn-editorial .cpn-hero {
+  border-radius: 38px;
+}
+
+.cpn-editorial .cpn-hero__grid {
+  padding: 38px 42px;
+  gap: 30px;
+}
+
+.cpn-editorial .cpn-h1 {
+  font-size: clamp(34px, 4.8vw, 62px);
+  max-width: 17ch;
+}
+
+.cpn-hero__grid {
+  z-index: 1;
+}
+
+.cpn-stage__index {
+  position: absolute;
+  top: 24px;
+  right: 30px;
+  z-index: 3;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.cpn-stage__watermark {
+  position: absolute;
+  right: 8px;
+  bottom: -46px;
+  z-index: 0;
+  width: clamp(190px, 24vw, 310px);
+  height: auto;
+  color: var(--cpn-accent);
+  opacity: 0.045;
+  pointer-events: none;
+  transform: rotate(-8deg);
+  stroke-width: 0.7;
+}
+
+.cpn-h1__accent {
+  background: linear-gradient(100deg, #ffffff 0%, #ffe4bd 42%, var(--cpn-tertiary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.cpn-textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: color 0.2s var(--cpn-ease), border-color 0.2s var(--cpn-ease);
+}
+
+.cpn-textlink:hover {
+  color: var(--cpn-tertiary);
+  border-color: color-mix(in srgb, var(--cpn-tertiary) 48%, transparent);
+}
+
+/* Chapitre : un index, un filet, un titre. Le reste respire. */
+.cpn-chapter {
+  margin: 8px 0 2px;
+}
+
+.cpn-chapter__rail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.32);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.cpn-chapter__line {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent);
+}
+
+.cpn-chapter__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.cpn-chapter__desc {
+  max-width: 64ch;
+  margin: 6px 0 0;
+  color: var(--cpn-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cpn-chapter__action {
+  flex: 0 0 auto;
+}
+
+.cpn-columnhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cpn-columnhead__title {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* Cartes secondaires : présence réduite, aucune concurrence avec la scène. */
+.cpn-quiet {
+  background: rgba(255, 255, 255, 0.016);
+  border-color: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.cpn-quiet:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+/* Bande de chiffres : un seul objet au lieu de trois cartes. */
+.cpn-statband {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.cpn-statband__item {
+  min-width: 0;
+  padding: 20px 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cpn-statband__item:first-child {
+  border-left: 0;
+}
+
+.cpn-statband__value {
+  display: block;
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.cpn-statband__hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--cpn-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Rail de liens : remplace une grille de cartes secondaires. */
+.cpn-linkrail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+}
+
+.cpn-linkrail__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background 0.2s var(--cpn-ease), color 0.2s var(--cpn-ease);
+}
+
+.cpn-linkrail__item:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--cpn-fg);
+}
+
+.cpn-linkrail__item svg:last-child {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.cpn-calendar > div {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+@media (min-width: 760px) {
+  .cpn-linkrail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .cpn-editorial .cpn-hero {
+    border-radius: 30px;
+  }
+
+  .cpn-editorial .cpn-hero__grid {
+    padding: 26px 24px;
+    gap: 22px;
+  }
+
+  .cpn-editorial .cpn-h1 {
+    font-size: clamp(30px, 8.6vw, 44px);
+    max-width: none;
+  }
+
+  .cpn-stage__index {
+    top: 18px;
+    right: 20px;
+    font-size: 8px;
+  }
+
+  .cpn-stage__watermark {
+    display: none;
+  }
+
+  .cpn-chapter__row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cpn-chapter__action {
+    width: 100%;
+  }
+
+  .cpn-chapter__action .cpn-btn {
+    width: auto;
+  }
+
+  .cpn-statband__item {
+    padding: 14px 10px;
+  }
+
+  .cpn-statband__value {
+    font-size: 20px;
+  }
+
+  .cpn-linkrail {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: none) {
+  .cpn-quiet:hover {
+    transform: none;
+  }
+}
+
+.cpn-asidehead__title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}

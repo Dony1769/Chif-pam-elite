@@ -637,3 +637,25 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   la palette ambre de la page VIP. Il réchauffe le fond, le coin bas droit des cartes, le héros,
   les barres de progression, l’anneau de niveau et le trait actif du dock. Le vert reste l’action,
   l’or reste la valeur : ne pas promouvoir l’ambre en couleur d’action principale.
+
+## Pages éditoriales (2026-12-16)
+
+- Quatre pages clés portent `cpn-editorial` : Accueil, Arène, Profil, Récompenses.
+  La largeur est plafonnée à 1260 px pour retrouver la présence de la page VIP sans
+  étirer les modules sur toute la largeur du shell.
+- La scène d’entrée combine `cpn-stage` (index en haut à droite), un filigrane d’icône
+  (`cpn-stage__watermark`, masqué sur mobile) et un mot accentué en dégradé blanc → ambre
+  (`cpn-h1__accent`). Le CTA principal reste unique ; les actions secondaires deviennent
+  des `cpn-textlink`.
+- `ChapterHeading` (`src/components/chifpam/ui.tsx`) remplace les en-têtes égaux : index,
+  filet, kicker, titre et description. Les sous-sections utilisent `cpn-columnhead`.
+- Les modules secondaires portent `cpn-quiet` (fond et ombre réduits, pas de translation
+  au survol). `cpn-statband` regroupe trois chiffres dans une seule carte ; `cpn-linkrail`
+  remplace les grilles de cartes secondaires en fin d’Accueil.
+- L’Accueil suit cinq chapitres : 01 scène, 02 univers, 03 jeux, 04 journal, 05 explorer.
+  Ne pas réintroduire la grille « Autres terrains » ni les trois cartes communauté :
+  leurs liens vivent dans le rail final.
+- Profil : la colonne de droite utilise `cpn-asidehead` (titres 17 px) pour ne pas
+  concurrencer le chapitre « Votre vitrine » ; la grille est en `items-start`.
+- Vérifier `overflow-x = 0` à 360/390 px et l’absence de `backdrop-filter` sur mobile
+  après toute retouche de cette couche.

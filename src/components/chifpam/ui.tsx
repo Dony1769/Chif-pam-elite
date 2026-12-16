@@ -113,6 +113,37 @@ export function SectionHeading({
   );
 }
 
+export function ChapterHeading({
+  index,
+  kicker,
+  title,
+  description,
+  action,
+}: {
+  index: string;
+  kicker?: string;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="cpn-chapter">
+      <div className="cpn-chapter__rail" aria-hidden="true">
+        <span>{index}</span>
+        <span className="cpn-chapter__line" />
+      </div>
+      <div className="cpn-chapter__row">
+        <div className="min-w-0">
+          {kicker ? <p className="cpn-kicker cpn-kicker--accent mb-1.5">{kicker}</p> : null}
+          <h2 className="cpn-h2">{title}</h2>
+          {description ? <p className="cpn-chapter__desc">{description}</p> : null}
+        </div>
+        {action ? <div className="cpn-chapter__action">{action}</div> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Pill({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'accent' | 'gold' }) {
   const cls = tone === 'accent' ? 'cpn-pill cpn-pill--accent' : tone === 'gold' ? 'cpn-pill cpn-pill--gold' : 'cpn-pill';
   return <span className={cls}>{children}</span>;

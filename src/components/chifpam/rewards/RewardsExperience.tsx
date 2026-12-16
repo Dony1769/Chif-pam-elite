@@ -17,7 +17,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { SectionHeading } from '@/components/chifpam/ui';
+import { ChapterHeading, Progress } from '@/components/chifpam/ui';
 
 type RewardType = 'cp' | 'diamonds' | 'xp';
 
@@ -152,18 +152,20 @@ export function RewardsExperience() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="cpn-editorial space-y-5">
       <div className="flex items-center justify-between gap-3">
         <Link href="/client/home" className="cpn-btn cpn-btn--ghost cpn-btn--sm"><ArrowLeft size={14} /> Accueil</Link>
         <Link href="/client/history" className="cpn-btn cpn-btn--sm">Journal <ArrowLeft size={13} className="rotate-180" /></Link>
       </div>
 
-      <section className="cpn-hero" data-accent="gold">
+      <section className="cpn-hero cpn-stage" data-accent="gold">
+        <span className="cpn-stage__index">01 / Récompenses</span>
+        <Gift className="cpn-stage__watermark" aria-hidden="true" />
         <div className="cpn-hero__art" aria-hidden="true" />
         <div className="cpn-hero__grid">
           <div>
             <p className="cpn-kicker cpn-kicker--accent"><Gift size={12} /> Récompenses</p>
-            <h1 className="cpn-h1 mt-3">Le mois vous<br />appartient.</h1>
+            <h1 className="cpn-h1 mt-3">Le mois vous<br /><span className="cpn-h1__accent">appartient.</span></h1>
             <p className="cpn-lead mt-4 max-w-xl">
               Un bonus par jour, sans mise. Revenez chaque jour pour faire grandir votre série,
               votre niveau et votre cagnotte.
@@ -216,20 +218,34 @@ export function RewardsExperience() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="cpn-card p-4">
+      <div className="cpn-card cpn-statband">
+        <div className="cpn-statband__item">
           <p className="cpn-kicker">Niveau</p>
-          <p className="mt-2 text-xl font-black">Niv. {level}</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-[var(--cpn-accent)]" style={{ width: `${levelProgress}%` }} /></div>
-          <p className="cpn-small mt-1">{xp.toLocaleString('fr-FR')} / {levelCeil.toLocaleString('fr-FR')} XP</p>
+          <p className="cpn-statband__value">Niv. {level}</p>
+          <div className="mt-2"><Progress value={levelProgress} /></div>
+          <p className="cpn-statband__hint">{xp.toLocaleString('fr-FR')} / {levelCeil.toLocaleString('fr-FR')} XP</p>
         </div>
-        <div className="cpn-card p-4"><p className="cpn-kicker">Série</p><p className="mt-2 text-xl font-black">{streak} jour(s)</p><p className="cpn-small mt-1">Ne cassez pas la chaîne.</p></div>
-        <div className="cpn-card p-4"><p className="cpn-kicker">Ce mois</p><p className="mt-2 text-xl font-black">{claimed.length} / {daysInMonth}</p><p className="cpn-small mt-1">Bonus réclamés.</p></div>
+        <div className="cpn-statband__item">
+          <p className="cpn-kicker">Série</p>
+          <p className="cpn-statband__value">{streak} jour(s)</p>
+          <p className="cpn-statband__hint">Ne cassez pas la chaîne.</p>
+        </div>
+        <div className="cpn-statband__item">
+          <p className="cpn-kicker">Ce mois</p>
+          <p className="cpn-statband__value">{claimed.length} / {daysInMonth}</p>
+          <p className="cpn-statband__hint">Bonus réclamés.</p>
+        </div>
       </div>
 
-      <SectionHeading kicker="Calendrier" title="Vos bonus du mois" action={<span className="cpn-pill"><CalendarDays size={11} /> {now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>} />
+      <ChapterHeading
+        index="02"
+        kicker="Calendrier"
+        title="Vos bonus du mois"
+        description="Un rendez-vous par jour. Aujourd’hui est mis en avant, le reste reste lisible d’un regard."
+        action={<span className="cpn-pill"><CalendarDays size={11} /> {now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>}
+      />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="cpn-calendar grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {config.map((row) => {
           const isToday = row.day_number === today;
           const isClaimed = claimedSet.has(row.day_number);
