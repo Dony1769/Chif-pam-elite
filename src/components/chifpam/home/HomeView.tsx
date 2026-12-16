@@ -234,9 +234,9 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
       </section>
 
       <Reveal>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {QUICK_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="cpn-card group px-3 py-3">
+        <div className="cpn-bento">
+          {QUICK_LINKS.map((link, index) => (
+            <Link key={link.href} href={link.href} className={`cpn-card cpn-bento__tile group px-3 py-3 ${index < 2 ? 'cpn-bento__tile--wide' : ''}`}>
               <p className="text-xs font-bold text-white/85">{link.label}</p>
               <p className="mt-0.5 text-[10px] text-white/40">{link.hint}</p>
               <ChevronRight size={13} className="mt-2 text-white/30 transition group-hover:translate-x-1 group-hover:text-[var(--cpn-accent)]" />
