@@ -1254,6 +1254,9 @@
 
   .cpn-topbar {
     background: #070a10;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    isolation: isolate;
   }
 
   .cpn-mobilebar {
