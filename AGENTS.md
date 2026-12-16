@@ -633,3 +633,7 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Mobile : `backdrop-filter` reste désactivé sur cartes/verre/dock et l’isolation des cartes
   reste `auto` pour ne pas repasser devant la topbar. Les transitions sont coupées par
   `prefers-reduced-motion`.
+- Accent tertiaire : `--cpn-tertiary: #ffab5e` / `--cpn-tertiary-2: #ff7a4d`, choisi dans
+  la palette ambre de la page VIP. Il réchauffe le fond, le coin bas droit des cartes, le héros,
+  les barres de progression, l’anneau de niveau et le trait actif du dock. Le vert reste l’action,
+  l’or reste la valeur : ne pas promouvoir l’ambre en couleur d’action principale.
