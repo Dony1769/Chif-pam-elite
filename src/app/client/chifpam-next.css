@@ -1344,7 +1344,7 @@
   }
 
   .cpn-page > * {
-    animation: cpn-page-fade 0.26s ease both;
+    animation: none;
   }
 
   .cpn-h1 {
