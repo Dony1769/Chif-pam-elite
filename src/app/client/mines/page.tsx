@@ -1,12 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gem, Bomb, Coins, Loader2, ChevronLeft, Zap, TrendingUp, ShieldAlert, Lock, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { resolveGameEconomy } from '@/lib/game-economy';
-import { startCpGame, settleCpGame } from '@/lib/cp-game';
 import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
 
 // --- HELPER HAPTIQUE SÉCURISÉ ---
@@ -29,32 +27,6 @@ interface ParticleEffect {
   type: 'spark' | 'explosion';
 }
 
-interface RpcJouerPartieResult {
-  success: boolean;
-  message?: string;
-}
-
-// --- UTILITAIRES CRYPTOGRAPHIQUES ANTI-TRICHE ---
-const generateSessionSalt = (): string => {
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-    const array = new Uint8Array(16);
-    window.crypto.getRandomValues(array);
-    return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
-  }
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
-};
-
-const hashMineIndex = async (index: number, salt: string): Promise<string> => {
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(`mine_${index}_salt_${salt}`);
-    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  return `hash_${index}_${salt}`;
-};
-
 export default function MinesElite() {
   const router = useRouter();
 
@@ -68,12 +40,12 @@ export default function MinesElite() {
   const [status, setStatus] = useState<'idle' | 'playing' | 'ended'>('idle');
   const [revealed, setRevealed] = useState<number[]>([]);
   
-  // Masquage crypto des mines
-  const [mineHashes, setMineHashes] = useState<string[]>([]);
   const [revealedMinePositions, setRevealedMinePositions] = useState<number[]>([]);
+  const [serverMultiplier, setServerMultiplier] = useState<number>(1);
+  const [serverPayout, setServerPayout] = useState<number>(0);
+  const [cappedNotice, setCappedNotice] = useState<string | null>(null);
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [gameId, setGameId] = useState<string | null>(null);
   
   // Minuteur durci : 12 secondes
   const [timeLeft, setTimeLeft] = useState<number>(12);
@@ -92,8 +64,6 @@ export default function MinesElite() {
   const lockedBetRef = useRef<number>(0);
   const ticketRef = useRef<string | null>(null);
   const isProcessingRef = useRef<boolean>(false);
-  const rawMinePositionsRef = useRef<number[]>([]);
-  const sessionSaltRef = useRef<string>('');
   const lastTickTimeRef = useRef<number>(0);
 
   // Hydratation
@@ -169,76 +139,23 @@ export default function MinesElite() {
     };
   }, [router]);
 
-  const getMultiplier = useCallback((revealedCount = revealed.length): number => {
-    const economy = resolveGameEconomy({
-      gameId: 'mines',
-      bet: 0,
-      revealedCount,
-      difficulty,
-      bonusMultiplier: 1,
-      jackpotMultiplier: 1,
-      specialEventMultiplier: 1
-    });
-    return economy.multiplier;
-  }, [difficulty, revealed.length]);
 
-  const handleGameOver = useCallback(async (isBombHit: boolean): Promise<void> => {
-    if (isProcessingRef.current) return;
-    isProcessingRef.current = true;
-
-    if (!gameId) {
-      isProcessingRef.current = false;
+  const forfeit = useCallback(async (): Promise<void> => {
+    if (!ticketRef.current) return;
+    const { data, error } = await supabase.rpc('chifpam_mines_forfeit', { p_ticket_id: ticketRef.current });
+    if (error) {
+      setInitError(error.message);
+      setTimeout(() => setInitError(null), 4000);
       return;
     }
-
-    const currentMult = getMultiplier();
-    const secureBet = lockedBetRef.current;
-
-    const economy = resolveGameEconomy({
-      gameId: 'mines',
-      bet: secureBet,
-      revealedCount: revealed.length,
-      difficulty,
-      multiplier: currentMult,
-      isBombHit,
-      bonusMultiplier: 1,
-      jackpotMultiplier: 1,
-      specialEventMultiplier: 1
-    });
-
-    const winAmount = isBombHit ? 0 : economy.payout;
-
-    // Révéler toutes les positions réelles des mines à la fin
-    setRevealedMinePositions([...rawMinePositionsRef.current]);
-    setCombo(0);
+    ticketRef.current = null;
+    setJetonsCP(data?.balance ?? 0);
+    setRevealedMinePositions(data?.positions ?? []);
+    setRevealed([]);
+    setServerMultiplier(0);
+    setServerPayout(0);
     setStatus('ended');
-
-    try {
-      if (userId) {
-        try {
-          const settled = await settleCpGame(ticketRef.current, winAmount);
-          ticketRef.current = null;
-          if (settled) setJetonsCP(settled.balance);
-        } catch (payoutError) {
-          console.error('Erreur crédit gains:', payoutError);
-        }
-      }
-
-      await supabase
-        .from('mines_games')
-        .update({ 
-          is_active: false,
-          payout: winAmount,
-          status: winAmount > 0 ? 'won' : 'lost'
-        })
-        .eq('id', gameId);
-
-    } catch (error: unknown) {
-      console.error("Erreur clôture partie:", error);
-    } finally {
-      isProcessingRef.current = false;
-    }
-  }, [difficulty, gameId, getMultiplier, revealed.length, userId]);
+  }, []);
 
   // Timer très strict de 12 secondes
   useEffect(() => {
@@ -254,7 +171,7 @@ export default function MinesElite() {
         lastTickTimeRef.current = now;
         setTimeLeft(prev => {
           if (prev <= 1) {
-            void handleGameOver(true);
+            void forfeit();
             return 0;
           }
           return prev - 1;
@@ -263,7 +180,7 @@ export default function MinesElite() {
     }, 250);
 
     return () => clearInterval(timer);
-  }, [handleGameOver, status]);
+  }, [forfeit, status]);
 
   const addEffect = (type: 'spark' | 'explosion', index: number): void => {
     const row = Math.floor(index / 5);
@@ -294,43 +211,21 @@ export default function MinesElite() {
     try {
       lockedBetRef.current = finalBet;
 
-      const ticket = await startCpGame('mines', finalBet, 3, 'mines');
-      ticketRef.current = ticket.ticket_id;
-      setJetonsCP(ticket.balance);
-
-      const salt = generateSessionSalt();
-      sessionSaltRef.current = salt;
-
-      const pos = Array.from({ length: 25 }, (_, i) => i)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, mines);
-
-      rawMinePositionsRef.current = pos;
-
-      const hashes = await Promise.all(pos.map(p => hashMineIndex(p, salt)));
-
-      const { data: game, error: gameErr } = await supabase
-        .from('mines_games')
-        .insert([{
-          user_id: userId,
-          bet_amount: finalBet,
-          mines_count: mines,
-          mine_positions: pos,
-          difficulty_level: difficulty,
-          is_active: true
-        }])
-        .select()
-        .single();
-
-      if (gameErr) throw gameErr;
-
-      setGameId(game.id);
-      setMineHashes(hashes);
+      const { data, error } = await supabase.rpc('chifpam_mines_start', {
+        p_bet: finalBet,
+        p_mines: mines,
+      });
+      if (error) throw error;
+      ticketRef.current = data.ticket_id;
+      setJetonsCP(data.balance ?? 0);
       setRevealedMinePositions([]);
       setRevealed([]);
+      setServerMultiplier(1);
+      setServerPayout(finalBet);
+      setCappedNotice(null);
       setCombo(0);
       setEffects([]);
-      setTimeLeft(12); // Réinitialisation à 12 secondes
+      setTimeLeft(12);
       setStatus('playing');
 
     } catch (err: unknown) {
@@ -348,47 +243,85 @@ export default function MinesElite() {
     if (status !== 'playing' || revealed.includes(i) || isProcessingRef.current) return;
     triggerHaptic();
 
-    // Vérification cryptographique de la case cliquée
-    const tileHash = await hashMineIndex(i, sessionSaltRef.current);
-    const isMineHit = mineHashes.includes(tileHash) || rawMinePositionsRef.current.includes(i);
-
-    if (isMineHit) {
-      addEffect('explosion', i);
-      setCombo(0);
-      void handleGameOver(true);
-      return;
+    if (!ticketRef.current) return;
+    isProcessingRef.current = true;
+    try {
+      const { data, error } = await supabase.rpc('chifpam_mines_reveal', {
+        p_ticket_id: ticketRef.current,
+        p_cell: i,
+      });
+      if (error) {
+        setInitError(error.message);
+        setTimeout(() => setInitError(null), 4000);
+        return;
+      }
+      if (data?.closed) {
+        setStatus('ended');
+        setJetonsCP(data.balance ?? 0);
+        setRevealedMinePositions(data.positions ?? []);
+        setRevealed(data.revealed ?? []);
+        ticketRef.current = null;
+        return;
+      }
+      if (data?.hit) {
+        addEffect('explosion', i);
+        setCombo(0);
+        setRevealedMinePositions(data.positions ?? []);
+        setRevealed(data.revealed ?? []);
+        setJetonsCP(data.balance ?? 0);
+        setServerMultiplier(0);
+        setServerPayout(0);
+        setStatus('ended');
+        ticketRef.current = null;
+        return;
+      }
+      addEffect('spark', i);
+      setCombo(prev => prev + 1);
+      setRevealed(data.revealed ?? []);
+      setServerMultiplier(Number(data.multiplier ?? 1));
+      setServerPayout(Number(data.payout_cp ?? 0));
+      setJetonsCP(data.balance ?? 0);
+    } finally {
+      isProcessingRef.current = false;
     }
-
-    addEffect('spark', i);
-    setCombo(prev => prev + 1);
-    setRevealed(prev => [...prev, i]);
   };
 
   const cashout = async (): Promise<void> => {
-    if (status !== 'playing' || revealed.length < 1 || loading) return;
+    if (status !== 'playing' || revealed.length < 1 || loading || !ticketRef.current) return;
     setLoading(true);
     try {
-      await handleGameOver(false);
+      const { data, error } = await supabase.rpc('chifpam_mines_cashout', { p_ticket_id: ticketRef.current });
+      if (error) {
+        setInitError(error.message);
+        setTimeout(() => setInitError(null), 4000);
+        return;
+      }
+      ticketRef.current = null;
+      setJetonsCP(data.balance ?? 0);
+      setRevealedMinePositions(data.positions ?? []);
+      setRevealed(data.revealed ?? []);
+      setServerMultiplier(Number(data.multiplier ?? 0));
+      setServerPayout(Number(data.payout_cp ?? 0));
+      const computed = Number(data.computed_payout_cp ?? data.payout_cp ?? 0);
+      const credited = Number(data.payout_cp ?? 0);
+      setCappedNotice(
+        computed > credited
+          ? `Gain plafonné par la cagnotte : ${credited} CP crédités sur ${computed} CP calculés.`
+          : null,
+      );
+      setStatus('ended');
     } finally {
       setLoading(false);
     }
   };
 
-  const currentMult = getMultiplier();
+  const currentMult = serverMultiplier;
   const remainingSafe = Math.max(0, 25 - mines - revealed.length);
   const remainingTiles = Math.max(1, 25 - revealed.length);
   const safeProbability = remainingSafe / remainingTiles;
   const riskPercent = Math.min(100, Math.round((mines / remainingTiles) * 100));
   const riskLabel = riskPercent >= 55 ? 'Extrême' : riskPercent >= 35 ? 'Élevé' : 'Moyen';
 
-  const premiumIndices = useMemo(() => {
-    const indices = Array.from({ length: 25 }, (_, i) => i);
-    const baseCount = difficulty === 'facile' ? 3 : difficulty === 'intermédiaire' ? 5 : 7;
-    return indices.filter((_, idx) => {
-      const seed = (idx + combo + revealed.length + mines) % 7;
-      return seed < Math.min(4, baseCount - 2);
-    }).slice(0, baseCount);
-  }, [combo, difficulty, mines, revealed.length]);
 
   if (!isMounted || checkingSystem) {
     return (
@@ -486,7 +419,7 @@ export default function MinesElite() {
                 <Zap size={9}/> GAIN POTENTIEL
               </p>
               <p className="text-sm sm:text-base font-bold text-white">
-                <AnimatedCounter value={Math.floor(lockedBetRef.current * currentMult)} />
+                <AnimatedCounter value={Math.floor(serverPayout)} />
               </p>
             </div>
 
@@ -592,7 +525,6 @@ export default function MinesElite() {
 
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5 h-full w-full">
             {Array.from({ length: 25 }).map((_, i) => {
-              const isPremium = premiumIndices.includes(i);
               const isMineRevealedAtEnd = status === 'ended' && revealedMinePositions.includes(i);
 
               return (
@@ -605,16 +537,9 @@ export default function MinesElite() {
                     ? 'border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_12px_rgba(16,185,129,0.2)]' 
                     : isMineRevealedAtEnd
                     ? 'z-20 scale-105 border-rose-400 bg-rose-600 shadow-md shadow-rose-500/50'
-                    : isPremium
-                    ? 'border-violet-400/50 bg-violet-500/10 shadow-[0_0_15px_rgba(167,139,250,0.18)]'
                     : 'border-white/10 bg-white/5 active:bg-white/10'
                   }`}
                 >
-                  {isPremium && !revealed.includes(i) && status === 'playing' && (
-                    <span className="absolute left-0.5 top-0.5 sm:left-1 sm:top-1 rounded-full bg-amber-400/80 px-1 py-0.2 text-[6px] sm:text-[7px] font-black text-black">
-                      PREM
-                    </span>
-                  )}
                   {revealed.includes(i) && (
                     <Gem className="text-emerald-400 w-5 h-5 sm:w-7 sm:h-7 animate-in zoom-in duration-300" />
                   )}
@@ -630,6 +555,11 @@ export default function MinesElite() {
         {/* FIN DE PARTIE - REJOUER */}
         {status === 'ended' && (
           <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-300">
+            {cappedNotice ? (
+              <p className="mb-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[10px] font-semibold text-amber-200">
+                {cappedNotice}
+              </p>
+            ) : null}
             <button 
               onClick={() => { setStatus('idle'); setRevealed([]); setTimeLeft(12); }}
               className="w-full py-4 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-black border border-violet-400/30 rounded-xl text-xs font-black tracking-widest transition-all shadow-[0_0_20px_rgba(167,139,250,0.3)] active:scale-95"

@@ -300,6 +300,33 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
 
   const title = pageTitle(pathname);
   const isAdmin = profile?.role === 'admin';
+  const immersive = [
+    '/client/crash',
+    '/client/plinko',
+    '/client/mines',
+    '/client/quiz',
+    '/client/biometric-hack',
+    '/client/laser-vault',
+    '/client/squidglass',
+    '/client/hell-elevator',
+    '/client/uno',
+  ].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const practice = ['/client/quiz', '/client/biometric-hack', '/client/laser-vault']
+    .some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+  if (immersive) {
+    return (
+      <div className="cpn cpn-immersive">
+        <div className="cpn-ambient" aria-hidden="true" />
+        {practice ? (
+          <div className="cpn-practice-banner" role="status">
+            Mode entraînement · gains CP désactivés · Crash, Plinko, Mines et l’Arène paient les gains
+          </div>
+        ) : null}
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="cpn">

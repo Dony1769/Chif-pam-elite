@@ -1039,3 +1039,29 @@
 .cpn-page header.sticky {
   position: static;
 }
+
+/* Les jeux occupent tout l'écran, sans barre de navigation du shell. */
+.cpn-immersive {
+  min-height: 100dvh;
+}
+.cpn-immersive > * {
+  position: relative;
+  z-index: 1;
+}
+
+.cpn-practice-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+  background: rgba(80, 54, 8, 0.72);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  color: #fde68a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}

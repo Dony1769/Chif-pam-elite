@@ -136,6 +136,7 @@ export function SponsorCenter({
   const direct = useMemo(() => campaigns.find((campaign) => campaign.campaign_key === 'monetag-direct'), [campaigns]);
   const rewarded = useMemo(() => campaigns.find((campaign) => campaign.campaign_key === 'monetag-rewarded'), [campaigns]);
   const budgetPct = budget.funded_cp > 0 ? (budget.spent_cp / budget.funded_cp) * 100 : 0;
+  const rewardsOpen = budget.remaining_cp > 0;
 
   const toggleConsent = async (key: 'popunder' | 'personalized', value: boolean) => {
     const next = { ...consent, [key]: value };
@@ -188,6 +189,10 @@ export function SponsorCenter({
   };
 
   const answerMission = async (mission: AdMission, choice: number) => {
+    if (!rewardsOpen) {
+      setError('Budget de récompenses épuisé. Les missions seront recréditées après le prochain financement.');
+      return;
+    }
     setAnswers((current) => ({ ...current, [mission.id]: choice }));
     setLoading(true);
     const result = await claimMissionAction(mission.id, choice);
@@ -341,11 +346,16 @@ export function SponsorCenter({
                       <div className="cpn-card__pad">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Pill tone="accent">{mission.sponsor}</Pill>
-                          <Pill tone="gold">+{mission.reward_cp} CP</Pill>
+                          <Pill tone="gold">{rewardsOpen ? `+${mission.reward_cp} CP` : 'Suspendu'}</Pill>
                         </div>
                         <p className="mt-3 text-sm font-bold">{mission.title}</p>
                         <p className="cpn-small mt-1">{mission.body}</p>
                         <p className="mt-4 text-[12px] font-semibold text-white/80">{mission.question}</p>
+                        {!rewardsOpen ? (
+                          <p className="mt-3 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[10px] font-semibold text-amber-200">
+                            Budget épuisé : la mission est en lecture seule jusqu’au prochain financement.
+                          </p>
+                        ) : null}
                         <div className="mt-3 grid gap-2">
                           {mission.options.map((option, index) => {
                             const isPicked = picked === index;
@@ -355,7 +365,7 @@ export function SponsorCenter({
                               <button
                                 key={`${mission.id}-${index}`}
                                 type="button"
-                                disabled={Boolean(result) || loading}
+                                disabled={Boolean(result) || loading || !rewardsOpen}
                                 onClick={() => void answerMission(mission, index)}
                                 className={`cpn-answer ${isPicked ? 'is-picked' : ''} ${isCorrect ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}
                               >

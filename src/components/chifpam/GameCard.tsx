@@ -73,12 +73,13 @@ export function GameCard({ game, wide = false }: { game: GameDef; wide?: boolean
         </span>
         <span className="cpn-game__meta">
           <Pill tone="accent">{game.category}</Pill>
+          {game.practice ? <Pill>Entraînement</Pill> : null}
           {game.badge ? <Pill tone="gold">{game.badge}</Pill> : null}
         </span>
         <h3 className="cpn-game__name">{game.name}</h3>
         <p className="cpn-game__tagline">{game.tagline}</p>
         <span className="cpn-game__foot">
-          <span className="cpn-game__players">{game.players} joueurs · {game.modes.join(' / ')}</span>
+          <span className="cpn-game__players">{game.modes.join(' / ')}</span>
           <span className="cpn-game__go">
             Jouer <ArrowRight size={13} />
           </span>

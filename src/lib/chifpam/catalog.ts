@@ -20,8 +20,8 @@ export type GameDef = {
   icon: GameIcon;
   accent: GameAccent;
   category: string;
-  players: string;
   badge?: string;
+  practice?: boolean;
   modes: string[];
   featured?: boolean;
 };
@@ -36,7 +36,6 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'zap',
     accent: 'amber',
     category: 'Analyse',
-    players: '1 248',
     badge: 'Tendance',
     modes: ['Solo', 'Tournoi'],
     featured: true,
@@ -50,7 +49,6 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'target',
     accent: 'blue',
     category: 'Exploration',
-    players: '1 105',
     modes: ['Solo'],
     featured: true,
   },
@@ -63,7 +61,6 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'grid',
     accent: 'emerald',
     category: 'Stratégie',
-    players: '856',
     badge: 'Chaud',
     modes: ['Solo'],
     featured: true,
@@ -77,8 +74,8 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'brain',
     accent: 'violet',
     category: 'Savoir',
-    players: '3 012',
     badge: 'Populaire',
+    practice: true,
     modes: ['Solo', 'Défi'],
     featured: true,
   },
@@ -91,8 +88,8 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'fingerprint',
     accent: 'cyan',
     category: 'Réflexes',
-    players: '652',
     badge: 'Nouveau',
+    practice: true,
     modes: ['Solo', 'Défi'],
   },
   {
@@ -104,7 +101,7 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'lock',
     accent: 'orange',
     category: 'Précision',
-    players: '2 094',
+    practice: true,
     modes: ['Solo', 'Défi'],
   },
   {
@@ -116,7 +113,6 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'layers',
     accent: 'rose',
     category: 'Agilité',
-    players: '942',
     modes: ['Solo'],
   },
   {
@@ -128,7 +124,6 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'dices',
     accent: 'fuchsia',
     category: 'Multijoueur',
-    players: 'Live',
     badge: 'Live',
     modes: ['2 à 6 joueurs'],
   },
