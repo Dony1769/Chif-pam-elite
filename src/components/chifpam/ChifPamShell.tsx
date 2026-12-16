@@ -453,7 +453,7 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
       {moreOpen ? (
         <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm" onClick={() => setMoreOpen(false)} role="presentation">
           <div
-            className="absolute inset-x-0 bottom-0 rounded-t-[28px] border-t border-white/10 bg-[#0b0f18]/95 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
+            className="cpn-more-sheet absolute inset-x-0 bottom-0 rounded-t-[28px] border-t border-white/10 bg-[#0b0f18]/95 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-modal="true"
