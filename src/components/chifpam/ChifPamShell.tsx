@@ -260,6 +260,7 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [rewardBudget, setRewardBudget] = useState<number | null>(null);
 
   const loadProfile = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -270,6 +271,9 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
       .eq('id', user.id)
       .maybeSingle();
     if (data) setProfile(data as ShellProfile);
+
+    const { data: budgetData } = await supabase.rpc('cp_budget_public');
+    setRewardBudget(Number((budgetData as { remaining_cp?: number } | null)?.remaining_cp ?? 0));
 
     const { count } = await supabase
       .from('notifications')
@@ -327,7 +331,9 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
         <div className="cpn-ambient" aria-hidden="true" />
         {practice ? (
           <div className="cpn-practice-banner" role="status">
-            Gains CP validés côté serveur · Crash, Plinko, Mines, Quiz et l’Arène · Biometric & Laser : entraînement
+            {rewardBudget === 0
+              ? 'Cagnotte de gains CP à réapprovisionner · les jeux remboursent la mise, sans profit versé'
+              : 'Gains CP validés côté serveur · Crash, Plinko, Mines, Quiz et l’Arène · Biometric & Laser : entraînement'}
           </div>
         ) : null}
         {children}
