@@ -363,212 +363,139 @@ export default function MinesElite() {
   }
 
   return (
-    <GameTableShell game="mines" title="Mines Grid" accent="violet" className="min-h-screen px-3 sm:px-4 py-3 font-black italic uppercase flex flex-col items-center select-none pb-16">
-
-      {/* BARRE SUPÉRIEURE */}
-      <div className="mb-4 flex w-full max-w-md items-center justify-between gap-2">
-        <button 
-          onClick={() => router.push('/client/list')} 
-          className="rounded-xl border border-violet-400/20 bg-violet-400/10 p-2.5 text-violet-200 shadow-[0_0_15px_rgba(167,139,250,0.15)] active:scale-95 transition-transform"
-          aria-label="Retour"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        
-        <div className="flex items-center gap-1.5 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 backdrop-blur-md">
-          <Coins size={14} className="text-violet-300" />
-          <span className="text-xs sm:text-sm font-black tracking-tighter text-violet-200">
-            {Math.floor(jetonsCP).toLocaleString()} CP
-          </span>
-        </div>
-      </div>
-
-      <div className="w-full max-w-md space-y-3.5">
-        
-        {/* NIVEAU DE DIFFICULTÉ SÉLECTEUR */}
-        <div className="flex gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1 backdrop-blur-xl">
-          {(['facile', 'intermédiaire', 'difficile'] as const).map((level) => (
-            <button
-              key={level}
-              onClick={() => setDifficulty(level)}
-              disabled={status === 'playing'}
-              className={`flex-1 rounded-lg py-2 text-[9px] sm:text-[10px] transition-all ${
-                difficulty === level 
-                  ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-black shadow-[0_0_15px_rgba(167,139,250,0.25)]' 
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {level} ({level === 'facile' ? '8M' : level === 'intermédiaire' ? '12M' : '16M'})
-            </button>
-          ))}
-        </div>
-
-        {/* HUD - TABLEAU DE BORD EN PARALLELE DU JEU */}
-        {status === 'playing' && (
-          <div className="grid grid-cols-2 gap-2 animate-in fade-in zoom-in duration-200">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center backdrop-blur-xl">
-              <p className="mb-0.5 flex items-center justify-center gap-1 text-[7px] sm:text-[8px] text-slate-400">
-                <TrendingUp size={9}/> MULTIPLICATEUR (NIV. {revealed.length + 1})
-              </p>
-              <p className={`text-sm sm:text-base font-bold ${currentMult <= 1.0 ? 'text-emerald-300' : 'text-amber-300'}`}>
-                <AnimatedCounter value={Number(currentMult.toFixed(2))} suffix="X" accent={currentMult <= 1.0 ? 'emerald' : 'amber'} />
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center backdrop-blur-xl">
-              <p className="mb-0.5 flex items-center justify-center gap-1 text-[7px] sm:text-[8px] text-slate-400">
-                <Zap size={9}/> GAIN POTENTIEL
-              </p>
-              <p className="text-sm sm:text-base font-bold text-white">
-                <AnimatedCounter value={Math.floor(serverPayout)} />
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-center backdrop-blur-xl">
-              <p className="mb-0.5 flex items-center justify-center gap-1 text-[7px] sm:text-[8px] text-slate-400">
-                <ShieldAlert size={9}/> RISQUE
-              </p>
-              <p className={`text-xs sm:text-sm font-bold ${riskLabel === 'Extrême' || riskLabel === 'Élevé' ? 'text-rose-400' : 'text-amber-300'}`}>
-                {riskLabel} · {riskPercent}%
-              </p>
-            </div>
-
-            <div className={`rounded-xl border p-2.5 text-center transition-all ${timeLeft <= 4 ? 'animate-pulse border-rose-500 bg-rose-500/20' : 'border-white/10 bg-white/5'}`}>
-              <p className="text-[7px] sm:text-[8px] text-slate-400 mb-0.5 flex items-center justify-center gap-1">
-                <Clock size={9}/> TEMPS
-              </p>
-              <p className={`text-xs sm:text-sm font-bold ${timeLeft <= 4 ? 'text-rose-500' : 'text-white'}`}>{timeLeft}S</p>
-            </div>
-
-            <div className="col-span-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center backdrop-blur-xl">
-              <div className="mb-1 flex items-center justify-between text-[7px] sm:text-[8px] uppercase tracking-wider text-slate-400">
-                <span>Chance de Survie</span>
-                <span className="text-violet-300">{Math.round(safeProbability * 100)}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full border border-white/10 bg-white/10">
-                <motion.div 
-                  initial={{ width: 0 }} 
-                  animate={{ width: `${Math.round(safeProbability * 100)}%` }} 
-                  transition={{ duration: 0.35 }} 
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-500" 
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ZONE DE MISE & ACTION */}
-        <div className="relative z-10 space-y-3 rounded-3xl border border-white/10 bg-slate-950/60 p-4 shadow-[0_0_30px_rgba(167,139,250,0.1)]">
-          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5">
-            <Coins className="text-emerald-500" size={18} />
-            <input 
-              type="number" 
-              value={bet} 
-              onChange={(e) => setBet(Math.max(25, Number(e.target.value)))}
-              disabled={status === 'playing'}
-              className="bg-transparent flex-1 outline-none text-lg sm:text-xl text-emerald-500 font-bold placeholder-emerald-900 disabled:opacity-50"
-            />
-          </div>
-
-          <ProgressBar value={Math.min(100, (revealed.length / Math.max(1, 25 - mines)) * 100)} max={100} label="Progression Sans Mine" accent="violet" />
-
-          <button 
-            onClick={status === 'playing' ? cashout : start}
-            disabled={loading || (status === 'playing' && revealed.length < 1) || (status !== 'playing' && (bet > jetonsCP || bet < 25))}
-            className={`flex w-full flex-col items-center justify-center rounded-2xl py-3.5 sm:py-4 text-lg sm:text-xl font-black shadow-lg transition-all active:scale-95 ${
-              status === 'playing' 
-              ? (revealed.length < 1 ? 'cursor-not-allowed bg-slate-800 text-slate-500' : 'bg-gradient-to-r from-amber-400 to-orange-500 text-black shadow-amber-500/20') 
-              : 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-black shadow-violet-500/20'
-            }`}
-          >
-            {loading ? <Loader2 className="animate-spin" size={22} /> : status === 'playing' ? (
-              <>
-                <span>ENCAISSER</span>
-                {currentMult > 1.0 ? (
-                  <span className="text-[9px] bg-black/20 px-2 py-0.5 rounded text-white flex items-center gap-1 mt-0.5">
-                    <ShieldAlert size={9}/> DANGER
-                  </span>
-                ) : (
-                  <span className="text-[9px] bg-black/20 px-2 py-0.5 rounded text-white flex items-center gap-1 mt-0.5">
-                    <Lock size={9}/> SÉCURISÉ
-                  </span>
-                )}
-              </>
-            ) : (bet > jetonsCP ? "SOLDE INSUFFISANT" : bet < 25 ? "MIN. 25 CP" : "JOUER")}
+    <GameTableShell game="mines" title="Mines Grid" accent="violet" className="arc2-game min-h-screen font-sans select-none">
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <button onClick={() => router.push('/client/arcade')} className="arc2-hud__back" aria-label="Retour à l’arcade">
+            <ChevronLeft size={20} />
           </button>
-        </div>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Précision</p>
+            <strong>Vault Grid</strong>
+          </div>
+          <div className="arc2-hud__balance"><Coins size={13} /> {Math.floor(jetonsCP).toLocaleString('fr-FR')} <small>CP</small></div>
+        </header>
 
-        {/* GRILLE DU JEU 5x5 */}
-        <div className="relative w-full aspect-square">
-          <AnimatePresence>
-            {effects.map(effect => (
-              <motion.div
-                key={effect.id}
-                initial={{ opacity: 0, scale: 0.4 }}
-                animate={{ opacity: [0, 1, 0], scale: [0.4, 1.25, 1.4], y: [0, -6, 12] }}
-                exit={{ opacity: 0, scale: 0.2 }}
-                transition={{ duration: 0.9, ease: 'easeOut' }}
-                className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `${effect.x}%`, top: `${effect.y}%` }}
+        <section className="arc2-stage" aria-label="Grille Vault">
+          <div className="arc2-stage__inner">
+            <div className="arc2-stage__top">
+              <span className="arc2-stage__label">Coffre 5 × 5 · {mines} mines</span>
+              <span className={`arc2-live ${status === 'playing' ? '' : 'opacity-50'}`}>{status === 'playing' ? 'En cours' : status === 'ended' ? 'Terminé' : 'Prêt'}</span>
+            </div>
+
+            <div className="arc2-kpis">
+              <div className="arc2-kpi"><span>Multiplicateur</span><strong className="is-lime">{currentMult.toFixed(2)}x</strong></div>
+              <div className="arc2-kpi"><span>Gain potentiel</span><strong>{Math.floor(serverPayout).toLocaleString('fr-FR')}</strong></div>
+              <div className="arc2-kpi"><span>Temps</span><strong className={timeLeft <= 4 && status === 'playing' ? 'is-pink' : ''}>{status === 'playing' ? `${timeLeft}s` : '—'}</strong></div>
+            </div>
+
+            <div className="relative mt-3">
+              <AnimatePresence>
+                {effects.map(effect => (
+                  <motion.div
+                    key={effect.id}
+                    initial={{ opacity: 0, scale: 0.4 }}
+                    animate={{ opacity: [0, 1, 0], scale: [0.4, 1.25, 1.4], y: [0, -6, 12] }}
+                    exit={{ opacity: 0, scale: 0.2 }}
+                    transition={{ duration: 0.9, ease: 'easeOut' }}
+                    className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${effect.x}%`, top: `${effect.y}%` }}
+                  >
+                    {effect.type === 'explosion' ? <div className="size-8 rounded-full border border-rose-300/70 bg-rose-400/25 shadow-[0_0_24px_rgba(255,113,139,.4)]" /> : <div className="grid size-8 place-items-center rounded-full bg-[rgba(184,245,106,.18)] text-[#d9ffb0]">✦</div>}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              <div className="arc2-grid">
+                {Array.from({ length: 25 }).map((_, i) => {
+                  const mineAtEnd = status === 'ended' && revealedMinePositions.includes(i);
+                  const safe = revealed.includes(i);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => void clickTile(i)}
+                      disabled={status !== 'playing' || isProcessingRef.current}
+                      className={`arc2-tile ${safe ? 'is-safe' : mineAtEnd ? 'is-mine' : status === 'ended' ? 'is-dim' : ''}`}
+                      aria-label={`Case ${i + 1}`}
+                    >
+                      {safe ? <Gem size={17} /> : mineAtEnd ? <Bomb size={17} /> : <span className="text-[10px] font-black text-white/15">{String(i + 1).padStart(2, '0')}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <div className="mb-1.5 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.14em] text-white/30">
+                <span className="flex items-center gap-1"><ShieldAlert size={9} /> Survie {Math.round(safeProbability * 100)}%</span>
+                <span>{riskLabel} · {riskPercent}% risque</span>
+              </div>
+              <div className="arc2-progress"><i style={{ width: `${Math.min(100, (revealed.length / Math.max(1, 25 - mines)) * 100)}%` }} /></div>
+            </div>
+
+            {cappedNotice ? <p className="arc2-toast">{cappedNotice}</p> : null}
+          </div>
+        </section>
+
+        <section className="arc2-console" aria-label="Console Vault">
+          <div className="arc2-segment" role="tablist" aria-label="Difficulté">
+            {(['facile', 'intermédiaire', 'difficile'] as const).map((level) => (
+              <button
+                key={level}
+                type="button"
+                role="tab"
+                aria-selected={difficulty === level}
+                onClick={() => setDifficulty(level)}
+                disabled={status === 'playing'}
+                className={difficulty === level ? 'is-active' : ''}
               >
-                {effect.type === 'explosion' ? (
-                  <div className="relative flex h-8 w-8 items-center justify-center">
-                    <div className="absolute inset-0 rounded-full border border-rose-400/70" />
-                    <div className="absolute h-5 w-5 rounded-full bg-rose-500/40 blur-xl" />
-                    <div className="absolute h-3 w-3 rounded-full bg-amber-300/80" />
-                  </div>
-                ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-400/20 text-base text-emerald-300 shadow-[0_0_15px_rgba(52,211,153,0.35)]">✦</div>
-                )}
-              </motion.div>
+                {level === 'facile' ? 'Calme · 8' : level === 'intermédiaire' ? 'Risque · 12' : 'Extrême · 16'}
+              </button>
             ))}
-          </AnimatePresence>
-
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5 h-full w-full">
-            {Array.from({ length: 25 }).map((_, i) => {
-              const isMineRevealedAtEnd = status === 'ended' && revealedMinePositions.includes(i);
-
-              return (
-                <button
-                  key={i}
-                  onClick={() => void clickTile(i)}
-                  disabled={status !== 'playing' || isProcessingRef.current}
-                  className={`relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl border transition-all flex items-center justify-center ${
-                    revealed.includes(i) 
-                    ? 'border-emerald-400/40 bg-emerald-500/10 shadow-[0_0_12px_rgba(16,185,129,0.2)]' 
-                    : isMineRevealedAtEnd
-                    ? 'z-20 scale-105 border-rose-400 bg-rose-600 shadow-md shadow-rose-500/50'
-                    : 'border-white/10 bg-white/5 active:bg-white/10'
-                  }`}
-                >
-                  {revealed.includes(i) && (
-                    <Gem className="text-emerald-400 w-5 h-5 sm:w-7 sm:h-7 animate-in zoom-in duration-300" />
-                  )}
-                  {isMineRevealedAtEnd && (
-                    <Bomb className="text-white w-5 h-5 sm:w-7 sm:h-7 animate-in bounce-in duration-500" />
-                  )}
-                </button>
-              );
-            })}
           </div>
-        </div>
 
-        {/* FIN DE PARTIE - REJOUER */}
-        {status === 'ended' && (
-          <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-300">
-            {cappedNotice ? (
-              <p className="mb-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[10px] font-semibold text-amber-200">
-                {cappedNotice}
-              </p>
-            ) : null}
-            <button 
-              onClick={() => { setStatus('idle'); setRevealed([]); setTimeLeft(12); }}
-              className="w-full py-4 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-black border border-violet-400/30 rounded-xl text-xs font-black tracking-widest transition-all shadow-[0_0_20px_rgba(167,139,250,0.3)] active:scale-95"
-            >
-              REJOUER UNE PARTIE
-            </button>
+          <div className="arc2-fields mt-2">
+            <div className="arc2-field">
+              <label><Coins size={10} /> Mise CP</label>
+              <input
+                type="number"
+                value={bet}
+                onChange={(event) => setBet(Math.max(25, Number(event.target.value)))}
+                disabled={status === 'playing'}
+                className="arc2-input"
+                aria-label="Mise en CP"
+              />
+            </div>
+            <div className="arc2-field">
+              <label><TrendingUp size={10} /> Prochain palier</label>
+              <div className="arc2-input flex items-center justify-center text-[var(--arc2-lime)]">{revealed.length}/{25 - mines}</div>
+            </div>
           </div>
-        )}
+
+          <div className="arc2-kpis">
+            <div className="arc2-kpi"><span>Cases sûres</span><strong className="is-lime">{revealed.length}</strong></div>
+            <div className="arc2-kpi"><span>Combo</span><strong className="is-gold">{combo}</strong></div>
+            <div className="arc2-kpi"><span>Mode</span><strong>{difficulty === 'facile' ? 'CALME' : difficulty === 'intermédiaire' ? 'RISQUE' : 'EXTRÊME'}</strong></div>
+          </div>
+
+          <button
+            onClick={() => void (status === 'playing' ? cashout() : start())}
+            disabled={loading || (status === 'playing' && revealed.length < 1) || (status !== 'playing' && (bet > jetonsCP || bet < 25))}
+            className={`arc2-action ${status === 'playing' ? '' : ''}`}
+          >
+            {loading ? <Loader2 className="animate-spin" size={18} /> : status === 'playing' ? (
+              revealed.length < 1 ? 'Révélez une case' : <><Lock size={16} /> Encaisser {Math.floor(serverPayout).toLocaleString('fr-FR')} CP</>
+            ) : bet > jetonsCP ? 'Solde insuffisant' : bet < 25 ? 'Mise minimum 25 CP' : 'Ouvrir le coffre'}
+          </button>
+
+          {status === 'ended' ? (
+            <button onClick={() => { setStatus('idle'); setRevealed([]); setTimeLeft(12); }} className="arc2-subaction">Nouvelle grille</button>
+          ) : status === 'playing' ? (
+            <button onClick={() => void cashout()} disabled={revealed.length < 1 || loading} className="arc2-subaction">Sécuriser maintenant</button>
+          ) : (
+            <p className="mt-2 text-center text-[8px] font-semibold uppercase tracking-[0.12em] text-white/25">Le serveur place les mines · 30 min maximum</p>
+          )}
+        </section>
       </div>
     </GameTableShell>
   );

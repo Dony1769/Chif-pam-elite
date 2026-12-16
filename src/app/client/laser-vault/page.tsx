@@ -454,158 +454,126 @@ function QuickCalcGameContent() {
   }
 
   return (
-    <GameTableShell game="laser" title="Laser Vault" accent="cyan" className="fixed inset-0 select-none overflow-hidden h-[100dvh]">
-      {/* HEADER COMPACT */}
-      <div className="z-50 flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-2.5 backdrop-blur-xl shrink-0">
-        <button
-          onClick={() => router.push(challengeId ? `/client/rank?challengeId=${challengeId}` : '/client/home')}
-          className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-2 text-cyan-200 active:scale-90 transition-transform"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div className="flex flex-col items-end">
-          <div className="flex items-center gap-1.5 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1">
-            <Coins size={12} className="text-cyan-300" />
-            <span className="text-[10px] font-bold text-cyan-200">{profile?.jetons_cp?.toLocaleString() || 0} CP</span>
+    <GameTableShell game="laser" title="Laser Vault" accent="cyan" className="arc2-game min-h-screen font-sans select-none">
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <button onClick={() => router.push(challengeId ? `/client/rank?challengeId=${challengeId}` : '/client/arcade')} className="arc2-hud__back" aria-label="Retour">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Réflexes</p>
+            <strong>Laser Vault</strong>
           </div>
-          {challengeId && <span className="mt-0.5 animate-pulse text-[6px] tracking-widest text-amber-400">ARENA_MODE_ON</span>}
-        </div>
-      </div>
+          <div className="arc2-hud__balance"><Coins size={13} /> {profile?.jetons_cp?.toLocaleString('fr-FR') || 0} <small>CP</small></div>
+        </header>
 
-      {/* ZONE DE JEU PRINCIPALE */}
-      <div className="relative flex flex-1 flex-col items-center justify-between p-3 overflow-hidden h-full">
         {status === 'maintenance' ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <ServerOff className="mb-4 animate-pulse text-amber-500" size={48} />
-            <h1 className="text-xl uppercase italic text-amber-500 font-bold">Maintenance</h1>
-            <p className="mt-2 text-[10px] tracking-widest text-slate-500">{maintenance?.msg}</p>
-          </div>
-        ) : status === 'idle' ? (
-          <div className="flex w-full max-w-xs flex-1 items-center justify-center">
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full rounded-[2.5rem] border border-cyan-400/20 bg-slate-950/80 p-6 text-center shadow-2xl backdrop-blur-2xl">
-              <div className="mb-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-[0.35em] text-cyan-300 font-bold">
-                <Sparkles size={14} /> Quick Calc
-              </div>
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-500/10">
-                {challengeId ? <ShieldAlert className="text-amber-500" size={24} /> : <Lock className="text-emerald-500" size={24} />}
-              </div>
-
-              <div className="mb-6 space-y-3">
-                <p className="text-[8px] font-bold uppercase tracking-widest text-emerald-500">{challengeId ? 'Frais de Participation' : 'Montant de la mise (Min: 10 CP)'}</p>
-
-                {challengeId ? (
-                  <p className="text-4xl font-black tracking-tighter text-white">{challengeFee} CP</p>
-                ) : (
-                  <div className="flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-black/50 p-2">
-                    <button onClick={() => setBetCP((prev) => Math.max(10, prev - 10))} className="rounded-xl bg-white/5 p-2 transition-all hover:bg-white/10 active:scale-90"><Lock size={14} /></button>
-                    <div className="w-20">
-                      <input type="number" min="10" value={betCP} onChange={(event) => setBetCP(Math.max(10, Number(event.target.value)))} className="w-full bg-transparent text-center text-2xl font-black text-white outline-none" />
-                      <p className="text-[8px] text-slate-500 font-bold">CP</p>
-                    </div>
-                    <button onClick={() => setBetCP((prev) => prev + 10)} className="rounded-xl bg-white/5 p-2 transition-all hover:bg-white/10 active:scale-90"><Sparkles size={14} /></button>
-                  </div>
-                )}
-              </div>
-
-              <button onClick={startGame} disabled={loading || (!challengeId && betCP < 10)} className={`w-full rounded-[1.2rem] py-4 text-base font-black text-white shadow-xl transition-all active:scale-95 ${challengeId ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-cyan-500 to-emerald-500'}`}>
-                {loading ? <Loader2 className="mx-auto animate-spin" /> : 'JOUER'}
-              </button>
-            </motion.div>
-          </div>
-        ) : (
-          <div className="flex h-full w-full max-w-sm flex-col justify-between gap-2">
-            
-            {/* ECRAN DU JEU ET CHRONOMETRE */}
-            <div className="relative flex-1 overflow-hidden rounded-[2rem] border border-cyan-400/25 bg-slate-950/80 shadow-[0_0_30px_rgba(34,211,238,0.15)] flex flex-col justify-between p-4">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.1),transparent_35%)] pointer-events-none" />
-
-              <motion.div style={{ height: `${100 - timePercent}%` }} animate={{ backgroundColor: isTimeWarning ? 'rgba(239,68,68,0.15)' : 'rgba(34,211,238,0.08)' }} className="absolute bottom-0 left-0 right-0 transition-all pointer-events-none" />
-
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="rounded-xl border border-white/10 bg-black/80 px-2.5 py-1 text-center">
-                  <p className="text-[6px] font-bold tracking-widest text-zinc-500">SCORE</p>
-                  <p className="text-xs font-black text-white">{questionsAnswered}</p>
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <h2 className="text-3xl font-black italic tracking-tighter text-emerald-400">
-                    x{multiplier.toFixed(2)}
-                  </h2>
-                  <span className="text-[7px] font-bold uppercase text-zinc-400">MULTIPLICATEUR</span>
-                </div>
-
-                <div className="rounded-xl border border-white/10 bg-black/80 px-2.5 py-1 text-center">
-                  <p className="text-[6px] font-bold uppercase text-zinc-500">TEMPS</p>
-                  <p className={`text-xs font-black ${isTimeWarning ? 'animate-pulse text-rose-500' : 'text-cyan-400'}`}>{(Math.max(0, timeRemaining) / 1000).toFixed(1)}s</p>
-                </div>
-              </div>
-
-              {/* AFFICHAGE DE LA QUESTION */}
-              <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-                <AnimatePresence mode="wait">
-                  <motion.div key={question?.display} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="w-full text-center">
-                    <div className="mb-2 rounded-[1.5rem] border border-cyan-400/20 bg-black/40 px-4 py-3">
-                      <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-lg">{question?.display}</p>
-                    </div>
-                    
-                    <motion.div animate={shakeAnswer ? { x: [0, -8, 8, -8, 0] } : { x: 0 }} className={`mx-auto flex h-14 w-full max-w-[200px] items-center justify-center rounded-[1.2rem] border text-3xl font-black italic tracking-tighter ${shakeAnswer ? 'border-rose-400 bg-rose-500/20 text-rose-300' : 'border-cyan-400/40 bg-white/10 text-cyan-200'}`}>
-                      {input ? <span>{input}</span> : <motion.span animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 0.8, repeat: Infinity }} className="text-cyan-400/70">_</motion.span>}
-                    </motion.div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/5">
-                <div className="text-left">
-                  <p className="text-[7px] uppercase font-bold text-slate-400">Gain Actuel Estimé</p>
-                  <p className="text-sm font-black text-amber-400">{Math.floor(betCP * multiplier)} CP</p>
-                </div>
-                <EliteAvatar status={status} isScared={isTimeWarning} />
-              </div>
+          <section className="arc2-stage">
+            <div className="arc2-result">
+              <div className="arc2-result__icon"><ServerOff size={28} /></div>
+              <h2>Vault fermé.</h2>
+              <p>{maintenance?.msg}</p>
             </div>
+          </section>
+        ) : status === 'idle' ? (
+          <>
+            <section className="arc2-stage">
+              <div className="arc2-stage__inner">
+                <div className="arc2-stage__top">
+                  <span className="arc2-stage__label">Série de calcul · chrono 20 s</span>
+                  <span className="arc2-live">Serveur</span>
+                </div>
+                <div className="py-8 text-center">
+                  <div className="mx-auto grid size-16 place-items-center rounded-3xl border border-[rgba(116,231,255,.24)] bg-[rgba(116,231,255,.08)] text-[var(--arc2-cyan)]"><Unlock size={30} /></div>
+                  <h1 className="arc2-title mt-5 text-4xl">Chaque bonne réponse<br />ouvre une porte.</h1>
+                  <p className="arc2-copy mx-auto mt-3 max-w-sm">Le chrono se resserre. Une erreur ferme le vault. Le multiplicateur est validé côté serveur.</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <span className="arc2-history__chip"><ShieldAlert size={10} className="mr-1 inline" /> 20 s</span>
+                    <span className="arc2-history__chip is-high"><Sparkles size={10} className="mr-1 inline" /> Série ×</span>
+                    <span className="arc2-history__chip"><Lock size={10} className="mr-1 inline" /> Vault</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section className="arc2-console">
+              {challengeId ? (
+                <div className="arc2-kpis">
+                  <div className="arc2-kpi"><span>Mode</span><strong>ARÈNE</strong></div>
+                  <div className="arc2-kpi"><span>Frais</span><strong className="is-gold">{challengeFee} CP</strong></div>
+                  <div className="arc2-kpi"><span>Score</span><strong className="is-lime">100 / bonne</strong></div>
+                </div>
+              ) : (
+                <>
+                  <div className="arc2-field">
+                    <label><Coins size={10} /> Mise CP</label>
+                    <input type="number" min={10} value={betCP} onChange={(event) => setBetCP(Math.max(10, Number(event.target.value)))} className="arc2-input" aria-label="Mise en CP" />
+                  </div>
+                  <div className="arc2-quick">
+                    <button onClick={() => setBetCP((value) => Math.max(10, value - 10))}>−10</button>
+                    <button onClick={() => setBetCP((value) => value + 10)}>+10</button>
+                    <button onClick={() => setBetCP(100)}>100</button>
+                    <button onClick={() => setBetCP(500)}>500</button>
+                    <button onClick={() => setBetCP(Math.max(10, profile?.jetons_cp || 10))} className="is-hot">MAX</button>
+                  </div>
+                </>
+              )}
+              <button onClick={() => void startGame()} disabled={loading || (!challengeId && betCP < 10)} className="arc2-action">
+                {loading ? <Loader2 className="animate-spin" size={18} /> : <><Unlock size={16} /> Ouvrir le vault</>}
+              </button>
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="arc2-stage">
+              <div className="arc2-stage__inner">
+                <div className="arc2-stage__top">
+                  <span className="arc2-stage__label">Porte {questionsAnswered + 1} · x{multiplier.toFixed(2)}</span>
+                  <span className={`arc2-live ${isTimeWarning ? 'text-[#ff9aab]' : ''}`}>{(Math.max(0, timeRemaining) / 1000).toFixed(1)}s</span>
+                </div>
+                <div className="arc2-progress mt-3"><i style={{ width: `${timePercent}%`, background: isTimeWarning ? 'linear-gradient(90deg,#ff9a6b,#ff718b)' : undefined }} /></div>
+                <div className="py-7 text-center">
+                  <p className="arc2-kicker">Déverrouillez le calcul</p>
+                  <p className="mt-3 text-4xl font-black tracking-tighter text-white">{question?.display}</p>
+                  <motion.div animate={shakeAnswer ? { x: [0, -8, 8, -8, 0] } : { x: 0 }} className={`mx-auto mt-4 flex h-14 w-full max-w-[210px] items-center justify-center rounded-2xl border text-3xl font-black tracking-tighter ${shakeAnswer ? 'border-[rgba(255,113,139,.5)] bg-[rgba(255,113,139,.15)] text-[#ffc6d0]' : 'border-[rgba(116,231,255,.35)] bg-[rgba(116,231,255,.08)] text-[var(--arc2-cyan)]'}`}>
+                    {input ? <span>{input}</span> : <motion.span animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>_</motion.span>}
+                  </motion.div>
+                </div>
+                <div className="arc2-kpis">
+                  <div className="arc2-kpi"><span>Score</span><strong className="is-lime">{questionsAnswered}</strong></div>
+                  <div className="arc2-kpi"><span>Multiplicateur</span><strong className="is-gold">x{multiplier.toFixed(2)}</strong></div>
+                  <div className="arc2-kpi"><span>Gain estimé</span><strong>{Math.floor(betCP * multiplier)}</strong></div>
+                </div>
+              </div>
+            </section>
 
-            {/* PAVÉ NUMÉRIQUE */}
-            <div className="shrink-0 space-y-1.5 pb-2">
+            <section className="arc2-console">
               <div className="grid grid-cols-3 gap-1.5">
                 {['7', '8', '9', '4', '5', '6', '1', '2', '3'].map((value) => (
-                  <motion.button key={value} whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey(value)} className="h-11 rounded-xl border border-cyan-400/20 bg-white/5 text-xl font-black text-white shadow-sm hover:bg-white/10 active:bg-cyan-500/20">
-                    {value}
-                  </motion.button>
+                  <motion.button key={value} whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey(value)} className="arc2-input h-12 text-xl">{value}</motion.button>
                 ))}
-                <motion.button whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey('0')} className="h-11 rounded-xl border border-cyan-400/20 bg-white/5 text-xl font-black text-white hover:bg-white/10">0</motion.button>
-                <motion.button whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey('DEL')} className="col-span-1 flex h-11 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-600/10 text-rose-400 hover:bg-rose-600/20">
-                  <Delete size={16} />
-                </motion.button>
-                <button onClick={handleClear} className="col-span-1 rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-[10px] font-black uppercase tracking-wider text-cyan-300 hover:bg-cyan-400/20">CLR</button>
+                <motion.button whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey('0')} className="arc2-input h-12 text-xl">0</motion.button>
+                <motion.button whileTap={{ scale: 0.92 }} onClick={() => void handleInputKey('DEL')} className="arc2-input flex h-12 items-center justify-center text-[#ff9aab]"><Delete size={17} /></motion.button>
+                <button onClick={handleClear} className="arc2-subaction m-0 h-12">CLR</button>
               </div>
-            </div>
-
-          </div>
+              <p className="arc2-subaction">Le vault se ferme à la première erreur</p>
+            </section>
+          </>
         )}
       </div>
 
-      {/* ÉCRAN DE FIN DE PARTIE */}
       <AnimatePresence>
         {(status === 'lost' || status === 'won') && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#020617]/98 p-6 text-center backdrop-blur-2xl">
-            <div className="w-full max-w-sm">
-              <div className={`mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 ${status === 'lost' ? 'border-rose-500/40 bg-rose-600/20' : 'border-emerald-500/40 bg-emerald-500/20'}`}>
-                {status === 'lost' ? <ShieldAlert size={40} className="text-rose-500" /> : <Unlock size={40} className="text-emerald-500" />}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-6 backdrop-blur-xl">
+            <div className="arc2-panel w-full max-w-sm p-6 text-center">
+              <div className={`mx-auto grid size-20 place-items-center rounded-3xl border ${status === 'won' ? 'border-[rgba(184,245,106,.25)] bg-[rgba(184,245,106,.08)] text-[var(--arc2-lime)]' : 'border-[rgba(255,113,139,.25)] bg-[rgba(255,113,139,.08)] text-[#ff9aab]'}`}>
+                {status === 'won' ? <Unlock size={38} /> : <ShieldAlert size={38} />}
               </div>
-              <h2 className="mb-2 text-3xl font-black uppercase italic tracking-tighter text-white">
-                {challengeId ? 'SCORE TRANSMIS' : status === 'lost' ? 'PERDU' : 'GAGNÉ !'}
-              </h2>
-
-              <div className="mb-6 w-full rounded-[2rem] border border-white/10 bg-white/5 p-6 shadow-inner">
-                <p className="mb-2 text-[8px] font-bold uppercase italic tracking-[0.3em] text-slate-400">{challengeId ? 'POINTS ARENA' : 'CP REMPORTÉS'}</p>
-                <p className="text-5xl font-black italic tracking-tighter text-white">
-                  {challengeId ? questionsAnswered * 100 : Math.floor(betCP * multiplier)}
-                  <span className="ml-1 text-base font-black text-emerald-400">{challengeId ? 'PTS' : 'CP'}</span>
-                </p>
-              </div>
-
-              <button onClick={() => router.push(challengeId ? `/client/rank?challengeId=${challengeId}` : '/client/home')} className="w-full rounded-[1.5rem] bg-emerald-600 py-4 text-lg font-black italic text-white shadow-xl hover:bg-emerald-500 transition-colors active:scale-95">
-                {challengeId ? 'VOIR LE CLASSEMENT' : 'RETOUR AU HUB'}
+              <h2 className="arc2-title mt-4 text-4xl">{challengeId ? 'Score transmis.' : status === 'won' ? 'Vault ouvert.' : 'Vault verrouillé.'}</h2>
+              <p className="mt-2 text-2xl font-black text-[var(--arc2-lime)]">
+                {challengeId ? `${questionsAnswered * 100} PTS` : `${Math.floor(betCP * multiplier)} CP`}
+              </p>
+              <button onClick={() => router.push(challengeId ? `/client/rank?challengeId=${challengeId}` : '/client/arcade')} className="arc2-action mt-5">
+                {challengeId ? 'Voir le classement' : 'Retour à l’arcade'}
               </button>
             </div>
           </motion.div>
@@ -614,6 +582,7 @@ function QuickCalcGameContent() {
     </GameTableShell>
   );
 }
+
 
 // ENVELOPPE SUSPENSE POUR SURMONTER LES PROBLÈMES DE BUILD NEXT.JS
 export default function LaserVaultPage() {

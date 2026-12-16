@@ -481,244 +481,151 @@ function BiometricGameContent() {
   }
 
   return (
-    <GameTableShell game="biometric" title="Biometric Lab" accent="emerald" className="h-screen font-sans select-none">
-      
-      {/* EN-TÊTE UX / SOLDE */}
-      <div className="flex items-center justify-between border-b border-white/10 bg-black/40 px-5 py-4 backdrop-blur-xl z-50">
-        <button 
-          onClick={() => router.push(challengeId ? '/client/challenges' : '/client/home')} 
-          className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-2.5 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)] active:scale-90 transition-transform"
-        >
-          <ChevronLeft size={22}/>
-        </button>
-        <div className="flex items-center gap-2.5 rounded-full border border-emerald-400/30 bg-emerald-950/40 px-5 py-2 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-          <Coins size={18} className="text-emerald-400 animate-pulse" />
-          <span className="text-sm font-bold tracking-wide text-emerald-200">
-            {profile?.jetons_cp?.toLocaleString() || 0} <span className="text-xs text-emerald-400">CP</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="relative flex flex-1 flex-col items-center justify-center p-4 md:p-6">
-        {status === 'idle' || status === 'loading' ? (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            className="relative w-full max-w-sm overflow-hidden rounded-[2.5rem] border border-emerald-500/20 bg-slate-950/80 p-6 md:p-8 text-center shadow-[0_0_60px_rgba(16,185,129,0.15)] backdrop-blur-2xl"
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.15),transparent_60%)]" />
-            
-            {status === 'loading' ? (
-              <div className="py-12 flex flex-col items-center gap-4">
-                <Loader2 className="animate-spin text-emerald-400" size={56} />
-                <p className="text-xs uppercase tracking-widest text-emerald-400/70">Chargement du protocole...</p>
-              </div>
-            ) : (
-              <>
-                <div className="relative mb-6 flex justify-center">
-                  <motion.div 
-                    animate={{ scale: [1, 1.05, 1] }} 
-                    transition={{ repeat: Infinity, duration: 3 }}
-                    className="rounded-full border border-emerald-400/30 bg-emerald-500/10 p-5 shadow-[0_0_30px_rgba(16,185,129,0.25)]"
-                  >
-                    <Fingerprint className="text-emerald-400 drop-shadow-[0_0_15px_#10b981]" size={64} />
-                  </motion.div>
-                </div>
-
-                <div className="mb-6 rounded-2xl border border-cyan-400/20 bg-black/40 p-3 shadow-inner">
-                  <p className="text-[10px] font-black tracking-widest text-cyan-400 uppercase">MODE EXPERT - SCAN RAPIDE</p>
-                  <p className="text-[9px] uppercase tracking-[0.2em] text-emerald-400/70 mt-1">Grille 5x5 • Minuteur 5s • Zéro Seconde Chance</p>
-                </div>
-
-                <div className="mb-6 rounded-3xl border border-white/10 bg-black/60 p-4 shadow-inner">
-                  <p className="mb-2 text-[10px] font-bold tracking-widest text-emerald-400 uppercase">
-                    {challengeId ? 'FRAIS DE MISSION' : 'VOTRE MISE CP (MIN. 25)'}
-                  </p>
-                  <input 
-                    type="number" 
-                    disabled={!!challengeId} 
-                    value={betCP} 
-                    onChange={(e) => setBetCP(Math.max(25, Math.floor(Number(e.target.value) || 0)))} 
-                    className="w-full bg-transparent text-center text-4xl font-black tracking-tighter text-white outline-none focus:text-emerald-400" 
-                  />
-
-                  {!challengeId && (
-                    <div className="mt-3 grid grid-cols-4 gap-1.5 pt-2 border-t border-white/5">
-                      <button onClick={() => adjustBet(-50)} className="rounded-xl border border-white/10 bg-white/5 py-1.5 text-[10px] font-bold text-slate-300 active:bg-white/10">-50</button>
-                      <button onClick={() => adjustBet(50)} className="rounded-xl border border-white/10 bg-white/5 py-1.5 text-[10px] font-bold text-slate-300 active:bg-white/10">+50</button>
-                      <button onClick={() => adjustBet('double')} className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 py-1.5 text-[10px] font-bold text-emerald-300 active:bg-emerald-500/20">x2</button>
-                      <button onClick={() => adjustBet('max')} className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 py-1.5 text-[10px] font-bold text-cyan-300 active:bg-cyan-500/20">MAX</button>
-                    </div>
-                  )}
-                </div>
-
-                <button 
-                  onClick={startGame} 
-                  disabled={loading} 
-                  className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-4 font-black text-lg text-white shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {loading ? <Loader2 className="animate-spin" /> : <><Sparkles size={20} /> LANCER LE DEFI</>}
-                </button>
-              </>
-            )}
-          </motion.div>
-        ) : (
-          <div className="w-full max-w-sm flex flex-col items-center">
-            
-            <div className="mb-4 grid w-full grid-cols-4 gap-2">
-              <div className="rounded-2xl border border-white/10 bg-black/40 p-2.5 text-center backdrop-blur-xl">
-                <p className="text-[8px] font-bold uppercase tracking-widest text-zinc-400">Timer</p>
-                <p className={`text-lg font-black ${sessionTimer <= 2 ? 'animate-pulse text-rose-400' : 'text-emerald-300'}`}>
-                  {sessionTimer}s
-                </p>
-              </div>
-
-              <div className={`rounded-2xl border p-2.5 text-center transition-all ${multiplier >= 1.0 ? 'border-rose-500/40 bg-rose-500/10 shadow-[0_0_15px_rgba(244,63,94,0.2)]' : 'border-emerald-500/20 bg-emerald-500/10'}`}>
-                <p className={`text-[8px] font-bold uppercase ${multiplier >= 1.0 ? 'text-rose-300' : 'text-emerald-300'}`}>Multi</p>
-                <div className="text-lg font-black text-white">
-                  <AnimatedCounter value={multiplier} prefix="x" />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-black/40 p-2.5 text-center backdrop-blur-xl">
-                <p className="text-[8px] font-bold uppercase tracking-widest text-zinc-400">Score</p>
-                <div className="text-lg font-black text-cyan-300">
-                  <AnimatedCounter value={sessionsSolved} />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/10 p-2.5 text-center backdrop-blur-xl">
-                <p className="text-[8px] font-bold uppercase tracking-widest text-cyan-300">Combo</p>
-                <div className="text-lg font-black text-cyan-200">x{combo}</div>
-              </div>
-            </div>
-
-            <div className="w-full mb-3 h-1.5 bg-black/40 rounded-full overflow-hidden border border-white/5">
-              <motion.div 
-                className="h-full bg-gradient-to-r from-emerald-400 to-cyan-400"
-                initial={{ width: '100%' }}
-                animate={{ width: status === 'input' ? `${(sessionTimer / 5) * 100}%` : '100%' }}
-                transition={{ duration: status === 'input' ? 1 : 0.2, ease: 'linear' }}
-              />
-            </div>
-
-            <div className="mb-3 flex w-full items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[9px] font-bold uppercase tracking-widest text-emerald-300/80 backdrop-blur-xl">
-              <span>PROTOCOLE : {difficultyLabel}</span>
-              <span>STAGE : {progressionStage}</span>
-              <span>GRILLE : {gridSize}x{gridSize}</span>
-            </div>
-
-            <div className="mb-6 w-full">
-              <ProgressBar value={Math.min(100, (sessionsSolved / 5) * 100)} max={100} label="Séquence Éditée" accent="emerald" />
-            </div>
-
-            <motion.div 
-              animate={shakeGrid ? { x: [-10, 10, -10, 10, 0] } : {}}
-              transition={{ duration: 0.4 }}
-              className="relative rounded-[2.5rem] border border-cyan-400/20 bg-black/60 p-4 shadow-[0_0_50px_rgba(34,211,238,0.15)]"
-            >
-              <motion.div 
-                animate={{ y: [0, 240, 0] }} 
-                transition={{ repeat: Infinity, duration: 1.8, ease: 'linear' }} 
-                className="pointer-events-none absolute inset-x-4 top-0 h-0.5 rounded-full bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_10px_#22d3ee]" 
-              />
-              
-              <div 
-                className="grid gap-2"
-                style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)`, width: 'min(85vw, 320px)', height: 'min(85vw, 320px)' }}
-              >
-                {Array.from({ length: gridSize * gridSize }).map((_, i) => {
-                  const isPatternCell = pattern.includes(i);
-                  const isUserSelected = userPattern.includes(i);
-                  const isShowing = status === 'showing' && isPatternCell;
-
-                  return (
-                    <motion.button
-                      key={i}
-                      whileTap={{ scale: 0.92 }}
-                      onClick={() => handleCellClick(i)}
-                      className={`rounded-lg border-2 transition-all duration-150 ${
-                        isShowing
-                          ? 'border-emerald-400 bg-emerald-400 shadow-[0_0_20px_#10b981]' 
-                          : isUserSelected
-                          ? 'border-cyan-400 bg-cyan-500/40 shadow-[0_0_10px_#22d3ee]'
-                          : 'border-white/10 bg-white/5 active:bg-emerald-500/20'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </motion.div>
-
-            {multiplier >= 1.0 && (
-              <motion.button 
-                initial={{ y: 20, opacity: 0 }} 
-                animate={{ y: 0, opacity: 1 }}
-                onClick={() => finalizeGame(false)}
-                disabled={loading}
-                className="w-full mt-6 py-4 font-black rounded-2xl text-lg bg-gradient-to-r from-emerald-400 to-emerald-500 text-slate-950 shadow-[0_0_30px_rgba(16,185,129,0.3)] active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
-              >
-                {loading ? <Loader2 className="animate-spin" /> : <><Zap size={20} fill="black" /> ENCAISSER {Math.floor(lockedBetRef.current * multiplier)} CP</>}
-              </motion.button>
-            )}
-            
-            {multiplier < 1.0 && !challengeId && (
-              <p className="mt-4 text-[9px] text-emerald-400/60 tracking-[0.2em] font-bold uppercase animate-pulse">
-                Valeur de sécurité : {currentCalculatedGain} CP
-              </p>
-            )}
+    <GameTableShell game="biometric" title="Biometric Lab" accent="emerald" className="arc2-game min-h-screen font-sans select-none">
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <button onClick={() => router.push(challengeId ? '/client/challenges' : '/client/arcade')} className="arc2-hud__back" aria-label="Retour">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Mémoire</p>
+            <strong>Biometric Lab</strong>
           </div>
+          <div className="arc2-hud__balance"><Coins size={13} /> {profile?.jetons_cp?.toLocaleString('fr-FR') || 0} <small>CP</small></div>
+        </header>
+
+        {status === 'idle' || status === 'loading' ? (
+          <>
+            <section className="arc2-stage">
+              <div className="arc2-stage__inner">
+                <div className="arc2-stage__top">
+                  <span className="arc2-stage__label">Scan biométrique · grille 5 × 5</span>
+                  <span className="arc2-live">Protocole</span>
+                </div>
+                <div className="py-8 text-center">
+                  <div className="mx-auto grid size-20 place-items-center rounded-full border border-[rgba(184,245,106,.22)] bg-[rgba(184,245,106,.08)] text-[var(--arc2-lime)] shadow-[0_0_50px_rgba(184,245,106,.10)]">
+                    {status === 'loading' ? <Loader2 className="animate-spin" size={34} /> : <Fingerprint size={40} />}
+                  </div>
+                  <h1 className="arc2-title mt-5 text-4xl">Mémorisez.<br />Reproduisez.</h1>
+                  <p className="arc2-copy mx-auto mt-3 max-w-sm">Le serveur dessine un motif. Vous avez cinq secondes pour le répéter. Chaque scan réussi augmente le multiplicateur.</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <span className="arc2-history__chip"><Zap size={10} className="mr-1 inline" /> 5 s</span>
+                    <span className="arc2-history__chip is-high"><ShieldCheck size={10} className="mr-1 inline" /> Sans seconde chance</span>
+                    <span className="arc2-history__chip"><Sparkles size={10} className="mr-1 inline" /> Combo ×</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="arc2-console">
+              <div className="arc2-field">
+                <label><Coins size={10} /> {challengeId ? 'Frais de mission' : 'Mise CP'}</label>
+                <input
+                  type="number"
+                  disabled={Boolean(challengeId)}
+                  value={betCP}
+                  onChange={(event) => setBetCP(Math.max(25, Math.floor(Number(event.target.value) || 0)))}
+                  className="arc2-input"
+                  aria-label="Mise en CP"
+                />
+              </div>
+              {!challengeId && (
+                <div className="arc2-quick">
+                  <button onClick={() => adjustBet(-50)}>−50</button>
+                  <button onClick={() => adjustBet(50)}>+50</button>
+                  <button onClick={() => adjustBet('double')}>×2</button>
+                  <button onClick={() => adjustBet('max')} className="is-hot">MAX</button>
+                  <button onClick={() => setBetCP(100)}>100</button>
+                </div>
+              )}
+              <div className="arc2-kpis">
+                <div className="arc2-kpi"><span>Grille</span><strong className="is-lime">5×5</strong></div>
+                <div className="arc2-kpi"><span>Timer</span><strong>5s</strong></div>
+                <div className="arc2-kpi"><span>Mode</span><strong>{challengeId ? 'ARÈNE' : 'SOLO'}</strong></div>
+              </div>
+              <button onClick={() => void startGame()} disabled={loading} className="arc2-action">
+                {loading ? <Loader2 className="animate-spin" size={18} /> : <><Fingerprint size={17} /> Lancer le scan</>}
+              </button>
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="arc2-stage">
+              <div className="arc2-stage__inner">
+                <div className="arc2-stage__top">
+                  <span className="arc2-stage__label">{difficultyLabel} · stage {progressionStage}</span>
+                  <span className={`arc2-live ${sessionTimer <= 2 ? 'text-[#ff9aab]' : ''}`}>{sessionTimer}s</span>
+                </div>
+                <div className="arc2-progress mt-3"><i style={{ width: `${Math.max(0, Math.min(100, (sessionTimer / 5) * 100))}%`, background: sessionTimer <= 2 ? 'linear-gradient(90deg,#ff9a6b,#ff718b)' : undefined }} /></div>
+                <div className="arc2-kpis mt-3">
+                  <div className="arc2-kpi"><span>Multiplicateur</span><strong className="is-lime">x{multiplier.toFixed(2)}</strong></div>
+                  <div className="arc2-kpi"><span>Scans</span><strong className="is-gold">{sessionsSolved}</strong></div>
+                  <div className="arc2-kpi"><span>Combo</span><strong>x{combo}</strong></div>
+                </div>
+
+                <motion.div
+                  animate={shakeGrid ? { x: [-10, 10, -10, 10, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                  className="relative mx-auto mt-4 rounded-[26px] border border-[rgba(116,231,255,.16)] bg-black/40 p-3 shadow-[0_0_40px_rgba(116,231,255,.08)]"
+                >
+                  <div
+                    className="grid gap-2"
+                    style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)`, width: 'min(78vw, 300px)', height: 'min(78vw, 300px)' }}
+                  >
+                    {Array.from({ length: gridSize * gridSize }).map((_, i) => {
+                      const isPatternCell = pattern.includes(i);
+                      const isUserSelected = userPattern.includes(i);
+                      const isShowing = status === 'showing' && isPatternCell;
+                      return (
+                        <motion.button
+                          key={i}
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => handleCellClick(i)}
+                          aria-label={`Cellule ${i + 1}`}
+                          className={`rounded-xl border-2 transition-all duration-150 ${isShowing ? 'border-[var(--arc2-lime)] bg-[var(--arc2-lime)] shadow-[0_0_20px_rgba(184,245,106,.6)]' : isUserSelected ? 'border-[var(--arc2-cyan)] bg-[rgba(116,231,255,.28)] shadow-[0_0_12px_rgba(116,231,255,.3)]' : 'border-white/10 bg-white/5 active:bg-[rgba(184,245,106,.14)]'}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </motion.div>
+
+                <div className="mt-3 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.12em] text-white/30">
+                  <span>Protocole {difficultyLabel}</span>
+                  <span>Grille {gridSize}×{gridSize}</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="arc2-console">
+              {multiplier >= 1.0 ? (
+                <button onClick={() => void finalizeGame(false)} disabled={loading} className="arc2-action">
+                  {loading ? <Loader2 className="animate-spin" size={18} /> : <><Zap size={16} /> Encaisser {Math.floor(lockedBetRef.current * multiplier)} CP</>}
+                </button>
+              ) : (
+                <p className="text-center text-[9px] font-bold uppercase tracking-[0.14em] text-white/35">Valeur de sécurité : {currentCalculatedGain} CP</p>
+              )}
+              <button onClick={() => void finalizeGame(true)} disabled={loading || currentCalculatedGain <= 0} className="arc2-subaction">Récupérer {currentCalculatedGain} CP et quitter</button>
+            </section>
+          </>
         )}
       </div>
 
-      {/* MODAL DE RÉSULTAT */}
       <AnimatePresence>
         {(status === 'lost' || status === 'won') && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center"
-          >
-            <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 border-2 ${status === 'lost' ? 'border-rose-500/40 bg-rose-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}>
-              {status === 'lost' ? <ShieldX size={40} className="text-rose-500" /> : <ShieldCheck size={40} className="text-emerald-400" />}
-            </div>
-            
-            <h2 className="text-3xl font-black italic mb-1 tracking-tight uppercase text-white">
-              {status === 'lost' ? 'ÉCHEC DE L\'ANALYSE' : 'SCAN RÉUSSI'}
-            </h2>
-            
-            <div className="bg-white/5 p-5 rounded-3xl w-full max-w-xs my-4 border border-white/10 shadow-inner">
-              <p className="text-[10px] text-zinc-400 mb-1 font-bold tracking-widest uppercase">Gains Obtenus</p>
-              <p className="text-4xl font-black italic tracking-tighter text-white">
-                {status === 'won' ? Math.floor(lockedBetRef.current * multiplier) : 0} 
-                <span className="text-sm text-emerald-400 ml-1 font-bold">CP</span>
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 w-full max-w-xs">
-              {status === 'lost' && currentCalculatedGain > 0 && (
-                <button 
-                  onClick={() => finalizeGame(true)} 
-                  className="w-full py-3.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 rounded-2xl font-bold text-xs active:scale-95 transition-all"
-                >
-                  RÉCUPÉRER MES {currentCalculatedGain} CP & QUITTER
-                </button>
-              )}
-
-              <button 
-                onClick={() => setStatus('idle')} 
-                className="w-full py-4 bg-emerald-500 text-slate-950 rounded-2xl font-black text-base active:scale-95 shadow-lg shadow-emerald-500/20"
-              >
-                NOUVELLE TENTATIVE
-              </button>
-
-              <button 
-                onClick={() => router.push(challengeId ? '/client/challenges' : '/client/home')} 
-                className="w-full py-3 text-zinc-400 hover:text-white rounded-2xl font-bold text-xs active:scale-95 transition-all"
-              >
-                QUITTER LE JEU
-              </button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-6 backdrop-blur-xl">
+            <div className="arc2-panel w-full max-w-sm p-6 text-center">
+              <div className={`mx-auto grid size-20 place-items-center rounded-3xl border ${status === 'won' ? 'border-[rgba(184,245,106,.25)] bg-[rgba(184,245,106,.08)] text-[var(--arc2-lime)]' : 'border-[rgba(255,113,139,.25)] bg-[rgba(255,113,139,.08)] text-[#ff9aab]'}`}>
+                {status === 'won' ? <ShieldCheck size={38} /> : <ShieldX size={38} />}
+              </div>
+              <h2 className="arc2-title mt-4 text-4xl">{status === 'won' ? 'Scan réussi.' : 'Scan échoué.'}</h2>
+              <p className="mt-2 text-2xl font-black text-[var(--arc2-lime)]">{status === 'won' ? `${Math.floor(lockedBetRef.current * multiplier)} CP` : '0 CP'}</p>
+              <div className="mt-5 grid gap-2">
+                {status === 'lost' && currentCalculatedGain > 0 ? (
+                  <button onClick={() => void finalizeGame(true)} className="arc2-action">Récupérer {currentCalculatedGain} CP</button>
+                ) : null}
+                <button onClick={() => setStatus('idle')} className="arc2-action is-ghost">Nouvelle tentative</button>
+                <button onClick={() => router.push(challengeId ? '/client/challenges' : '/client/arcade')} className="arc2-subaction">Quitter</button>
+              </div>
             </div>
           </motion.div>
         )}
@@ -726,6 +633,7 @@ function BiometricGameContent() {
     </GameTableShell>
   );
 }
+
 
 export default function BiometricHack() {
   return (

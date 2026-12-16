@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Brain, CheckCircle2, Coins, Loader2, RotateCcw, Sparkles, Timer, Trophy, XCircle } from 'lucide-react';
+import { Brain, CheckCircle2, ChevronLeft, Coins, Loader2, RotateCcw, Sparkles, Timer, Trophy, XCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { GameTableDock } from '@/components/game/GameTableDock';
+import { GameTableShell } from '@/components/game/GameTableShell';
 
 type Question = {
   id: string;
@@ -185,13 +185,6 @@ export function QuizGame() {
   const question = questions[index];
   const timerPercent = Math.max(0, Math.min(100, (timeLeft / QUESTION_SECONDS) * 100));
 
-  const optionClass = (optionIndex: number) => {
-    if (!feedback || correctIndex === null) return 'cpn-card hover:-translate-y-0.5 hover:border-white/20';
-    if (optionIndex === correctIndex) return 'border-emerald-300/50 bg-emerald-300/10 text-emerald-100';
-    if (optionIndex === selected) return 'border-rose-300/50 bg-rose-300/10 text-rose-100';
-    return 'opacity-55';
-  };
-
   const resultMessage = useMemo(() => {
     if (payout > stake) return `Gain net +${(payout - stake).toLocaleString('fr-FR')} CP, crédité côté serveur.`;
     if (payout === stake && payout > 0) return 'Mise rendue. Aucun profit crédité (budget ou score insuffisant).';
@@ -199,134 +192,140 @@ export function QuizGame() {
   }, [payout, stake]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5">
-      <GameTableDock game="quiz" title="Quiz Insights" floating />
-      <div className="flex items-center justify-between gap-3">
-        <Link href="/client/arcade" className="cpn-btn cpn-btn--ghost cpn-btn--sm">
-          <ArrowLeft size={14} /> Arcade
-        </Link>
-        <div className="cpn-pill"><Coins size={11} /> {balance.toLocaleString('fr-FR')} CP</div>
-      </div>
+    <GameTableShell game="quiz" title="Pulse Quiz" accent="violet" className="arc2-game min-h-screen font-sans select-none">
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <Link href="/client/arcade" className="arc2-hud__back" aria-label="Retour à l’arcade">
+            <ChevronLeft size={20} />
+          </Link>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Savoir</p>
+            <strong>Pulse Quiz</strong>
+          </div>
+          <div className="arc2-hud__balance"><Coins size={13} /> {balance.toLocaleString('fr-FR')} <small>CP</small></div>
+        </header>
 
-      {phase === 'lobby' ? (
-        <>
-          <section className="cpn-hero" data-accent="violet">
-            <div className="cpn-hero__art" aria-hidden="true" />
-            <div className="cpn-hero__grid">
-              <div>
-                <p className="cpn-kicker cpn-kicker--accent"><Brain size={12} /> Savoir</p>
-                <h1 className="cpn-h1 mt-3">Quiz Insights.<br />Cinq questions, zéro hasard.</h1>
-                <p className="cpn-lead mt-4 max-w-xl">
-                  Les questions sont tirées côté serveur. Le client ne connaît jamais la bonne réponse
-                  avant validation. 15 secondes par question, résultat calculé en SQL.
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <span className="cpn-pill cpn-pill--accent"><Timer size={11} /> 15 s / question</span>
-                  <span className="cpn-pill"><Trophy size={11} /> 5/5 = ×4</span>
-                  <span className="cpn-pill cpn-pill--gold"><Sparkles size={11} /> 3/5 = ×1,2</span>
+        {phase === 'lobby' ? (
+          <>
+            <section className="arc2-stage">
+              <div className="arc2-stage__inner">
+                <div className="arc2-stage__top">
+                  <span className="arc2-stage__label">Cinq questions · zéro hasard</span>
+                  <span className="arc2-live">Serveur</span>
+                </div>
+                <div className="py-8 text-center">
+                  <div className="mx-auto grid size-16 place-items-center rounded-3xl border border-[rgba(184,245,106,.22)] bg-[rgba(184,245,106,.08)] text-[var(--arc2-lime)]">
+                    <Brain size={30} />
+                  </div>
+                  <h1 className="arc2-title mt-5 text-4xl">Cinq questions.<br />Une seule trajectoire.</h1>
+                  <p className="arc2-copy mx-auto mt-3 max-w-sm">Les questions sont tirées côté serveur. Le client ne connaît jamais la bonne réponse avant validation.</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <span className="arc2-history__chip"><Timer size={10} className="mr-1 inline" /> 15 s / question</span>
+                    <span className="arc2-history__chip is-high"><Trophy size={10} className="mr-1 inline" /> 5/5 = ×4</span>
+                    <span className="arc2-history__chip"><Sparkles size={10} className="mr-1 inline" /> 3/5 = ×1,2</span>
+                  </div>
                 </div>
               </div>
-              <div className="cpn-card p-5" data-accent="violet">
-                <p className="cpn-kicker">Mise de départ</p>
-                <div className="mt-3 flex gap-2">
+            </section>
+
+            <section className="arc2-console">
+              <div className="arc2-fields">
+                <div className="arc2-field">
+                  <label><Coins size={10} /> Mise CP</label>
                   <input
                     type="number"
                     min={MIN_STAKE}
                     step={25}
                     value={stake}
                     onChange={(event) => setStake(Math.max(MIN_STAKE, Math.floor(Number(event.target.value) || MIN_STAKE)))}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-bold text-white outline-none"
+                    className="arc2-input"
+                    aria-label="Mise en CP"
                   />
-                  <button type="button" onClick={() => void start()} disabled={busy} className="cpn-btn cpn-btn--primary">
-                    {busy ? <Loader2 size={14} className="animate-spin" /> : <Brain size={14} />} Jouer
-                  </button>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[25, 50, 100, 250].map((value) => (
-                    <button key={value} type="button" onClick={() => setStake(value)} className={`cpn-pill ${stake === value ? 'cpn-pill--accent' : ''}`}>
-                      {value} CP
+                <div className="arc2-field">
+                  <label><Trophy size={10} /> Gain max</label>
+                  <div className="arc2-input flex items-center justify-center text-[var(--arc2-gold)]">×4</div>
+                </div>
+              </div>
+              <div className="arc2-quick">
+                {[25, 50, 100, 250].map((value) => (
+                  <button key={value} type="button" onClick={() => setStake(value)} className={stake === value ? 'is-hot' : ''}>{value}</button>
+                ))}
+                <button type="button" onClick={() => setStake(Math.max(MIN_STAKE, balance))}>MAX</button>
+              </div>
+              <div className="arc2-kpis">
+                <div className="arc2-kpi"><span>Questions</span><strong className="is-lime">5</strong></div>
+                <div className="arc2-kpi"><span>Temps</span><strong>15s</strong></div>
+                <div className="arc2-kpi"><span>Plafond</span><strong className="is-gold">×4</strong></div>
+              </div>
+              <button type="button" onClick={() => void start()} disabled={busy || stake > balance} className="arc2-action">
+                {busy ? <Loader2 size={18} className="animate-spin" /> : <><Brain size={17} /> Lancer le quiz</>}
+              </button>
+              {error ? <p className="arc2-toast">{error}</p> : null}
+            </section>
+          </>
+        ) : null}
+
+        {phase === 'playing' && question ? (
+          <section className="arc2-stage">
+            <div className="arc2-stage__inner">
+              <div className="arc2-stage__top">
+                <span className="arc2-stage__label">Question {index + 1} / {questions.length}</span>
+                <span className={`arc2-live ${timeLeft <= 5 ? 'text-[#ff9aab]' : ''}`}>{timeLeft}s</span>
+              </div>
+              <div className="arc2-timer">
+                <span>{question.category} · {question.difficulty}</span>
+                <span>{correctCount} bonne{correctCount > 1 ? 's' : ''}</span>
+              </div>
+              <div className="arc2-progress mt-2"><i style={{ width: `${timerPercent}%` }} /></div>
+              <h2 className="arc2-question">{question.prompt}</h2>
+              <div className="arc2-options">
+                {question.options.map((option, optionIndex) => {
+                  const state = !feedback ? '' : optionIndex === correctIndex ? 'is-correct' : optionIndex === selected ? 'is-wrong' : 'is-muted';
+                  return (
+                    <button
+                      key={`${question.id}-${optionIndex}`}
+                      type="button"
+                      disabled={busy || Boolean(feedback)}
+                      onClick={() => void answer(optionIndex)}
+                      className={`arc2-option ${state}`}
+                    >
+                      <span className="arc2-option__letter">{String.fromCharCode(65 + optionIndex)}</span>
+                      {option}
                     </button>
-                  ))}
+                  );
+                })}
+              </div>
+              {feedback ? (
+                <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-[10px] font-bold ${feedback === 'correct' ? 'border-[rgba(184,245,106,.25)] bg-[rgba(184,245,106,.08)] text-[#dcffb8]' : 'border-[rgba(255,113,139,.25)] bg-[rgba(255,113,139,.08)] text-[#ffc6d0]'}`}>
+                  {feedback === 'correct' ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                  {feedback === 'correct' ? 'Bonne réponse.' : timedOut ? 'Temps écoulé.' : 'Mauvaise réponse.'}
                 </div>
-                <p className="cpn-small mt-3">Mise minimale {MIN_STAKE} CP. Le gain est plafonné par le budget de récompenses.</p>
-              </div>
+              ) : null}
+              {busy && !feedback ? <p className="mt-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-white/30"><Loader2 size={11} className="animate-spin" /> Validation serveur…</p> : null}
+              <button type="button" onClick={() => void forfeit()} className="arc2-subaction mt-3">Quitter la partie</button>
             </div>
           </section>
-          {error ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 px-4 py-3 text-xs text-rose-200">{error}</p> : null}
-          <section className="grid gap-3 sm:grid-cols-3">
-            <div className="cpn-card cpn-card__pad"><p className="cpn-kicker">3/5</p><p className="mt-2 text-2xl font-black">×1,2</p><p className="cpn-small">La mise revient avec un petit bonus.</p></div>
-            <div className="cpn-card cpn-card__pad"><p className="cpn-kicker">4/5</p><p className="mt-2 text-2xl font-black">×2</p><p className="cpn-small">Deux fois la mise.</p></div>
-            <div className="cpn-card cpn-card__pad"><p className="cpn-kicker">5/5</p><p className="mt-2 text-2xl font-black text-[var(--cpn-gold)]">×4</p><p className="cpn-small">Le plafond du format.</p></div>
-          </section>
-        </>
-      ) : null}
+        ) : null}
 
-      {phase === 'playing' && question ? (
-        <>
-          <section className="cpn-card cpn-card__pad" data-accent="violet">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="cpn-kicker">Question {index + 1} / {questions.length}</p>
-                <p className="mt-1 text-sm font-bold text-white/70">{question.category} · {question.difficulty}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`cpn-pill ${timeLeft <= 5 ? 'border-rose-300/30 text-rose-200' : ''}`}><Timer size={11} /> {timeLeft}s</span>
-                <span className="cpn-pill cpn-pill--gold">{correctCount} bonne(s)</span>
-              </div>
-            </div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
-              <div className="h-full rounded-full bg-[var(--cpn-accent)] transition-all duration-1000" style={{ width: `${timerPercent}%` }} />
-            </div>
-            <h2 className="mt-5 text-xl font-black leading-snug text-white sm:text-2xl">{question.prompt}</h2>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              {question.options.map((option, optionIndex) => (
-                <button
-                  key={`${question.id}-${optionIndex}`}
-                  type="button"
-                  disabled={busy || Boolean(feedback)}
-                  onClick={() => void answer(optionIndex)}
-                  className={`rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-left text-sm font-semibold transition ${optionClass(optionIndex)}`}
-                >
-                  <span className="mr-2 inline-grid size-6 place-items-center rounded-lg bg-white/8 text-[10px] font-black text-white/55">
-                    {String.fromCharCode(65 + optionIndex)}
-                  </span>
-                  {option}
+        {phase === 'result' ? (
+          <section className="arc2-stage">
+            <div className="arc2-result">
+              <div className="arc2-result__icon">{payout > 0 ? <Trophy size={28} /> : <Brain size={28} />}</div>
+              <p className="arc2-kicker mt-4">Résultat</p>
+              <h2>{correctCount} / {questions.length}</h2>
+              <p className="mt-2 text-2xl font-black text-[var(--arc2-lime)]">{payout.toLocaleString('fr-FR')} CP crédités</p>
+              <p className="arc2-copy">{resultMessage}</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => { setPhase('lobby'); setTicketId(null); void loadBalance(); }} className="arc2-action is-ghost w-auto px-5">
+                  <RotateCcw size={14} /> Rejouer
                 </button>
-              ))}
-            </div>
-            {feedback ? (
-              <div className={`mt-4 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${feedback === 'correct' ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200' : 'border-rose-300/25 bg-rose-300/10 text-rose-200'}`}>
-                {feedback === 'correct' ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                {feedback === 'correct' ? 'Bonne réponse.' : timedOut ? 'Temps écoulé.' : 'Mauvaise réponse.'}
-                {correctIndex !== null ? <span className="ml-auto text-white/45">Bonne réponse : {String.fromCharCode(65 + correctIndex)}</span> : null}
+                <Link href="/client/arcade" className="arc2-action is-ghost w-auto px-5">Retour à l’arcade</Link>
               </div>
-            ) : null}
-            {busy && !feedback ? <p className="cpn-small mt-3 flex items-center gap-2"><Loader2 size={12} className="animate-spin" /> Validation serveur…</p> : null}
+            </div>
           </section>
-          {error ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 px-4 py-3 text-xs text-rose-200">{error}</p> : null}
-          <button type="button" onClick={() => void forfeit()} className="cpn-btn cpn-btn--ghost cpn-btn--sm">
-            Quitter la partie
-          </button>
-        </>
-      ) : null}
-
-      {phase === 'result' ? (
-        <section className="cpn-card cpn-card__pad text-center" data-accent={payout > 0 ? 'gold' : 'violet'}>
-          <div className="mx-auto grid size-16 place-items-center rounded-3xl border border-white/10 bg-white/5">
-            {payout > 0 ? <Trophy size={28} className="text-[var(--cpn-gold)]" /> : <Brain size={28} className="text-white/55" />}
-          </div>
-          <p className="cpn-kicker mt-4">Résultat</p>
-          <h2 className="mt-2 text-3xl font-black">{correctCount} / {questions.length}</h2>
-          <p className="mt-2 text-2xl font-black text-[var(--cpn-gold)]">{payout.toLocaleString('fr-FR')} CP crédités</p>
-          <p className="cpn-small mt-2">{resultMessage}</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => { setPhase('lobby'); setTicketId(null); void loadBalance(); }} className="cpn-btn cpn-btn--primary">
-              <RotateCcw size={14} /> Rejouer
-            </button>
-            <Link href="/client/arcade" className="cpn-btn cpn-btn--ghost">Retour à l’arcade</Link>
-          </div>
-        </section>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    </GameTableShell>
   );
 }

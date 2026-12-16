@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { 
-  Loader2, ChevronLeft, Target, Hammer, Coins, Zap, Trophy, History
+  Loader2, ChevronLeft, Target, Hammer, Coins, Zap, Trophy, History, ShieldCheck
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -80,6 +80,7 @@ export default function CrashElite() {
   // Historique & Stats de session
   const [history, setHistory] = useState<number[]>([]);
   const [sessionGains, setSessionGains] = useState<number>(0);
+  const [lastPayout, setLastPayout] = useState<number>(0);
 
   const [isMaintenance, setIsMaintenance] = useState<boolean>(false);
   const [maintMsg, setMaintMsg] = useState<string>("");
@@ -147,6 +148,7 @@ export default function CrashElite() {
     };
   }, []);
 
+
   // --- ANIMATION DE CRASH VISUEL ---
   const triggerCrashAnimation = useCallback(() => {
     if (!gameBoxRef.current) return;
@@ -212,6 +214,7 @@ export default function CrashElite() {
       triggerHaptic([10, 30, 20, 60]);
       setJetonsCP(prev => Number(result.balance ?? (prev + payout)));
       setSessionGains(prev => prev + netGain);
+      setLastPayout(payout);
       setMult(Number(result.multiplier ?? multRef.current));
       setStatus('collected');
       if (payout < expected) {
@@ -294,6 +297,7 @@ export default function CrashElite() {
     setLoading(true);
     isProcessingRef.current = true;
     setStatus('idle');
+    setLastPayout(0);
     setMult(1.0); 
     multRef.current = 1.0;
     startTimeRef.current = null;
@@ -349,218 +353,175 @@ export default function CrashElite() {
     }
   };
 
-  return (
-    <GameTableShell game="crash" title="Signal Growth" accent="amber" className="min-h-screen p-4 font-sans select-none">
-      <div className="crash-overlay fixed inset-0 bg-rose-600 opacity-0 pointer-events-none z-50 transition-opacity" />
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === 'Space' && status === 'running') {
+        event.preventDefault();
+        void collect();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [collect, status]);
 
-      {/* OVERLAY MAINTENANCE */}
+  return (
+    <GameTableShell game="crash" title="Signal Growth" accent="amber" className="arc2-game min-h-screen font-sans select-none">
+      <div className="crash-overlay pointer-events-none fixed inset-0 z-50 bg-rose-600 opacity-0 transition-opacity" />
+
       <AnimatePresence>
         {isMaintenance && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xl flex items-center justify-center p-6 text-center"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-6 text-center backdrop-blur-xl"
           >
-            <div className="max-w-xs space-y-6">
-              <div className="w-24 h-24 bg-amber-500/10 border border-amber-500/20 rounded-full flex items-center justify-center mx-auto shadow-[0_0_50px_rgba(245,158,11,0.2)]">
-                <Hammer className="text-amber-500 animate-bounce" size={40} />
+            <div className="arc2-panel arc2-panel__pad max-w-xs">
+              <div className="mx-auto grid size-20 place-items-center rounded-3xl border border-amber-300/20 bg-amber-300/10 text-amber-200">
+                <Hammer className="animate-bounce" size={34} />
               </div>
-              <h2 className="text-3xl font-black italic uppercase tracking-tighter">Crash en <span className="text-amber-500">Pause</span></h2>
-              <p className="text-slate-400 text-xs font-bold leading-relaxed italic">"{maintMsg}"</p>
-              <button 
-                onClick={() => router.push('/client/home')} 
-                className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all active:scale-95"
-              >
-                Retour à l'accueil
-              </button>
+              <h2 className="arc2-title mt-5">Signal en pause.</h2>
+              <p className="arc2-copy">{maintMsg}</p>
+              <button onClick={() => router.push('/client/arcade')} className="arc2-action is-ghost mt-5">Retour à l’arcade</button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ENTÊTE AVEC RETOUR ET SOLDE */}
-      <div className="mb-4 flex w-full max-w-lg items-center justify-between mx-auto">
-        <button 
-          onClick={() => router.push('/client/list')} 
-          className="rounded-2xl border border-amber-400/20 bg-amber-400/10 p-3 text-amber-200 shadow-[0_0_20px_rgba(245,158,11,0.16)] active:scale-90 transition-all"
-        >
-          <ChevronLeft size={22} />
-        </button>
-
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-slate-300">
-          <Trophy size={14} className="text-amber-400" />
-          <span>{sessionGains >= 0 ? `+${sessionGains}` : sessionGains} CP</span>
-        </div>
-        
-        <div className="flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-500/10 px-4 py-2 shadow-[0_0_20px_rgba(245,158,11,0.1)]">
-            <Coins size={16} className="text-amber-300" />
-            <span className="font-black tracking-tighter text-amber-200">{Math.floor(jetonsCP).toLocaleString()} CP</span>
-        </div>
-      </div>
-
-      <main className="w-full max-w-lg space-y-4 mx-auto">
-        
-        {/* BANDEAU HISTORIQUE DES DERNIERS CRASHS */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1 px-2 bg-slate-950/60 border border-white/5 rounded-2xl no-scrollbar">
-          <History size={14} className="text-slate-500 shrink-0 ml-1" />
-          <div className="flex items-center gap-1.5">
-            {history.length === 0 ? (
-              <span className="px-2 text-[10px] text-slate-500">Aucun crash récent</span>
-            ) : history.map((val, idx) => (
-              <span 
-                key={idx} 
-                className={`text-[11px] font-black px-2.5 py-1 rounded-lg border ${
-                  val >= 2.0 
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                    : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-                }`}
-              >
-                {val.toFixed(2)}x
-              </span>
-            ))}
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <button onClick={() => router.push('/client/arcade')} className="arc2-hud__back" aria-label="Retour à l’arcade">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Analyse</p>
+            <strong>Signal Growth</strong>
           </div>
-        </div>
-
-        {/* ZONE DE JEU */}
-        <div 
-          ref={gameBoxRef} 
-          className="game-box relative flex h-80 flex-col items-center justify-center overflow-hidden rounded-[2.5rem] border border-amber-400/20 bg-slate-950/80 shadow-[0_0_60px_rgba(245,158,11,0.14)]"
-        >
-          <div 
-            className="absolute inset-0 opacity-15" 
-            style={{ 
-              backgroundImage: 'linear-gradient(#f59e0b 1px, transparent 1px), linear-gradient(90deg, #f59e0b 1px, transparent 1px)', 
-              backgroundSize: '30px 30px' 
-            }} 
-          />
-
-          <div className="absolute bottom-4 w-full flex justify-center items-end pointer-events-none">
-             <motion.div 
-               style={{ height: `${Math.min((mult - 1.0) * 120, 240)}px` }} 
-               className="w-2 bg-gradient-to-t from-amber-500 via-rose-500 to-red-600 rounded-t-full relative flex justify-center"
-             >
-                <div className="absolute -top-3 w-6 h-6 bg-amber-400 rounded-full blur-[2px] shadow-[0_0_15px_#f59e0b] flex items-center justify-center">
-                   <div className="w-2 h-2 bg-white rounded-full" />
-                </div>
-             </motion.div>
+          <div className="arc2-hud__balance">
+            <Coins size={13} />
+            {Math.floor(jetonsCP).toLocaleString('fr-FR')} <small>CP</small>
           </div>
+        </header>
 
-          <div className="relative z-10 flex flex-col items-center">
-            <span className={`text-7xl font-black tracking-tighter ${status === 'crashed' ? 'text-rose-500' : 'text-amber-300'}`}>
-              <AnimatedCounter value={Number(mult.toFixed(2))} suffix="x" className="text-7xl" accent="amber" />
-            </span>
-            
-            {status === 'running' && (
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 animate-pulse mt-2">
-                <Zap size={12} /> Vol Haute Difficulté...
-              </div>
-            )}
-
-            {status === 'crashed' && (
-              <div className="text-xs font-black uppercase tracking-widest text-rose-500 bg-rose-500/10 px-3 py-1 rounded-full border border-rose-500/20 mt-2">
-                CRASH À {mult.toFixed(2)}x
-              </div>
-            )}
-          </div>
-
-          <AnimatePresence>
-            {status === 'collected' && (
-              <motion.div 
-                initial={{ scale: 0.8, opacity: 0 }} 
-                animate={{ scale: 1, opacity: 1 }} 
-                exit={{ scale: 0.8, opacity: 0 }}
-                className="win-display absolute inset-0 bg-emerald-950/80 backdrop-blur-md flex flex-col items-center justify-center z-20"
-              >
-                <div className="text-emerald-400 font-bold text-xs uppercase tracking-widest mb-1">Encaisse Réussie !</div>
-                <div className="bg-gradient-to-r from-emerald-400 to-teal-300 text-black px-8 py-4 rounded-full font-black text-3xl shadow-[0_0_40px_rgba(16,185,129,0.5)]">
-                   +{Math.floor(lockedBetRef.current * mult)} CP
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* PANNEAU DE CONTRÔLE */}
-        <div className="relative z-10 space-y-4 rounded-[2.5rem] border border-white/10 bg-slate-950/70 p-5 shadow-[0_0_40px_rgba(245,158,11,0.08)]">
-          
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                <Coins size={10} className="text-amber-400" /> Mise (CP)
-              </label>
-              <input 
-                type="number" 
-                value={bet} 
-                onChange={e => setBet(Math.max(0, Number(e.target.value)))} 
-                disabled={status === 'running'} 
-                className="w-full bg-black/60 p-3.5 rounded-2xl border border-white/10 outline-none text-lg font-black text-center focus:border-amber-500/50 transition-colors disabled:opacity-50" 
-              />
+        <section ref={gameBoxRef} className="arc2-stage game-box" aria-label="Terrain Signal Growth">
+          <div className="arc2-stage__inner">
+            <div className="arc2-stage__top">
+              <span className="arc2-stage__label">Télémétrie · vol {status === 'running' ? 'actif' : status === 'crashed' ? 'rompu' : 'prêt'}</span>
+              <span className={`arc2-live ${status === 'running' ? '' : 'opacity-50'}`}>{status === 'running' ? 'En vol' : 'Standby'}</span>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                <Target size={10} className="text-emerald-400" /> Auto-Stop (x)
-              </label>
-              <input 
-                type="number" 
-                step="0.1" 
-                value={autoCashout} 
-                onChange={e => setAutoCashout(Number(e.target.value))} 
-                disabled={status === 'running'} 
-                className="w-full bg-black/60 p-3.5 rounded-2xl border border-white/10 outline-none text-lg font-black text-center focus:border-emerald-500/50 transition-colors disabled:opacity-50" 
+            <div className="arc2-orbit">
+              <span className="arc2-orbit__ring" aria-hidden="true" />
+              <span className="arc2-orbit__ring" aria-hidden="true" />
+              <span className="arc2-orbit__ring" aria-hidden="true" />
+              <div
+                className="arc2-orbit__beam"
+                style={{ height: `${Math.max(18, Math.min((mult - 1) * 150, 230))}px` }}
+                aria-hidden="true"
+              />
+              <div className="arc2-orbit__core">
+                <div className={`arc2-multiplier ${status === 'crashed' ? 'is-crashed' : status === 'collected' ? 'is-win' : ''}`}>
+                  {mult.toFixed(2)}<span className="text-[0.34em] align-top">x</span>
+                </div>
+                <div className="arc2-orbit__caption">
+                  {status === 'running' ? `Auto-stop ${autoCashout.toFixed(2)}x · ${Math.floor(lockedBetRef.current * mult)} CP` : status === 'crashed' ? `Signal perdu à ${mult.toFixed(2)}x` : status === 'collected' ? 'Encaissement validé' : 'Prêt pour le prochain vol'}
+                </div>
+              </div>
+
+              <AnimatePresence>
+                {status === 'collected' && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="win-display absolute inset-0 z-20 grid place-items-center bg-[#03110d]/85 backdrop-blur-md"
+                  >
+                    <div className="text-center">
+                      <p className="arc2-kicker is-lime">Encaissement confirmé</p>
+                      <p className="mt-2 text-4xl font-black tracking-tighter text-[var(--arc2-lime)]">+{lastPayout.toLocaleString('fr-FR')}</p>
+                      <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">CP crédités</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="arc2-history" aria-label="Derniers signaux">
+              <History size={13} className="shrink-0 text-white/30" />
+              {history.length === 0 ? (
+                <span className="arc2-history__chip">Aucun signal</span>
+              ) : history.map((value, index) => (
+                <span key={`${value}-${index}`} className={`arc2-history__chip ${value >= 2 ? 'is-high' : 'is-low'}`}>{value.toFixed(2)}x</span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="arc2-console" aria-label="Console de mise">
+          <div className="arc2-fields">
+            <div className="arc2-field">
+              <label><Coins size={10} /> Mise CP</label>
+              <input
+                type="number"
+                value={bet}
+                onChange={(event) => setBet(Math.max(0, Number(event.target.value)))}
+                disabled={status === 'running'}
+                className="arc2-input"
+                aria-label="Mise en CP"
+              />
+            </div>
+            <div className="arc2-field">
+              <label><Target size={10} /> Auto-stop</label>
+              <input
+                type="number"
+                step="0.1"
+                value={autoCashout}
+                onChange={(event) => setAutoCashout(Number(event.target.value))}
+                disabled={status === 'running'}
+                className="arc2-input"
+                aria-label="Multiplicateur auto-stop"
               />
             </div>
           </div>
 
           {status !== 'running' && (
-            <div className="grid grid-cols-5 gap-1.5 pt-1">
-              <button onClick={() => handleQuickBet(100)} className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300 hover:bg-white/10 active:scale-95 transition-all">100</button>
-              <button onClick={() => handleQuickBet(500)} className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300 hover:bg-white/10 active:scale-95 transition-all">500</button>
-              <button onClick={() => handleQuickBet('half')} className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300 hover:bg-white/10 active:scale-95 transition-all">1/2</button>
-              <button onClick={() => handleQuickBet('double')} className="py-1.5 rounded-xl bg-white/5 border border-white/10 text-[10px] font-bold text-amber-400 hover:bg-white/10 active:scale-95 transition-all">x2</button>
-              <button onClick={() => handleQuickBet('max')} className="py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-[10px] font-black text-amber-300 hover:bg-amber-500/30 active:scale-95 transition-all">MAX</button>
+            <div className="arc2-quick">
+              <button onClick={() => handleQuickBet(100)}>100</button>
+              <button onClick={() => handleQuickBet(500)}>500</button>
+              <button onClick={() => handleQuickBet('half')}>1/2</button>
+              <button onClick={() => handleQuickBet('double')}>×2</button>
+              <button onClick={() => handleQuickBet('max')} className="is-hot">MAX</button>
             </div>
           )}
 
-          <ProgressBar 
-            value={Math.min(100, ((mult - 1.0) / 3.0) * 100)} 
-            max={100} 
-            label="Moteur de vol" 
-            accent="amber" 
-          />
+          <div className="arc2-kpis">
+            <div className="arc2-kpi"><span>Gain visé</span><strong className="is-lime">{Math.floor(bet * (status === 'running' ? mult : autoCashout)).toLocaleString('fr-FR')}</strong></div>
+            <div className="arc2-kpi"><span>Session</span><strong className={sessionGains >= 0 ? 'is-lime' : 'is-pink'}>{sessionGains >= 0 ? '+' : ''}{sessionGains.toLocaleString('fr-FR')}</strong></div>
+            <div className="arc2-kpi"><span>Vol</span><strong>{status === 'running' ? 'LIVE' : status === 'crashed' ? 'RUPT' : status === 'collected' ? 'SAFE' : 'PRÊT'}</strong></div>
+          </div>
+
+          <div className="mt-3">
+            <div className="mb-1.5 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.14em] text-white/30">
+              <span className="flex items-center gap-1"><Zap size={9} /> Moteur de vol</span>
+              <span>{Math.min(100, Math.round(((mult - 1) / 3) * 100))}%</span>
+            </div>
+            <div className="arc2-progress"><i style={{ width: `${Math.min(100, ((mult - 1) / 3) * 100)}%` }} /></div>
+          </div>
 
           {status === 'running' ? (
-            <button 
-              onClick={() => collect()} 
-              disabled={loading || isProcessingRef.current} 
-              className="flex w-full items-center justify-center gap-2 rounded-[2rem] bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-500 py-5 text-2xl font-black text-black shadow-[0_0_35px_rgba(16,185,129,0.4)] transition-all active:scale-95 disabled:opacity-80"
-            >
-              {loading ? <Loader2 className="animate-spin" /> : `ENCAISSER @ ${Math.floor(lockedBetRef.current * mult)} CP`}
+            <button onClick={() => void collect()} disabled={loading || isProcessingRef.current} className="arc2-action">
+              {loading ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={17} /> Encaisser {Math.floor(lockedBetRef.current * mult).toLocaleString('fr-FR')} CP</>}
             </button>
           ) : (
-            <button 
-              onClick={start} 
-              disabled={loading || isMaintenance || bet > jetonsCP || bet < 10} 
-              className={`w-full rounded-[2rem] py-5 text-2xl font-black shadow-lg transition-all active:scale-95 ${
-                bet > jetonsCP 
-                  ? 'bg-slate-800 text-slate-500 border border-white/5 cursor-not-allowed' 
-                  : status === 'crashed' 
-                  ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-[0_0_25px_rgba(244,63,94,0.3)]' 
-                  : 'bg-gradient-to-r from-amber-400 to-emerald-400 text-black shadow-[0_0_25px_rgba(245,158,11,0.25)]'
-              }`}
+            <button
+              onClick={() => void start()}
+              disabled={loading || isMaintenance || bet > jetonsCP || bet < 10}
+              className="arc2-action"
             >
-              {loading ? (
-                <Loader2 className="animate-spin mx-auto" />
-              ) : bet > jetonsCP ? (
-                "SOLDE INSUFFISANT"
-              ) : status === 'crashed' ? (
-                "REJOUER"
-              ) : (
-                "LANCER LE VOL"
-              )}
+              {loading ? <Loader2 className="animate-spin" size={18} /> : bet > jetonsCP ? 'Solde insuffisant' : bet < 10 ? 'Mise minimum 10 CP' : status === 'crashed' ? 'Relancer le signal' : 'Lancer le signal'}
             </button>
           )}
-        </div>
-      </main>
+          <button onClick={() => handleQuickBet('max')} disabled={status === 'running'} className="arc2-subaction">Tout miser · {Math.floor(jetonsCP).toLocaleString('fr-FR')} CP</button>
+        </section>
+      </div>
     </GameTableShell>
   );
 }

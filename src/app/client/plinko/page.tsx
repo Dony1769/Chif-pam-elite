@@ -464,116 +464,103 @@ export default function PlinkoElite() {
   if (!isMounted) return null;
 
   return (
-    <GameTableShell game="plinko" title="Plinko Matrix" accent="emerald" className="min-h-screen flex flex-col font-black uppercase italic overflow-x-hidden">
+    <GameTableShell game="plinko" title="Plinko Matrix" accent="emerald" className="arc2-game min-h-screen font-sans select-none">
       {isMaintenance && (
-        <div className="absolute inset-0 z-[100] backdrop-blur-md bg-black/80 flex items-center justify-center p-6 text-center">
-          <div className="max-w-md rounded-[2.5rem] border-2 border-amber-500/50 bg-[#151c2c] p-8 shadow-[0_0_50px_rgba(245,158,11,0.2)]">
-            <AlertTriangle size={40} className="mx-auto mb-6 text-amber-500" />
-            <h2 className="mb-2 text-2xl text-amber-500">MAINTENANCE</h2>
-            <p className="mb-8 text-sm lowercase text-slate-400">{maintenanceMsg || 'Jeu indisponible.'}</p>
-            <button onClick={() => router.push('/client/list')} className="w-full rounded-2xl border border-white/10 bg-white/5 py-4">
-              RETOUR
-            </button>
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/85 p-6 text-center backdrop-blur-md">
+          <div className="arc2-panel arc2-panel__pad max-w-md">
+            <AlertTriangle size={36} className="mx-auto text-amber-300" />
+            <h2 className="arc2-title mt-4">Nébuleuse en pause.</h2>
+            <p className="arc2-copy">{maintenanceMsg || 'Jeu indisponible.'}</p>
+            <button onClick={() => router.push('/client/arcade')} className="arc2-action is-ghost mt-4">Retour à l’arcade</button>
           </div>
         </div>
       )}
 
-      {/* BARRE DE NAVIGATION SUPÉRIEURE */}
-      <div className="z-20 flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-4 shadow-xl backdrop-blur-xl">
-        <button 
-          onClick={() => router.push('/client/list')} 
-          className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-2 text-emerald-200 active:scale-90 transition-transform"
-          aria-label="Retour"
-        >
-          <ChevronLeft />
-        </button>
-        <div className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-4 py-2">
-          <Coins size={16} className="text-emerald-300" />
-          <span className="text-xl tracking-tighter text-emerald-200">
-            {Math.floor(jetonsCP).toLocaleString()} <span className="text-[10px] text-slate-400">CP</span>
-          </span>
-        </div>
-        <div className="w-10" />
-      </div>
+      <div className="arc2-wrap arc2-rise">
+        <header className="arc2-hud">
+          <button onClick={() => router.push('/client/arcade')} className="arc2-hud__back" aria-label="Retour à l’arcade">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="arc2-hud__brand">
+            <p>Night Circuit · Exploration</p>
+            <strong>Nebula Drop</strong>
+          </div>
+          <div className="arc2-hud__balance"><Coins size={13} /> {Math.floor(jetonsCP).toLocaleString('fr-FR')} <small>CP</small></div>
+        </header>
 
-      <div className="flex flex-1 flex-col lg:flex-row">
-        {/* PANNEAU DE COMMANDE */}
-        <div className="z-20 space-y-6 border-r border-white/10 bg-slate-950/70 p-6 shadow-2xl backdrop-blur-xl lg:w-80">
-          <div className="space-y-2">
-            <span className="text-[10px] tracking-widest text-slate-400">MONTANT MISE (CP)</span>
-            <div className="flex overflow-hidden rounded-xl border border-white/10 bg-[#0a0f1a] shadow-inner">
+        <section className="arc2-stage" aria-label="Terrain Plinko">
+          <div className="arc2-stage__inner">
+            <div className="arc2-stage__top">
+              <span className="arc2-stage__label">Champ de gravité · 16 rangées</span>
+              <span className={`arc2-live ${dropping ? '' : 'opacity-50'}`}>{dropping ? 'Chute' : 'Prêt'}</span>
+            </div>
+            <div className="relative flex min-h-[360px] items-center justify-center overflow-hidden">
+              <div className="absolute inset-x-8 top-10 h-48 rounded-full bg-[radial-gradient(circle,rgba(116,231,255,.10),transparent_65%)] blur-2xl" aria-hidden="true" />
+              <canvas
+                ref={canvasRef}
+                width={700}
+                height={600}
+                className="pointer-events-none relative z-10 h-auto w-full max-w-[560px]"
+              />
+            </div>
+            <div className="arc2-history" aria-label="Derniers multiplicateurs">
+              <HistoryIcon size={13} className="shrink-0 text-white/30" />
+              {history.length === 0 ? <span className="arc2-history__chip">Aucune chute</span> : history.map((value, index) => (
+                <span key={`${value}-${index}`} className={`arc2-history__chip ${value >= 2 ? 'is-high' : 'is-low'}`}>{value}x</span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="arc2-console" aria-label="Console Plinko">
+          <div className="arc2-fields">
+            <div className="arc2-field">
+              <label><Coins size={10} /> Mise CP</label>
               <input
                 type="number"
                 value={bet}
                 min={10}
-                onChange={(e) => setBet(Math.max(10, Math.floor(Number(e.target.value) || 10)))}
-                className="w-full bg-transparent p-4 text-lg font-bold text-emerald-500 outline-none"
+                onChange={(event) => setBet(Math.max(10, Math.floor(Number(event.target.value) || 10)))}
+                className="arc2-input"
+                aria-label="Mise en CP"
               />
-              <button 
-                onClick={() => setBet((b) => Math.max(10, Math.floor(b / 2)))} 
-                className="border-l border-white/5 px-4 text-xs font-bold text-slate-400 transition-colors hover:bg-white/5"
-              >
-                /2
-              </button>
-              <button 
-                onClick={() => setBet((b) => b * 2)} 
-                className="border-l border-white/5 px-4 text-xs font-bold text-slate-400 transition-colors hover:bg-white/5"
-              >
-                x2
-              </button>
             </div>
+            <div className="arc2-field">
+              <label><HistoryIcon size={10} /> Dernière bille</label>
+              <div className="arc2-input flex items-center justify-center text-[var(--arc2-lime)]">{history[0] ? `${history[0]}x` : '—'}</div>
+            </div>
+          </div>
+
+          <div className="arc2-quick">
+            <button onClick={() => setBet((value) => Math.max(10, Math.floor(value / 2)))}>÷2</button>
+            <button onClick={() => setBet((value) => value * 2)}>×2</button>
+            <button onClick={() => setBet(100)}>100</button>
+            <button onClick={() => setBet(500)}>500</button>
+            <button onClick={() => setBet(Math.max(10, Math.floor(jetonsCP)))} className="is-hot">MAX</button>
+          </div>
+
+          <div className="arc2-kpis">
+            <div className="arc2-kpi"><span>Chutes</span><strong className="is-lime">{history.length}</strong></div>
+            <div className="arc2-kpi"><span>Meilleure</span><strong className="is-gold">{history.length ? `${Math.max(...history)}x` : '—'}</strong></div>
+            <div className="arc2-kpi"><span>Mode</span><strong>SOLO</strong></div>
           </div>
 
           <button
-            onClick={dropBall}
+            onClick={() => void dropBall()}
             disabled={isMaintenance || bet > jetonsCP || dropping}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl py-6 text-xl font-black shadow-[0_10px_30px_rgba(16,185,129,0.2)] transition-all active:scale-95 ${
-              isMaintenance || bet > jetonsCP
-                ? 'cursor-not-allowed bg-slate-700 text-slate-500'
-                : 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-black'
-            }`}
+            className="arc2-action"
           >
-            {dropping ? <Loader2 className="animate-spin" /> : bet > jetonsCP ? 'SOLDE BAS' : 'LÂCHER'}
+            {dropping ? <Loader2 className="animate-spin" size={18} /> : bet > jetonsCP ? 'Solde insuffisant' : <>Lâcher la bille · {bet.toLocaleString('fr-FR')} CP</>}
           </button>
 
-          <ProgressBar value={Math.min(100, (history.length / 8) * 100)} max={100} label="Chaîne de chute" accent="emerald" />
-
-          {/* HISTORIQUE */}
-          <div className="border-t border-white/5 pt-6">
-            <div className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-widest text-slate-500">
-              <HistoryIcon size={14} /> Historique
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {history.map((h, i) => (
-                <div
-                  key={i}
-                  className={`rounded-lg border py-2 text-center text-[10px] font-bold transition-all animate-in zoom-in ${
-                    h >= 10
-                      ? 'border-amber-500 bg-amber-500/20 text-amber-500'
-                      : h >= 2
-                        ? 'border-emerald-500 bg-emerald-500/20 text-emerald-500'
-                        : 'border-white/10 bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {h}x
-                </div>
-              ))}
-            </div>
+          <div className="arc2-legend">
+            <span className="is-cold"><b>0.1x</b> bord</span>
+            <span><b>0.5x</b> centre</span>
+            <span><b>2.5x</b> aile</span>
+            <span className="is-hot"><b>15x</b> outer</span>
           </div>
-        </div>
-
-        {/* CANVAS & ADS */}
-        <div className="relative flex flex-1 flex-col items-center overflow-hidden bg-[#0a0f1a] p-4">
-          <div className="flex w-full flex-1 items-center justify-center">
-            <canvas 
-              ref={canvasRef} 
-              width={700} 
-              height={600} 
-              className="pointer-events-none h-auto w-full max-w-[600px] drop-shadow-[0_0_50px_rgba(16,185,129,0.1)]" 
-            />
-          </div>
-
-        </div>
+          <p className="mt-2 text-center text-[8px] font-semibold uppercase tracking-[0.12em] text-white/25">Le chemin et le multiplicateur sont calculés côté serveur.</p>
+        </section>
       </div>
     </GameTableShell>
   );

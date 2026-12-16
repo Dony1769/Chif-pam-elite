@@ -7,6 +7,8 @@ import { ARENA_MODES, GAME_CATALOG } from '@/lib/chifpam/catalog';
 import { GameCard } from '@/components/chifpam/GameCard';
 import { Pill, Reveal, SectionHeading } from '@/components/chifpam/ui';
 import { GameGlyph } from '@/components/chifpam/icons';
+import { ArcadeMissions } from './ArcadeMissions';
+import { ArcadeLeaderboard } from './ArcadeLeaderboard';
 import { supabase } from '@/lib/supabase';
 import { type GameTableSummary, tableModeLabel } from '@/lib/game-table';
 
@@ -104,6 +106,13 @@ export function ArcadeExperience({ jetonsCp, level }: { jetonsCp: number; level:
               className="h-9 w-full bg-transparent text-xs text-white outline-none placeholder:text-white/30"
             />
           </div>
+        </div>
+      </Reveal>
+
+      <Reveal>
+        <div className="grid gap-3 lg:grid-cols-[1.35fr_.85fr]">
+          <ArcadeMissions />
+          <ArcadeLeaderboard />
         </div>
       </Reveal>
 
