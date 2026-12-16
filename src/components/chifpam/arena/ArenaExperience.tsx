@@ -652,23 +652,24 @@ export function ArenaExperience({
                   key={item.id}
                   type="button"
                   onClick={() => setMode(item.id)}
-                  className={`rounded-xl border px-2 py-3 text-[10px] font-bold transition ${mode === item.id ? 'border-[rgba(110,231,200,.4)] bg-[rgba(110,231,200,.12)] text-[var(--cpn-accent)]' : 'border-white/8 bg-white/3 text-white/45'}`}
+                  aria-pressed={mode === item.id}
+                  className={`cpn-choice cpn-choice--mode ${mode === item.id ? 'is-active' : ''}`}
                 >
-                  <span className="mx-auto mb-1.5 grid size-7 place-items-center"><GameGlyph name={item.icon} size={17} /></span>
+                  <span className="cpn-choice__icon"><GameGlyph name={item.icon} size={17} /></span>
                   {item.title}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {STAKES.map((value) => (
-                <button key={value} type="button" onClick={() => setStake(value)} className={`rounded-full border px-3 py-1.5 text-[10px] font-bold ${stake === value ? 'border-[rgba(246,199,107,.45)] bg-[rgba(246,199,107,.14)] text-[var(--cpn-gold)]' : 'border-white/8 text-white/40'}`}>
+                <button key={value} type="button" onClick={() => setStake(value)} aria-pressed={stake === value} className={`cpn-choice cpn-choice--stake ${stake === value ? 'is-active' : ''}`}>
                   {value === 0 ? 'Amical' : `${value} CP`}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => setVisibility('public')} className={`flex-1 rounded-xl border px-3 py-2 text-[10px] font-bold ${visibility === 'public' ? 'border-white/20 bg-white/8 text-white' : 'border-white/8 text-white/40'}`}>Public</button>
-              <button type="button" onClick={() => setVisibility('private')} className={`flex-1 rounded-xl border px-3 py-2 text-[10px] font-bold ${visibility === 'private' ? 'border-white/20 bg-white/8 text-white' : 'border-white/8 text-white/40'}`}><Lock size={11} className="mr-1 inline" /> Privé</button>
+              <button type="button" onClick={() => setVisibility('public')} aria-pressed={visibility === 'public'} className={`cpn-choice cpn-choice--segment ${visibility === 'public' ? 'is-active' : ''}`}>Public</button>
+              <button type="button" onClick={() => setVisibility('private')} aria-pressed={visibility === 'private'} className={`cpn-choice cpn-choice--segment ${visibility === 'private' ? 'is-active' : ''}`}><Lock size={11} /> Privé</button>
             </div>
             <div className="mt-3 grid gap-2">
               <button type="button" onClick={() => void createMatch(true)} disabled={loading} className="cpn-btn cpn-btn--gold cpn-btn--block">

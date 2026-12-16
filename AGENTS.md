@@ -613,3 +613,23 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   (un calque animé faisait passer le contenu devant la topbar dans Chromium). Garder ces règles
   si on retouche le responsive.
 - Le dock mobile utilise 44px+ de hauteur tactile, safe-area, état pressé et halo actif.
+
+## Tactile Glass v4 (2026-12-16)
+
+- Couche dédiée : `src/app/client/chifpam-tactile.css`, importée après `chifpam-next.css`
+  dans `src/app/client/layout.tsx`. Elle ne remplace pas les tokens ni la structure.
+- Cartes : dégradé vertical, reflet `inset` supérieur, bordure haute nuancée, accent radial
+  très diffus et ombre profonde. Au survol desktop, l’arête prend la teinte de l’accent.
+- Boutons : relief réel (highlight inset, ombre basse), états pressés `translateY(1px)`,
+  variantes primaire/or préservées. Les pilules, chips et boutons d’icône partagent la même
+  mécanique.
+- Arène : `.cpn-choice` (`--mode`, `--stake`, `--segment`) remplace les rectangles Tailwind
+  des formats, mises et visibilité. L’état actif combine halo, arête claire et indicateur bas.
+  `aria-pressed` est posé sur les boutons concernés.
+- Profil : `.cpn-avatar--xl` et `.cpn-mini-stat` donnent du relief au bloc identité et aux
+  compteurs XP/parties/dépôts/série ; la barre de niveau utilise `Progress`.
+- Dock : indicateur supérieur animé sur l’onglet actif, arête claire, ombre et zones tactiles
+  conservées. Les champs de formulaire des cartes ont une surface creusée et un focus lumineux.
+- Mobile : `backdrop-filter` reste désactivé sur cartes/verre/dock et l’isolation des cartes
+  reste `auto` pour ne pas repasser devant la topbar. Les transitions sont coupées par
+  `prefers-reduced-motion`.

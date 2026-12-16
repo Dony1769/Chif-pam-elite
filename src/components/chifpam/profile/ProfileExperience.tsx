@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { SectionHeading } from '@/components/chifpam/ui';
+import { Progress, SectionHeading } from '@/components/chifpam/ui';
 
 type Profile = {
   id: string;
@@ -212,7 +212,7 @@ export function ProfileExperience() {
         <div className="cpn-hero__art" aria-hidden="true" />
         <div className="cpn-hero__grid">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-white/15 bg-white/5 text-3xl font-black text-[var(--cpn-accent)] shadow-[0_0_50px_rgba(139,156,255,0.15)]">
+            <div className="cpn-avatar cpn-avatar--xl shrink-0 text-[var(--cpn-accent)]">
               {profile?.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={profile.avatar_url} alt="" className="size-full object-cover" loading="lazy" />
@@ -232,12 +232,12 @@ export function ProfileExperience() {
           </div>
           <div className="cpn-card p-4">
             <div className="flex items-center justify-between"><p className="cpn-kicker">Niveau {level}</p><span className="text-xs font-bold text-white/55">{xp.toLocaleString('fr-FR')} XP</span></div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/8"><div className="h-full rounded-full bg-[var(--cpn-accent)]" style={{ width: `${levelProgress}%` }} /></div>
+            <div className="mt-2"><Progress value={levelProgress} /></div>
             <p className="cpn-small mt-2">{levelCeil.toLocaleString('fr-FR')} XP pour le niveau {level + 1}</p>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div><p className="text-lg font-black">{games}</p><p className="text-[9px] uppercase tracking-wider text-white/35">Parties</p></div>
-              <div><p className="text-lg font-black">{deposits}</p><p className="text-[9px] uppercase tracking-wider text-white/35">Dépôts</p></div>
-              <div><p className="text-lg font-black">{profile?.login_streak ?? 0}</p><p className="text-[9px] uppercase tracking-wider text-white/35">Série</p></div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="cpn-mini-stat"><p className="cpn-mini-stat__value">{games}</p><p className="cpn-mini-stat__label">Parties</p></div>
+              <div className="cpn-mini-stat"><p className="cpn-mini-stat__value">{deposits}</p><p className="cpn-mini-stat__label">Dépôts</p></div>
+              <div className="cpn-mini-stat"><p className="cpn-mini-stat__value">{profile?.login_streak ?? 0}</p><p className="cpn-mini-stat__label">Série</p></div>
             </div>
           </div>
         </div>

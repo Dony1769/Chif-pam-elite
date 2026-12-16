@@ -7,6 +7,7 @@ import { APP_ROUTES, isAdminRole, isAgentRole } from '@/lib/auth-routing';
 import { signOutAndClearClientSession } from '@/lib/client-session';
 import { ChifPamShell } from '@/components/chifpam/ChifPamShell';
 import './chifpam-next.css';
+import './chifpam-tactile.css';
 import { EmailVerificationGate } from '@/components/auth/EmailVerificationGate';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
   
