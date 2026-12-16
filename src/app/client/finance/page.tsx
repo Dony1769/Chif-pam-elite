@@ -6,10 +6,10 @@ import { FINANCE_PAYMENT_METHODS, type FinancePaymentMethod } from '@/lib/consta
 import { ClientFinanceService } from '@/services/client/finance';
 import { 
   ArrowUpCircle, ArrowDownCircle, Upload, Loader2, Clock, 
-  Smartphone, ChevronLeft, TrendingUp, Wallet, CheckCircle2, Copy, Sparkles, ShieldCheck,
+  Smartphone, ChevronLeft, TrendingUp, Wallet, CheckCircle2, Copy, ShieldCheck,
   AlertCircle, X
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Pill, SectionHeading, AnimatedNumber } from '@/components/chifpam/ui';
 
 type ToastState = {
   type: 'success' | 'error';
@@ -21,15 +21,7 @@ const MIN_WITHDRAWAL_AMOUNT = 100; // Minimum 100 HTG
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB max
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 
-const LogoChifPam = ({ className }: { className?: string }) => (
-  <div className={`flex flex-col items-center ${className}`}>
-    <svg viewBox="0 0 100 100" className="w-12 h-12 drop-shadow-[0_0_8px_rgba(16,185,129,0.4)]" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M75 35.5C71.5 28.5 64.2 24 56 24C41.6 24 30 35.6 30 50C30 64.4 41.6 76 56 76C66.5 76 69.8 75.5 61" stroke="#10B981" strokeWidth="8" strokeLinecap="round" />
-      <path d="M55 45L76 24M76 24H58M76 24V42" stroke="#10B981" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-    <span className="text-[10px] font-black tracking-tighter text-white mt-1">CHIF-<span className="text-emerald-500">PAM</span></span>
-  </div>
-);
+
 
 export default function FinancePage() {
   const [view, setView] = useState<'menu' | 'deposit' | 'withdrawal'>('menu');
@@ -299,375 +291,294 @@ export default function FinancePage() {
     }
   };
 
-  if (loading) return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.22),_transparent_40%),linear-gradient(135deg,_#030712_0%,_#020617_45%,_#020617_100%)] text-white">
-      <div className="mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6 py-10">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md rounded-[2rem] border border-emerald-400/20 bg-slate-900/70 p-8 text-center shadow-[0_24px_80px_rgba(16,185,129,0.15)] backdrop-blur-2xl"
-        >
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/10">
-            <Loader2 className="h-7 w-7 animate-spin text-emerald-500" />
-          </div>
-          <p className="text-[10px] uppercase tracking-[0.35em] text-emerald-400 font-bold">Chargement du portefeuille</p>
-          <p className="mt-2 text-sm text-slate-400">Préparation de votre espace finance en cours…</p>
-        </motion.div>
+  if (loading) {
+    return (
+      <div className="cpn space-y-4">
+        <div className="cpn-card cpn-card__pad animate-pulse">
+          <div className="h-3 w-28 rounded-full bg-white/10" />
+          <div className="mt-4 h-12 w-48 rounded-2xl bg-white/10" />
+          <div className="mt-3 h-3 w-64 rounded-full bg-white/5" />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="cpn-card h-40 animate-pulse" />
+          <div className="cpn-card h-40 animate-pulse" />
+        </div>
       </div>
-    </main>
-  );
+    );
+  }
 
   const availableBalance = Math.max(0, (profile?.balance || 0) - (profile?.locked_balance || 0));
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.16),_transparent_30%),linear-gradient(135deg,_#030712_0%,_#020617_45%,_#020617_100%)] text-white relative">
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        
-        {/* Entête */}
-        <div className="mb-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              if (method) {
-                setMethod(null);
-                return;
-              }
-              if (view === 'menu') {
-                window.history.back();
-                return;
-              }
-              setView('menu');
-            }}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-slate-900/70 text-emerald-500 shadow-[0_10px_30px_rgba(2,6,23,0.45)] transition-all duration-200 active:scale-95 hover:border-emerald-500/40"
-          >
-            <ChevronLeft size={20} />
+    <div className="cpn space-y-6">
+      {toast && (
+        <div
+          role="status"
+          className={`cpn-card flex items-center justify-between gap-3 px-4 py-3 ${
+            toast.type === 'success' ? 'border-emerald-400/25' : 'border-rose-400/25'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" />
+            ) : (
+              <AlertCircle className="h-5 w-5 shrink-0 text-rose-300" />
+            )}
+            <span className="text-xs font-semibold text-white/80">{toast.message}</span>
+          </div>
+          <button type="button" onClick={() => setToast(null)} aria-label="Fermer" className="rounded-lg p-1 text-white/40 hover:bg-white/10 hover:text-white">
+            <X size={16} />
           </button>
-          <LogoChifPam />
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 text-emerald-400">
-            <Sparkles size={18} />
+        </div>
+      )}
+
+      <section className="cpn-hero" data-accent="emerald">
+        <div className="cpn-hero__art" aria-hidden="true" />
+        <div className="cpn-hero__grid">
+          <div>
+            <p className="cpn-kicker cpn-kicker--accent"><Wallet size={12} /> Portefeuille</p>
+            <h1 className="cpn-h1 mt-3">Votre argent,<br />sans détour.</h1>
+            <p className="cpn-lead mt-4 max-w-xl">
+              Déposez, retirez et suivez chaque mouvement. Les demandes sont vérifiées côté serveur
+              avant toute mise à jour de votre solde.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Pill tone="accent"><ShieldCheck size={11} /> Validation serveur</Pill>
+              <Pill><Clock size={11} /> Traitement sous 24 h</Pill>
+              <Pill tone="gold"><TrendingUp size={11} /> Historique conservé</Pill>
+            </div>
+          </div>
+          <div className="cpn-card p-5" data-accent="emerald">
+            <p className="cpn-kicker">Solde disponible</p>
+            <p className="mt-2 text-4xl font-black tabular-nums text-[var(--cpn-gold)]">
+              <AnimatedNumber value={availableBalance} /> <span className="text-base text-white/45">HTG</span>
+            </p>
+            <p className="cpn-small mt-1">Le solde bloqué correspond aux retraits en cours de validation.</p>
+            {(profile?.locked_balance ?? 0) > 0 && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[10px] font-bold text-amber-200">
+                <Clock size={13} /> {profile?.locked_balance} HTG bloqués
+              </div>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="cpn-stat">
+                <span className="cpn-stat__label">Disponible</span>
+                <span className="cpn-stat__value">{availableBalance.toLocaleString('fr-FR')}</span>
+              </div>
+              <div className="cpn-stat">
+                <span className="cpn-stat__label">Bloqué</span>
+                <span className="cpn-stat__value">{Number(profile?.locked_balance ?? 0).toLocaleString('fr-FR')}</span>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Notifications Toast */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              initial={{ opacity: 0, y: -20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -20, scale: 0.95 }}
-              transition={{ duration: 0.25 }}
-              className={`mb-4 flex items-center justify-between rounded-2xl border p-4 shadow-lg backdrop-blur-xl ${
-                toast.type === 'success'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200 shadow-emerald-950/20'
-                  : 'border-red-500/30 bg-red-500/10 text-red-200 shadow-red-950/20'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                {toast.type === 'success' ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-                ) : (
-                  <AlertCircle className="h-5 w-5 shrink-0 text-red-400" />
-                )}
-                <span className="text-xs font-semibold tracking-wide sm:text-sm">{toast.message}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                className="ml-3 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Solde du portefeuille */}
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="relative overflow-hidden rounded-[2rem] border border-emerald-400/20 bg-slate-900/70 p-5 shadow-[0_24px_80px_rgba(2,6,23,0.45)] backdrop-blur-2xl sm:p-7"
-        >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(16,185,129,0.22),_transparent_35%)]" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1 text-[10px] uppercase tracking-[0.3em] font-black text-emerald-400">
-                <TrendingUp size={12} /> Portefeuille principal
-              </div>
+      {view === 'menu' && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setView('deposit')}
+            className="cpn-card group p-5 text-left transition hover:-translate-y-0.5"
+            data-accent="emerald"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-slate-400">Solde disponible</p>
-                <h2 className="mt-2 text-4xl font-black tracking-tight text-emerald-400 sm:text-5xl">
-                  {availableBalance.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} <span className="text-base text-slate-300">HTG</span>
-                </h2>
+                <p className="cpn-kicker cpn-kicker--accent"><ArrowUpCircle size={12} /> Dépôt · min. 25 HTG</p>
+                <h2 className="mt-2 text-lg font-black">Ajouter des fonds</h2>
+                <p className="cpn-small mt-1">Envoyez la preuve de paiement, la direction valide le crédit.</p>
               </div>
+              <span className="grid size-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-300/10 text-emerald-200">
+                <ArrowUpCircle size={22} />
+              </span>
             </div>
-            <div className="flex items-center gap-3 rounded-[1.4rem] border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
-              <div className="rounded-2xl bg-emerald-500/15 p-2 text-emerald-400">
-                <Wallet size={18} />
-              </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--cpn-accent)]">
+              Créer une demande <ChevronLeft size={13} className="rotate-180" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView('withdrawal')}
+            className="cpn-card group p-5 text-left transition hover:-translate-y-0.5"
+            data-accent="gold"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-500">Sécurité</p>
-                <p className="font-semibold text-white text-xs">Transactions vérifiées</p>
+                <p className="cpn-kicker cpn-kicker--accent"><ArrowDownCircle size={12} /> Retrait · min. 100 HTG</p>
+                <h2 className="mt-2 text-lg font-black">Sortir votre solde</h2>
+                <p className="cpn-small mt-1">Le montant est bloqué jusqu’à la validation du retrait.</p>
               </div>
+              <span className="grid size-11 place-items-center rounded-2xl border border-amber-300/20 bg-amber-300/10 text-amber-200">
+                <ArrowDownCircle size={22} />
+              </span>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--cpn-gold)]">
+              Créer une demande <ChevronLeft size={13} className="rotate-180" />
+            </span>
+          </button>
+        </div>
+      )}
+
+      {view !== 'menu' && !method && (
+        <section className="cpn-card cpn-card__pad">
+          <SectionHeading
+            kicker="Mode de paiement"
+            title="Choisissez votre opérateur"
+            action={
+              <button type="button" onClick={() => setView('menu')} className="cpn-btn cpn-btn--sm">
+                Retour
+              </button>
+            }
+          />
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {FINANCE_PAYMENT_METHODS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMethod(m)}
+                className="cpn-card flex items-center justify-between px-4 py-4 text-left transition hover:border-[var(--cpn-accent)]/40"
+              >
+                <span className={`text-base font-black ${m === 'MonCash' ? 'text-rose-300' : 'text-emerald-300'}`}>{m}</span>
+                <span className="grid size-9 place-items-center rounded-xl bg-white/5 text-white/50"><Smartphone size={17} /></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {view === 'deposit' && method && (
+        <form onSubmit={handleDeposit} className="cpn-card cpn-card__pad space-y-5" data-accent="emerald">
+          <SectionHeading
+            kicker={`Dépôt via ${method}`}
+            title="Preuve de paiement"
+            action={
+              <button type="button" onClick={() => setMethod(null)} className="cpn-btn cpn-btn--sm">
+                Changer
+              </button>
+            }
+          />
+          <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+            <p className="cpn-kicker">Numéro récepteur</p>
+            <button
+              type="button"
+              onClick={() => copyToClipboard(adminNumbers[method])}
+              className="mt-2 flex w-full items-center justify-between rounded-xl border border-emerald-300/20 bg-emerald-300/8 px-4 py-3 text-left"
+            >
+              <span className="text-base font-bold tracking-wider text-white">{adminNumbers[method]}</span>
+              {copied ? <CheckCircle2 size={18} className="text-emerald-300" /> : <Copy size={18} className="text-white/40" />}
+            </button>
+            <p className="cpn-small mt-2">Envoyez le montant exact, puis importez la capture du reçu.</p>
+          </div>
+
+          <div>
+            <label htmlFor="deposit-amount" className="cpn-kicker">Montant (HTG)</label>
+            <input
+              id="deposit-amount"
+              type="number"
+              min={MIN_DEPOSIT_AMOUNT}
+              step="any"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="cpn-input mt-2"
+              placeholder="Ex : 50"
+            />
+          </div>
+
+          <label className="flex cursor-pointer flex-col items-center rounded-2xl border border-dashed border-white/15 bg-black/20 p-6 text-center transition hover:border-emerald-300/40">
+            <Upload size={24} className="mb-2 text-emerald-300" />
+            <span className="text-[11px] font-bold text-white/65">
+              {file ? file.name : 'Importer le reçu (JPG, PNG, WEBP · max. 5 Mo)'}
+            </span>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={handleFileChange} className="hidden" />
+          </label>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={() => setMethod(null)} className="cpn-btn cpn-btn--ghost flex-1">Annuler</button>
+            <button type="submit" disabled={issubmitting} className="cpn-btn cpn-btn--gold flex-1">
+              {issubmitting ? <Loader2 className="animate-spin" size={16} /> : 'Envoyer la demande'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {view === 'withdrawal' && method && (
+        <form onSubmit={handleWithdrawal} className="cpn-card cpn-card__pad space-y-5" data-accent="gold">
+          <SectionHeading
+            kicker={`Retrait via ${method}`}
+            title="Informations de réception"
+            action={
+              <button type="button" onClick={() => setMethod(null)} className="cpn-btn cpn-btn--sm">
+                Changer
+              </button>
+            }
+          />
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="withdraw-amount" className="cpn-kicker">Montant (HTG)</label>
+              <button type="button" onClick={() => setAmount(availableBalance.toString())} className="text-[10px] font-bold text-amber-200 underline">
+                Tout retirer
+              </button>
+            </div>
+            <input
+              id="withdraw-amount"
+              type="number"
+              min={MIN_WITHDRAWAL_AMOUNT}
+              step="any"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="cpn-input mt-2"
+              placeholder="Ex : 150"
+            />
+            <p className="cpn-small mt-1">Minimum {MIN_WITHDRAWAL_AMOUNT} HTG. Le montant est bloqué jusqu’à validation.</p>
+          </div>
+
+          <div>
+            <label htmlFor="withdraw-phone" className="cpn-kicker">Numéro récepteur</label>
+            <div className="relative mt-2 flex items-center">
+              <Smartphone className="absolute left-4 text-white/35" size={18} />
+              <span className="absolute left-11 text-sm font-bold text-white/45">+509</span>
+              <input
+                id="withdraw-phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={8}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                className="cpn-input pl-24"
+                placeholder="0000 0000"
+              />
             </div>
           </div>
 
-          {(profile?.locked_balance ?? 0) > 0 && (
-            <div className="relative mt-5 flex items-center gap-2 rounded-[1.2rem] border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.25em] text-amber-300">
-              <Clock size={14} />
-              {profile?.locked_balance} HTG bloqués • en attente de validation
-            </div>
-          )}
-        </motion.section>
-
-        {/* Menu principal */}
-        {view === 'menu' && (
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.05 }}
-            className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4"
-          >
-            <button
-              type="button"
-              onClick={() => setView('deposit')}
-              className="group relative overflow-hidden rounded-[2rem] border border-emerald-400/30 bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-cyan-500/10 p-6 text-left shadow-[0_20px_60px_rgba(16,185,129,0.16)] transition-all duration-200 hover:-translate-y-1 active:scale-[0.99]"
-            >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.16),_transparent_35%)]" />
-              <div className="relative flex items-start justify-between">
-                <div>
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.3em] text-emerald-300">
-                    <ArrowUpCircle size={14} /> Dépôt rapide (Min 25 HTG)
-                  </div>
-                  <h3 className="text-xl font-black tracking-tight text-white uppercase">Ajouter des fonds</h3>
-                  <p className="mt-2 max-w-xs text-sm text-slate-300">Faire une demande de dépôt à partir de 25 HTG seulement.</p>
-                </div>
-                <div className="rounded-2xl border border-emerald-400/30 bg-slate-950/40 p-3 text-emerald-400">
-                  <ArrowUpCircle size={24} />
-                </div>
-              </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={() => setMethod(null)} className="cpn-btn cpn-btn--ghost flex-1">Annuler</button>
+            <button type="submit" disabled={issubmitting} className="cpn-btn cpn-btn--gold flex-1">
+              {issubmitting ? <Loader2 className="animate-spin" size={16} /> : 'Demander le retrait'}
             </button>
+          </div>
+        </form>
+      )}
 
-            <button
-              type="button"
-              onClick={() => setView('withdrawal')}
-              className="group relative overflow-hidden rounded-[2rem] border border-amber-400/20 bg-slate-900/80 p-6 text-left shadow-[0_20px_60px_rgba(2,6,23,0.3)] transition-all duration-200 hover:-translate-y-1 active:scale-[0.99]"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.3em] text-amber-300">
-                    <ArrowDownCircle size={14} /> Retrait instantané (Min 100 HTG)
-                  </div>
-                  <h3 className="text-xl font-black tracking-tight text-white uppercase">Sortir votre solde</h3>
-                  <p className="mt-2 max-w-xs text-sm text-slate-400">Faire une demande de retrait à partir de 100 HTG.</p>
-                </div>
-                <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 p-3 text-amber-400">
-                  <ArrowDownCircle size={24} />
-                </div>
-              </div>
-            </button>
-          </motion.div>
-        )}
-
-        {/* Choix du mode de paiement */}
-        {(view === 'deposit' || view === 'withdrawal') && !method && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mt-5 rounded-[2rem] border border-white/10 bg-slate-900/70 p-5 shadow-[0_20px_60px_rgba(2,6,23,0.3)] backdrop-blur-2xl"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.35em] text-emerald-400">Mode de paiement</p>
-                <h3 className="mt-1 text-lg font-black text-white uppercase">Sélectionnez un opérateur</h3>
-              </div>
-              <div className="rounded-full border border-emerald-400/20 bg-emerald-500/10 p-2 text-emerald-400">
-                <ShieldCheck size={18} />
-              </div>
+      <section className="cpn-card cpn-card__pad">
+        <SectionHeading kicker="Sécurité" title="Comment ça marche" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[
+            { icon: <Upload size={18} />, title: '1. Vous envoyez', text: 'Montant, opérateur et preuve de paiement.' },
+            { icon: <ShieldCheck size={18} />, title: '2. Nous vérifions', text: 'La direction contrôle la transaction côté serveur.' },
+            { icon: <CheckCircle2 size={18} />, title: '3. Le solde bouge', text: 'Crédit ou retrait journalisé, historique conservé.' },
+          ].map((step) => (
+            <div key={step.title} className="rounded-2xl border border-white/8 bg-white/3 p-4">
+              <span className="grid size-9 place-items-center rounded-xl bg-[var(--cpn-accent)]/10 text-[var(--cpn-accent)]">{step.icon}</span>
+              <p className="mt-3 text-xs font-bold">{step.title}</p>
+              <p className="cpn-small mt-1">{step.text}</p>
             </div>
-            <div className="space-y-3">
-              {FINANCE_PAYMENT_METHODS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMethod(m)}
-                  className="flex w-full items-center justify-between rounded-[1.3rem] border border-white/10 bg-slate-950/60 px-5 py-4 text-left transition-all duration-200 hover:border-emerald-400/40 hover:bg-slate-800/80 active:scale-[0.99]"
-                >
-                  <span className={`text-base font-black ${m === 'MonCash' ? 'text-[#CC1011]' : 'text-emerald-400'}`}>{m}</span>
-                  <div className="rounded-2xl bg-white/5 p-2 text-slate-400">
-                    <Smartphone size={18} />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        )}
+          ))}
+        </div>
+      </section>
 
-        {/* Formulaire de Dépôt */}
-        {view === 'deposit' && method && (
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            onSubmit={handleDeposit}
-            className="mt-5 space-y-5 rounded-[2rem] border border-emerald-400/20 bg-slate-900/70 p-5 shadow-[0_24px_80px_rgba(16,185,129,0.13)] backdrop-blur-2xl sm:p-6"
-          >
-            <div className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">Dépôt via {method}</p>
-                  <h3 className="mt-1 text-lg font-black text-white">Numéro du compte récepteur</h3>
-                </div>
-                <div className="rounded-2xl bg-emerald-500/10 p-3 text-emerald-400">
-                  <Wallet size={18} />
-                </div>
-              </div>
-              <div
-                onClick={() => copyToClipboard(adminNumbers[method])}
-                className="mt-4 flex cursor-pointer items-center justify-between rounded-[1.2rem] border border-emerald-400/30 bg-emerald-500/10 px-4 py-3.5 transition-all duration-200 hover:bg-emerald-500/20 active:scale-[0.99]"
-              >
-                <span className="text-base font-bold tracking-wider text-white">{adminNumbers[method]}</span>
-                {copied ? <CheckCircle2 size={18} className="text-emerald-400" /> : <Copy size={18} className="text-slate-400" />}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 ml-1">Montant à déposer (HTG)</label>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Min. 25 HTG
-                </span>
-              </div>
-              <input
-                type="number"
-                min={MIN_DEPOSIT_AMOUNT}
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-[1.2rem] border border-white/10 bg-slate-950/70 px-4 py-4 text-base font-black text-emerald-400 outline-none transition-all focus:border-emerald-400/50"
-                placeholder="Ex: 50"
-              />
-            </div>
-
-            <label className="flex w-full flex-col items-center rounded-[1.5rem] border border-dashed border-white/15 bg-slate-950/60 p-6 text-center cursor-pointer transition-all duration-200 hover:border-emerald-400/40">
-              <Upload size={24} className="mb-2 text-emerald-400" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300">
-                {file ? file.name : 'Importer le reçu ou capture d\'écran (Max 5Mo)'}
-              </span>
-              <input 
-                type="file" 
-                accept="image/jpeg,image/png,image/webp,image/heic" 
-                onChange={handleFileChange} 
-                className="hidden" 
-              />
-            </label>
-
-            <div className="flex gap-3 pt-2">
-              <button 
-                type="button" 
-                onClick={() => setMethod(null)} 
-                className="flex-1 rounded-[1.2rem] border border-white/10 bg-slate-950/70 py-4 text-xs font-black uppercase tracking-widest text-slate-300 transition-all duration-200 hover:bg-slate-800/70"
-              >
-                Annuler
-              </button>
-              <button 
-                type="submit" 
-                disabled={issubmitting} 
-                className="flex-1 rounded-[1.2rem] bg-gradient-to-r from-emerald-500 to-cyan-500 py-4 text-xs font-black uppercase tracking-widest text-slate-950 shadow-[0_20px_40px_rgba(16,185,129,0.2)] transition-all duration-200 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {issubmitting ? <Loader2 className="mx-auto animate-spin" /> : 'Confirmer le Dépôt'}
-              </button>
-            </div>
-          </motion.form>
-        )}
-
-        {/* Formulaire de Retrait */}
-        {view === 'withdrawal' && method && (
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            onSubmit={handleWithdrawal}
-            className="mt-5 space-y-5 rounded-[2rem] border border-amber-400/20 bg-slate-900/70 p-5 shadow-[0_24px_80px_rgba(245,158,11,0.12)] backdrop-blur-2xl sm:p-6"
-          >
-            <div className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">Retrait via {method}</p>
-                  <h3 className="mt-1 text-lg font-black text-white uppercase">Informations de réception</h3>
-                </div>
-                <div className="rounded-2xl bg-amber-500/10 p-3 text-amber-400">
-                  <ArrowDownCircle size={18} />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 ml-1">Montant à retirer (HTG)</label>
-                <div className="flex gap-2">
-                  <button 
-                    type="button" 
-                    onClick={() => setAmount(availableBalance.toString())}
-                    className="text-[9px] font-black uppercase text-amber-400 underline"
-                  >
-                    Tout retirer
-                  </button>
-                  <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                    Min. 100 HTG
-                  </span>
-                </div>
-              </div>
-              <input
-                type="number"
-                min={MIN_WITHDRAWAL_AMOUNT}
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-[1.2rem] border border-white/10 bg-slate-950/70 px-4 py-4 text-base font-black text-amber-400 outline-none transition-all focus:border-amber-400/50"
-                placeholder="Ex: 150"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 ml-1">Numéro Récepteur</label>
-              <div className="relative flex items-center">
-                <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 z-10" size={18} />
-                <span className="absolute left-11 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm z-10 select-none">
-                  +509
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                  className="w-full rounded-[1.2rem] border border-white/10 bg-slate-950/70 py-4 pl-24 pr-4 text-base font-bold text-white outline-none transition-all focus:border-amber-400/50"
-                  placeholder="0000 0000"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2">
-              <button 
-                type="button" 
-                onClick={() => setMethod(null)} 
-                className="flex-1 rounded-[1.2rem] border border-white/10 bg-slate-950/70 py-4 text-xs font-black uppercase tracking-widest text-slate-300 transition-all duration-200 hover:bg-slate-800/70"
-              >
-                Annuler
-              </button>
-              <button 
-                type="submit" 
-                disabled={issubmitting} 
-                className="flex-1 rounded-[1.2rem] bg-amber-400 py-4 text-xs font-black uppercase tracking-widest text-slate-950 transition-all duration-200 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {issubmitting ? <Loader2 className="mx-auto animate-spin" /> : 'Confirmer le Retrait'}
-              </button>
-            </div>
-          </motion.form>
-        )}
-      </div>
-    </main>
+      <p className="text-center text-[10px] text-white/30">
+        Les demandes sont traitées manuellement. Aucun solde n’est modifié sans validation serveur.
+      </p>
+    </div>
   );
 }

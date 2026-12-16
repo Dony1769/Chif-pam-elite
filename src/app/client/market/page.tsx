@@ -564,7 +564,7 @@ export default function MarketPage() {
                       <div className="grid grid-cols-2 gap-2 text-left text-[11px] text-slate-400">
                         <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
                           <p className="font-semibold text-white">
-                            {formatAmount(cost)} 💎
+                            {formatAmount(cost)} <Gem size={12} className="inline" aria-hidden="true" />
                           </p>
                           <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-slate-500">Prix</p>
                         </div>
@@ -585,7 +585,7 @@ export default function MarketPage() {
                           <Loader2 className="animate-spin" size={14} />
                         ) : (
                           <>
-                            {formatAmount(cost)} 💎
+                            {formatAmount(cost)} <Gem size={12} className="inline" aria-hidden="true" />
                             <ArrowRight size={14} />
                           </>
                         )}

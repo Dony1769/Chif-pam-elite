@@ -43,14 +43,11 @@ export async function updateArenaStats(
     .eq('challenge_id', challengeId);
 }
 
-export async function creditCP(supabase: any, userId: string, amount: number, reason: string) {
+export async function creditCP(_supabase: unknown, _userId: string, amount: number, reason: string) {
   if (amount <= 0) return { success: true };
-  return supabase.rpc('jouer_partie_cp', {
-    p_user_id: userId,
-    p_mise_cp: 0,
-    p_gain_cp: amount,
-    p_jeu_nom: reason,
-  });
+  const { startCpGame, settleCpGame } = await import('@/lib/cp-game');
+  const ticket = await startCpGame('quick-calc-reward', 0, 5, reason);
+  return settleCpGame(ticket.ticket_id, amount);
 }
 
 export async function logGameStatistics(

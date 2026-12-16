@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';  
 import { APP_ROUTES, isAdminRole, isAgentRole } from '@/lib/auth-routing';
 import { signOutAndClearClientSession } from '@/lib/client-session';
-import { ClientAppShell } from '@/components/ui/app-shell';
+import { ChifPamShell } from '@/components/chifpam/ChifPamShell';
+import './chifpam-next.css';
 import { EmailVerificationGate } from '@/components/auth/EmailVerificationGate';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
   
@@ -96,5 +97,5 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     return <EmailVerificationGate onVerified={() => setEmailVerified(true)} />;
   }
 
-  return <ClientAppShell>{children}</ClientAppShell>;
+  return <ChifPamShell>{children}</ChifPamShell>;
 }  

@@ -345,29 +345,14 @@ export default function ProfilePage() {
         return;
       }
 
-      const { data: coupon, error: couponError } = await supabase
-        .from('coupons')
-        .select('id, amount, is_active')
-        .eq('code', cleanCode)
-        .eq('is_active', true)
-        .single();
-
-      if (couponError || !coupon) throw new Error("Code invalide ou expiré.");
-
-      const { error: redemptionError } = await supabase
-        .from('coupon_redemptions')
-        .insert({ user_id: user.id, coupon_id: coupon.id });
-
-      if (redemptionError) throw new Error("Vous avez déjà utilisé ce coupon.");
-
-      const { error: rpcError } = await supabase.rpc('increment_balance', { 
-        user_id: user.id, 
-        amount: coupon.amount 
+      const { data: redeemed, error: rpcError } = await supabase.rpc('redeem_coupon', {
+        p_code: cleanCode,
       });
-      
-      if (rpcError) throw new Error("Erreur lors de la créditation du solde.");
 
-      showToast(`Succès ! +${coupon.amount} HTG ajoutés 🎉`);
+      if (rpcError) throw new Error(rpcError.message || "Code invalide ou déjà utilisé.");
+      const amount = Number((redeemed as { amount?: number } | null)?.amount ?? 0);
+
+      showToast(`Succès ! +${amount} HTG ajoutés 🎉`);
       setCouponCode('');
       await fetchCompleteData();
     } catch (err: unknown) {
@@ -573,7 +558,7 @@ export default function ProfilePage() {
 
           <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
             <div className={`relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 bg-linear-to-br from-slate-900 to-slate-950 ${getBorderColorStyle(levelPerks?.border_color)}`}>
-              <span className="text-4xl">{profile?.avatar || GAME_PASS_AVATARS[0]}</span>
+              <span className="text-3xl font-black tracking-tight text-white/85">{(profile?.username || 'CP').slice(0, 2).toUpperCase()}</span>
               <div className="absolute -bottom-1 -right-1 rounded-full border border-emerald-400/30 bg-slate-950 p-1.5 shadow-md">
                 <Crown size={14} className="text-amber-300" />
               </div>

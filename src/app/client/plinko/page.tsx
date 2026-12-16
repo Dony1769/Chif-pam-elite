@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import { ChevronLeft, History as HistoryIcon, AlertTriangle, Coins, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { resolveGameEconomy } from '@/lib/game-economy';
+import { settleCpGame } from '@/lib/cp-game';
 import { NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
 
 // --- CONFIGURATION DU JEU ---
@@ -40,6 +40,7 @@ interface Ball {
   trail: Array<{ x: number; y: number; life: number }>;
   drift: number;
   bounceSeed: number;
+  ticketId?: string | null;
 }
 
 interface Particle {
@@ -64,6 +65,15 @@ interface RpcJouerResult {
   message?: string;
 }
 
+interface PlinkoDropResponse {
+  ticket_id: string;
+  path: number[];
+  final_pos: number;
+  multiplier: number;
+  payout_cp: number;
+  balance: number;
+}
+
 // --- HELPER HAPTIQUE SÉCURISÉ ---
 const triggerHaptic = () => {
   if (typeof window !== 'undefined' && 'navigator' in window && 'vibrate' in navigator) {
@@ -73,30 +83,6 @@ const triggerHaptic = () => {
       // Non supporté
     }
   }
-};
-
-// --- SECURE CRYPTO SEED GENERATOR ---
-const generateSecurePath = async (rows: number): Promise<{ path: number[]; finalPos: number }> => {
-  const path: number[] = [];
-  let finalPos = 0;
-
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-    const randomBytes = new Uint8Array(rows);
-    window.crypto.getRandomValues(randomBytes);
-    for (let i = 0; i < rows; i++) {
-      const bit = randomBytes[i] % 2;
-      path.push(bit);
-      finalPos += bit;
-    }
-  } else {
-    for (let i = 0; i < rows; i++) {
-      const bit = Math.random() < 0.5 ? 0 : 1;
-      path.push(bit);
-      finalPos += bit;
-    }
-  }
-
-  return { path, finalPos };
 };
 
 export default function PlinkoElite() {
@@ -244,20 +230,22 @@ export default function PlinkoElite() {
             setHistory((prev) => [ball.multiplier, ...prev].slice(0, 8));
 
             if (ball.payout > 0 && userId) {
-              setJetonsCP((prev) => prev + ball.payout);
-
               if (ball.multiplier >= 2 && winSound.current) {
                 winSound.current.currentTime = 0;
                 winSound.current.play().catch(() => {});
               }
 
-              // Enregistrement des gains côté serveur
-              void supabase.rpc('jouer_partie_cp', {
-                p_user_id: userId,
-                p_mise_cp: 0,
-                p_gain_cp: ball.payout,
-                p_jeu_nom: `Plinko Win x${ball.multiplier}`,
-              });
+              void settleCpGame(ball.ticketId, ball.payout)
+                .then((settled) => {
+                  if (!settled) return;
+                  setJetonsCP(settled.balance);
+                  if (settled.payout_cp < ball.payout) {
+                    notify('Gain plafonné : le budget de récompenses est épuisé. Seule la mise est rendue.', 'warning');
+                  }
+                })
+                .catch((settleError) => console.error('Erreur encaissement Plinko:', settleError));
+            } else if (userId && ball.ticketId) {
+              void settleCpGame(ball.ticketId, 0).catch(() => {});
             }
           }
           ballsRef.current.splice(i, 1);
@@ -297,7 +285,7 @@ export default function PlinkoElite() {
       cameraRef.current.y += (0 - cameraRef.current.y) * 0.08;
       cameraRef.current.zoom = 1;
     }
-  }, [userId]);
+  }, [userId, notify]);
 
   const draw = useCallback(() => {
     const cvs = canvasRef.current;
@@ -433,36 +421,16 @@ export default function PlinkoElite() {
     setDropping(true);
 
     try {
-      // Réservation et déduction de la mise via la RPC Supabase
-      const { data, error } = await supabase.rpc('jouer_partie_cp', {
-        p_user_id: userId,
-        p_mise_cp: currentBet,
-        p_gain_cp: 0,
-        p_jeu_nom: 'Plinko Bet',
+      // Le serveur tire la trajectoire et fixe le gain avant l'animation.
+      const { data, error } = await supabase.rpc('chifpam_plinko_drop', {
+        p_bet: currentBet,
+        p_rows: ROWS,
       });
+      if (error) throw error;
+      const drop = data as PlinkoDropResponse | null;
+      if (!drop?.ticket_id) throw new Error('Partie Plinko indisponible.');
 
-      const result = data as RpcJouerResult | null;
-
-      if (error || !result?.success) {
-        notify('Solde insuffisant ou erreur de transaction.', 'danger');
-        return;
-      }
-
-      setJetonsCP((prev) => prev - currentBet);
-
-      // Génération de la trajectoire sécurisée cryptographiquement
-      const { path, finalPos } = await generateSecurePath(ROWS);
-      
-      const economy = resolveGameEconomy({
-        gameId: 'plinko',
-        bet: currentBet,
-        finalPos,
-        multiplier: MULTIPLIERS_16[finalPos] ?? 0.1,
-        difficulty: 'intermédiaire',
-        bonusMultiplier: 1,
-        jackpotMultiplier: 1,
-        specialEventMultiplier: 1,
-      });
+      setJetonsCP(drop.balance);
 
       const cvs = canvasRef.current;
       if (cvs) {
@@ -470,16 +438,17 @@ export default function PlinkoElite() {
           id: Math.random().toString(36).slice(2, 11),
           x: cvs.width / 2,
           y: PYRAMID_TOP - 20,
-          path,
+          path: drop.path,
           currentRow: 0,
           progress: 0,
-          payout: economy.payout,
-          multiplier: economy.multiplier,
-          finalPos,
+          payout: drop.payout_cp,
+          multiplier: drop.multiplier,
+          finalPos: drop.final_pos,
           isProcessed: false,
           trail: [],
           drift: (Math.random() - 0.5) * 2.2,
           bounceSeed: Math.random() * Math.PI * 2,
+          ticketId: drop.ticket_id,
         };
         ballsRef.current.push(newBall);
       }

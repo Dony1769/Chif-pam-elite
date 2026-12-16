@@ -123,21 +123,15 @@ export default function PlayZone() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Session expirée");
 
-      const { data: mise, error: miseError } = await supabase
-        .from('mises')
-        .insert({
-          user_id: user.id,
-          tirage_id: session.id,
-          chiffre_choisi: selectedNumber,
-          montant: montantNum,
-          multiplicateur_moment: session.multiplicateur,
-          status: 'en_attente'
-        })
-        .select().single();
+      const { data: placed, error: miseError } = await supabase.rpc('place_lottery_bet', {
+        p_tirage_id: session.id,
+        p_number: selectedNumber,
+        p_amount: montantNum,
+      });
 
       if (miseError) throw miseError;
-
-      await supabase.rpc('increment_balance', { user_id: user.id, amount: -montantNum });
+      const mise = (placed as { mise?: Mise } | null)?.mise ?? null;
+      if (!mise) throw new Error("Mise non enregistrée.");
 
       setLastTicket(mise);
       setMontant("");

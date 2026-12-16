@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gem, Bomb, Coins, Loader2, ChevronLeft, Zap, TrendingUp, ShieldAlert, Lock, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { resolveGameEconomy } from '@/lib/game-economy';
+import { startCpGame, settleCpGame } from '@/lib/cp-game';
 import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
 
 // --- HELPER HAPTIQUE SÉCURISÉ ---
@@ -89,6 +90,7 @@ export default function MinesElite() {
 
   // --- REFS CRITIQUES DE SÉCURITÉ ---
   const lockedBetRef = useRef<number>(0);
+  const ticketRef = useRef<string | null>(null);
   const isProcessingRef = useRef<boolean>(false);
   const rawMinePositionsRef = useRef<number[]>([]);
   const sessionSaltRef = useRef<string>('');
@@ -212,18 +214,13 @@ export default function MinesElite() {
     setStatus('ended');
 
     try {
-      if (winAmount > 0 && userId) {
-        const { error: payoutError } = await supabase.rpc('jouer_partie_cp', {
-          p_user_id: userId,
-          p_mise_cp: 0,
-          p_gain_cp: winAmount,
-          p_jeu_nom: 'Mines Cashout'
-        });
-
-        if (payoutError) {
+      if (userId) {
+        try {
+          const settled = await settleCpGame(ticketRef.current, winAmount);
+          ticketRef.current = null;
+          if (settled) setJetonsCP(settled.balance);
+        } catch (payoutError) {
           console.error('Erreur crédit gains:', payoutError);
-        } else {
-          setJetonsCP(prev => prev + winAmount);
         }
       }
 
@@ -297,20 +294,9 @@ export default function MinesElite() {
     try {
       lockedBetRef.current = finalBet;
 
-      const { data: ok, error } = await supabase.rpc('jouer_partie_cp', { 
-        p_user_id: userId,
-        p_mise_cp: finalBet,
-        p_gain_cp: 0,
-        p_jeu_nom: 'Mines Elite'
-      });
-
-      const rpcResult = ok as RpcJouerPartieResult | null;
-
-      if (error || !rpcResult?.success) {
-        throw new Error(error?.message || 'Fonds insuffisants ou erreur de transaction.');
-      }
-
-      setJetonsCP(prev => prev - finalBet);
+      const ticket = await startCpGame('mines', finalBet, 3, 'mines');
+      ticketRef.current = ticket.ticket_id;
+      setJetonsCP(ticket.balance);
 
       const salt = generateSessionSalt();
       sessionSaltRef.current = salt;

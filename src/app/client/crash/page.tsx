@@ -23,22 +23,32 @@ interface GameSettingData {
   maintenance_msg: string | null;
 }
 
-interface RecentGameData {
-  crash_point: number;
-}
-
 // Retours de la fonction RPC Supabase
 interface RpcCreateGameResponse {
   success: boolean;
   message?: string;
-  crash_point?: number;
   game_id?: string;
+  balance?: number;
+  started_at?: string;
+}
+
+interface RpcStatusResponse {
+  status: 'running' | 'crashed' | 'collected';
+  crashed: boolean;
+  collected: boolean;
+  multiplier: number;
+  crash_point?: number;
+  payout?: number;
 }
 
 interface RpcCashoutResponse {
   success: boolean;
   message?: string;
+  crashed?: boolean;
+  crash_point?: number;
   payout?: number;
+  multiplier?: number;
+  balance?: number;
 }
 
 // Helper Haptique sécurisé
@@ -67,7 +77,7 @@ export default function CrashElite() {
   const [userId, setUserId] = useState<string | null>(null);
 
   // Historique & Stats de session
-  const [history, setHistory] = useState<number[]>([1.05, 1.32, 1.10, 2.10, 1.15]);
+  const [history, setHistory] = useState<number[]>([]);
   const [sessionGains, setSessionGains] = useState<number>(0);
 
   const [isMaintenance, setIsMaintenance] = useState<boolean>(false);
@@ -76,8 +86,8 @@ export default function CrashElite() {
   // REFS TECHNIQUE & SÉCURITÉ
   const multRef = useRef<number>(1.0);
   const requestRef = useRef<number | null>(null);
+  const pollRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
-  const crashAtRef = useRef<number>(1.0);
   const gameBoxRef = useRef<HTMLDivElement>(null);
   
   const lockedBetRef = useRef<number>(0);
@@ -116,17 +126,10 @@ export default function CrashElite() {
           setMaintMsg(setting.maintenance_msg || "Maintenance en cours.");
         }
 
-        // Charger l'historique récent
-        const { data: recentGames } = await supabase
-          .from('crash_games')
-          .select('crash_point')
-          .eq('status', 'crashed')
-          .order('created_at', { ascending: false })
-          .limit(6)
-          .returns<RecentGameData[]>();
-        
-        if (recentGames && recentGames.length > 0 && isMounted) {
-          setHistory(recentGames.map(g => Number(g.crash_point || 1.0)));
+        // Charger l'historique public récent (RPC sans identité)
+        const { data: recentGames } = await supabase.rpc('chifpam_crash_history', { p_limit: 6 });
+        if (Array.isArray(recentGames) && recentGames.length > 0 && isMounted) {
+          setHistory(recentGames.map((g: { crash_point: number }) => Number(g.crash_point || 1.0)));
         }
       } catch (error) {
         console.error("Erreur lors de l'initialisation du jeu:", error);
@@ -138,6 +141,7 @@ export default function CrashElite() {
     return () => {
       isMounted = false;
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
+      if (pollRef.current) window.clearInterval(pollRef.current);
       if (gameBoxRef.current) gsap.killTweensOf(gameBoxRef.current);
     };
   }, []);
@@ -159,9 +163,9 @@ export default function CrashElite() {
   }, []);
 
   // --- FONCTION ENCAISSER (CASHOUT) ---
-  const collect = useCallback(async (forcedMult?: number) => {
+  const collect = useCallback(async () => {
     if (status !== 'running' || !gameId || loading || isProcessingRef.current || !userId) return;
-    
+
     isProcessingRef.current = true;
     setLoading(true);
 
@@ -169,30 +173,51 @@ export default function CrashElite() {
       cancelAnimationFrame(requestRef.current);
       requestRef.current = null;
     }
-    
-    const targetMult = forcedMult ? Number(forcedMult.toFixed(2)) : Number(multRef.current.toFixed(2));
+    if (pollRef.current) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
 
     try {
-      // Appel de la procédure stockée RPC Supabase
-      const { data, error: rpcErr } = await supabase.rpc('encaissez_partie_crash', {
-        p_game_id: gameId,
-        p_user_id: userId,
-        p_claimed_multiplier: targetMult
+      // Le serveur recalcule le multiplicateur depuis son propre horodatage.
+      const { data, error: rpcErr } = await supabase.rpc('chifpam_crash_cashout', {
+        p_game_id: gameId
       });
 
       const result = data as RpcCashoutResponse | null;
 
-      if (rpcErr || !result?.success) {
-        throw new Error(result?.message || "Erreur de validation de l'encaissement.");
+      if (rpcErr) {
+        throw new Error(rpcErr.message || "Erreur de validation de l'encaissement.");
+      }
+
+      if (!result?.success) {
+        if (result?.crashed) {
+          const crashPoint = Number(result.crash_point ?? multRef.current);
+          setMult(crashPoint);
+          multRef.current = crashPoint;
+          setStatus('crashed');
+          setHistory(prev => [crashPoint, ...prev].slice(0, 6));
+          triggerCrashAnimation();
+          notify(result.message || "Le vol a crashé avant l'encaissement.", 'warning');
+          return;
+        }
+        throw new Error(result?.message || "Le vol a crashé avant l'encaissement.");
       }
 
       const payout = Number(result.payout ?? 0);
       const netGain = payout - lockedBetRef.current;
+      const expected = Math.floor(lockedBetRef.current * Number(result.multiplier ?? 1));
 
       triggerHaptic([10, 30, 20, 60]);
-      setJetonsCP(prev => prev + payout);
+      setJetonsCP(prev => Number(result.balance ?? (prev + payout)));
       setSessionGains(prev => prev + netGain);
+      setMult(Number(result.multiplier ?? multRef.current));
       setStatus('collected');
+      if (payout < expected) {
+        notify('Gain plafonné : le budget de récompenses est épuisé. Seule la mise est rendue.', 'warning');
+      } else if (netGain > 0) {
+        notify(`+${netGain} CP encaissés.`, 'success');
+      }
 
     } catch (e: unknown) {
       const errMessage = e instanceof Error ? e.message : "Erreur lors du retrait.";
@@ -202,41 +227,57 @@ export default function CrashElite() {
       setLoading(false);
       isProcessingRef.current = false;
     }
-  }, [status, gameId, loading, userId]);
+  }, [status, gameId, loading, userId, triggerCrashAnimation]);
 
-  // --- BOUCLE DU JEU (MONTÉE ACCÉLÉRÉE) ---
+  // --- ÉTAT SERVEUR (le crash n'est jamais décidé par le navigateur) ---
+  const pollStatus = useCallback(async (id: string) => {
+    const { data, error } = await supabase.rpc('chifpam_crash_status', { p_game_id: id });
+    if (error) return;
+    const result = data as RpcStatusResponse | null;
+    if (!result) return;
+
+    if (result.crashed) {
+      if (pollRef.current) {
+        window.clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+      if (requestRef.current) {
+        cancelAnimationFrame(requestRef.current);
+        requestRef.current = null;
+      }
+      const crashPoint = Number(result.crash_point ?? result.multiplier ?? 1);
+      setMult(crashPoint);
+      multRef.current = crashPoint;
+      setStatus('crashed');
+      setHistory(prev => [crashPoint, ...prev].slice(0, 6));
+      triggerCrashAnimation();
+    } else if (result.collected) {
+      if (pollRef.current) {
+        window.clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    } else if (typeof result.multiplier === 'number') {
+      multRef.current = result.multiplier;
+    }
+  }, [triggerCrashAnimation]);
+
+  // --- BOUCLE D'AFFICHAGE (le serveur reste l'arbitre) ---
   const gameLoop = useCallback((time: number) => {
     if (!startTimeRef.current) startTimeRef.current = time;
     const elapsed = (time - startTimeRef.current) / 1000;
-    
-    const currentMult = Math.max(1.0, Number((1.0 + Math.pow(elapsed / 2, 2.2)).toFixed(2))); 
 
-    if (currentMult >= crashAtRef.current) {
-      if (requestRef.current) cancelAnimationFrame(requestRef.current);
-      requestRef.current = null;
-      
-      const finalCrashPoint = crashAtRef.current;
-      setMult(finalCrashPoint);
-      multRef.current = finalCrashPoint;
-      setStatus('crashed');
-      triggerCrashAnimation();
-      
-      setHistory(prev => [finalCrashPoint, ...prev.slice(0, 5)]);
+    const currentMult = Math.max(1.0, Number((1.0 + Math.pow(elapsed / 2, 2.2)).toFixed(2)));
 
-      if (gameId) {
-        supabase.from('crash_games').update({ status: 'crashed' }).eq('id', gameId).then();
-      }
-
-    } else if (autoCashout >= 1.01 && currentMult >= autoCashout) {
+    if (autoCashout >= 1.01 && currentMult >= autoCashout) {
       setMult(autoCashout);
       multRef.current = autoCashout;
-      collect(autoCashout); 
+      collect();
     } else {
       multRef.current = currentMult;
       setMult(currentMult);
       requestRef.current = requestAnimationFrame(gameLoop);
     }
-  }, [triggerCrashAnimation, autoCashout, collect, gameId]);
+  }, [autoCashout, collect]);
 
   // --- DÉMARRER UNE PARTIE ---
   const start = async () => {
@@ -260,26 +301,27 @@ export default function CrashElite() {
       lockedBetRef.current = finalBet;
 
       // Appel RPC Supabase
-      const { data, error: rpcErr } = await supabase.rpc('creer_partie_crash', {
-        p_user_id: userId,
-        p_bet_amount: finalBet
+      const { data, error: rpcErr } = await supabase.rpc('chifpam_crash_start', {
+        p_bet: finalBet
       });
 
       const res = data as RpcCreateGameResponse | null;
 
-      if (rpcErr || !res?.success || !res.crash_point || !res.game_id) {
+      if (rpcErr || !res?.success || !res.game_id) {
         throw new Error(res?.message || "Erreur d'initialisation de la partie.");
       }
 
-      setJetonsCP(prev => Math.max(0, prev - finalBet)); 
-      
-      crashAtRef.current = Number(res.crash_point);
+      setJetonsCP(Number(res.balance ?? Math.max(0, jetonsCP - finalBet)));
       setGameId(res.game_id);
-      
+      setMult(1.0);
+      multRef.current = 1.0;
+      startTimeRef.current = null;
       setStatus('running');
       isProcessingRef.current = false;
       setLoading(false);
 
+      if (pollRef.current) window.clearInterval(pollRef.current);
+      pollRef.current = window.setInterval(() => void pollStatus(res.game_id as string), 700);
       requestRef.current = requestAnimationFrame(gameLoop);
 
     } catch (error: unknown) {
@@ -360,7 +402,9 @@ export default function CrashElite() {
         <div className="flex items-center gap-2 overflow-x-auto py-1 px-2 bg-slate-950/60 border border-white/5 rounded-2xl no-scrollbar">
           <History size={14} className="text-slate-500 shrink-0 ml-1" />
           <div className="flex items-center gap-1.5">
-            {history.map((val, idx) => (
+            {history.length === 0 ? (
+              <span className="px-2 text-[10px] text-slate-500">Aucun crash récent</span>
+            ) : history.map((val, idx) => (
               <span 
                 key={idx} 
                 className={`text-[11px] font-black px-2.5 py-1 rounded-lg border ${

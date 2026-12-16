@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldAlert, Unlock, Lock, ChevronLeft, Loader2, ServerOff, Coins, Sparkles, Delete } from 'lucide-react';
 import { NeonGameShell } from '@/components/game/NeonGameShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
+import { startCpGame, settleCpGame } from '@/lib/cp-game';
 
 // --- INTERFACES & TYPES ---
 interface ProfileLike {
@@ -196,6 +197,7 @@ function QuickCalcGameContent() {
   const [shakeAnswer, setShakeAnswer] = useState(false);
 
   const lockedBetRef = useRef(0);
+  const ticketRef = useRef<string | null>(null);
   const isProcessingRef = useRef(false);
   const lastTickTimeRef = useRef<number>(0);
   const gameStateRef = useRef({ multiplier: 0.2, gameId: null as string | null, questionsAnswered: 0 });
@@ -263,16 +265,9 @@ function QuickCalcGameContent() {
     try {
       lockedBetRef.current = effectiveFee;
 
-      const { data: result, error: rpcError } = await supabase.rpc('jouer_partie_cp', {
-        p_user_id: profile?.id,
-        p_mise_cp: effectiveFee,
-        p_gain_cp: 0,
-        p_jeu_nom: challengeId ? 'Arena: Quick Calc' : 'Quick Calc Solo',
-      });
-
-      if (rpcError || !result?.success) {
-        throw new Error(result?.message || 'Erreur lors de la déduction des CP');
-      }
+      const ticket = await startCpGame('laser-vault', effectiveFee, 3, 'quick-calc');
+      ticketRef.current = ticket.ticket_id;
+      setProfile((prev) => prev ? { ...prev, jetons_cp: ticket.balance } : prev);
 
       const { data: game, error: gameErr } = await supabase
         .from('vault_games')
@@ -320,6 +315,8 @@ function QuickCalcGameContent() {
 
     try {
       if (challengeId) {
+        await settleCpGame(ticketRef.current, 0);
+        ticketRef.current = null;
         const { data: currentAttempt } = await supabase
           .from('challenge_attempts')
           .select('total_score, attempts_count')
@@ -340,13 +337,12 @@ function QuickCalcGameContent() {
           .eq('user_id', profile.id)
           .eq('challenge_id', challengeId);
       } else {
-        if (gainFinal > 0) {
-          await supabase.rpc('jouer_partie_cp', {
-            p_user_id: profile.id,
-            p_mise_cp: 0,
-            p_gain_cp: gainFinal,
-            p_jeu_nom: 'Quick Calc Win',
-          });
+        try {
+          const settled = await settleCpGame(ticketRef.current, gainFinal);
+          ticketRef.current = null;
+          if (settled) setProfile((prev) => prev ? { ...prev, jetons_cp: settled.balance } : prev);
+        } catch (settleError) {
+          console.error('Erreur encaissement Quick Calc:', settleError);
         }
       }
 

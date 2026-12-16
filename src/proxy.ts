@@ -41,7 +41,8 @@ export async function proxy(request: NextRequest) {
   const isAdminRoute = pathname.startsWith('/admin-chif-pam');
   const isAgentRoute = pathname.startsWith('/agent');
   const isCsfRoute = pathname.startsWith('/csfmmph');
-  if (!isAdminRoute && !isAgentRoute && !isCsfRoute) return NextResponse.next();
+  const isClientRoute = pathname.startsWith('/client');
+  if (!isAdminRoute && !isAgentRoute && !isCsfRoute && !isClientRoute) return NextResponse.next();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return NextResponse.next();
   }
@@ -67,6 +68,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   if (!user) return NextResponse.redirect(new URL('/connexion', request.url));
+  if (isClientRoute) return response;
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
   const role = profile?.role;
@@ -76,5 +78,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin-chif-pam/:path*', '/agent/:path*', '/csfmmph/:path*'],
+  matcher: ['/admin-chif-pam/:path*', '/agent/:path*', '/csfmmph/:path*', '/client/:path*'],
 };

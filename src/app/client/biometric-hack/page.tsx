@@ -18,6 +18,7 @@ import {
 import { resolveGameEconomy } from '@/lib/game-economy';
 import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
+import { startCpGame, settleCpGame } from '@/lib/cp-game';
 
 // --- TYPAGES TYPESCRIPT STRICTS ---
 interface UserProfile {
@@ -175,6 +176,7 @@ function BiometricGameContent() {
 
   // --- REFS POUR ACCÈS ATOMIQUE ---
   const lockedBetRef = useRef<number>(0);
+  const ticketRef = useRef<string | null>(null);
   const isProcessingRef = useRef<boolean>(false);
   const gameStateRef = useRef({ multiplier: 0.5, gameId: null as string | null, sessionsSolved: 0 });
 
@@ -314,16 +316,9 @@ function BiometricGameContent() {
     try {
       lockedBetRef.current = finalFee;
 
-      const { data: result, error: rpcError } = await supabase.rpc('jouer_partie_cp', {
-        p_user_id: profile.id, 
-        p_mise_cp: finalFee, 
-        p_gain_cp: 0, 
-        p_jeu_nom: 'Biometric Start'
-      });
-
-      if (rpcError || !result?.success) {
-        throw new Error(result?.message || "Erreur lors du prélèvement des CP.");
-      }
+      const ticket = await startCpGame('biometric', finalFee, 3, 'biometric');
+      ticketRef.current = ticket.ticket_id;
+      setProfile((prev) => prev ? { ...prev, jetons_cp: ticket.balance } : prev);
 
       const { data: game, error: gameErr } = await supabase
         .from('biometric_games')
@@ -429,13 +424,14 @@ function BiometricGameContent() {
           p_challenge_id: challengeId, 
           p_score: currentSolved * 10
         });
-      } else if (gainFinal > 0) {
-        await supabase.rpc('jouer_partie_cp', {
-          p_user_id: profile.id, 
-          p_mise_cp: 0, 
-          p_gain_cp: gainFinal, 
-          p_jeu_nom: 'Biometric Cashout'
-        });
+      } else {
+        try {
+          const settled = await settleCpGame(ticketRef.current, gainFinal);
+          ticketRef.current = null;
+          if (settled) setProfile((prev) => prev ? { ...prev, jetons_cp: settled.balance } : prev);
+        } catch (settleError) {
+          console.error('Erreur encaissement Biometric:', settleError);
+        }
       }
 
       await supabase

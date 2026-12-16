@@ -449,6 +449,7 @@ function LoginFormContent() {
 
                 <DSInput
                   id="login-phone"
+                  aria-label="Numéro de téléphone"
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel"
@@ -511,6 +512,7 @@ function LoginFormContent() {
 
                 <DSInput
                   id="login-password"
+                  aria-label="Mot de passe"
                   type={
                     showPassword
                       ? "text"

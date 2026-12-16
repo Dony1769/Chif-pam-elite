@@ -437,3 +437,27 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 
 - Le fichier proxy est `src/proxy.ts` (pas `middleware.ts`).
 - `params` et `searchParams` sont asynchrones dans les pages.
+
+## ChifPam Next (refonte 2026)
+
+- Shell client : `src/components/chifpam/ChifPamShell.tsx`, styles `src/app/client/chifpam-next.css`.
+  Accueil hybride `/client/home`, arcade `/client/arcade`, arène `/client/arena`, sponsors
+  `/client/sponsors`, classements `/client/leaderboard`, communauté `/client/social`.
+- Économie CP : `cp_ledger` est la source de vérité ; tout crédit passe par `cp_credit` et un bucket
+  de `cp_budget` (`user_rewards`, `creator`, `platform`). Ne jamais écrire `profiles.jetons_cp`
+  directement pour une récompense.
+- Budget : les gains de jeu sont plafonnés par `user_rewards` et par `cp_daily_profit_cap`
+  (500 CP/jour par défaut). Les jeux affichent un message si le budget est épuisé.
+- Jeux serveur : Crash (`chifpam_crash_start/status/cashout/history`) et Plinko
+  (`chifpam_plinko_drop`) calculent le résultat côté SQL. Les autres jeux legacy restent bornés
+  par `cp_game_start` / `cp_game_settle` et le plafond quotidien.
+- Arène : RPC `arena_*` (duel, ffa3, team2v2/team3v3, défis, salles privées, matchmaking).
+  Les mises sont débitées à l'inscription ; `_arena_finish` prélève 10 % de rake, redistribue 90 %.
+  Les réponses sont validées par `arena_submit_answer` (jamais côté client).
+- Revenus : `finance_record_revenue` répartit le net éligible 65 % créateurs / 25 % utilisateurs /
+  10 % plateforme. `_finance_recompute` alimente `user_rewards` en CP. Console `/admin-chif-pam/revenue`.
+- Publicité : `ad_start_session`, `ad_mark_return`, `ad_set_consent`, `ad_postback_reward`.
+  Le Direct Link Monetag ne crédite aucun CP ; seul un postback signé (`/api/ads/postback`,
+  `MONETAG_POSTBACK_SECRET`) crédite le format récompensé. Popunder uniquement après consentement.
+- Migrations de la refonte : `20261230120000` à `20261230196000`. Vérifier
+  `supabase_migrations.schema_migrations` avant tout push sur `main`.

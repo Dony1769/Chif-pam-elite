@@ -46,6 +46,7 @@ type ShellNavItem = {
 const adminItems: ShellNavItem[] = [
   { href: "/admin-chif-pam/dashboard", label: "Dashboard", icon: <LayoutDashboard size={18} /> },
   { href: "/admin-chif-pam/analytics", label: "Analytics", icon: <BarChart3 size={18} /> },
+  { href: "/admin-chif-pam/revenue", label: "Revenus & marge", icon: <WalletCards size={18} /> },
   { href: "/admin-chif-pam/challenges", label: "Défis", icon: <Trophy size={18} /> },
   { href: "/admin-chif-pam/coupon", label: "Coupons", icon: <Ticket size={18} /> },
   { href: "/admin-chif-pam/demandes", label: "Demandes", icon: <Wallet size={18} /> },

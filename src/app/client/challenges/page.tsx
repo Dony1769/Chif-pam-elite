@@ -200,30 +200,11 @@ export default function ArenaPage() {
     setEntryLoading(challenge.id);
 
     try {
-      const { data: rpcData, error: rpcError } = await supabase.rpc("enter_challenge", {
+      const { data: rpcData, error: rpcError } = await supabase.rpc("chifpam_enter_challenge", {
         p_challenge_id: challenge.id,
-        p_user_id: profile.id,
       });
 
-      if (rpcError && rpcError.code === "PGRST202") {
-        const { error: attemptError } = await supabase.from("challenge_attempts").upsert(
-          {
-            challenge_id: challenge.id,
-            user_id: profile.id,
-            last_attempt_at: new Date().toISOString(),
-          },
-          { onConflict: "challenge_id,user_id" }
-        );
-
-        if (attemptError) throw attemptError;
-
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .update({ jetons_cp: profile.jetons_cp - fee })
-          .eq("id", profile.id);
-
-        if (profileError) throw profileError;
-      } else if (rpcError) {
+      if (rpcError) {
         throw rpcError;
       } else if (rpcData && !rpcData.success) {
         setErrorMessage(rpcData.message || "Impossible de valider l'entrée.");

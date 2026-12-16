@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getGameEconomySettings } from '@/lib/game-economy';
+import { startCpGame, settleCpGame } from '@/lib/cp-game';
 import { NeonGameShell } from '@/components/game/NeonGameShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 
@@ -100,6 +101,7 @@ function QuizGameContent() {
 
   // --- REFS POUR INTÉGRITÉ ET PERFORMANCE ---
   const lockedBetRef = useRef<number>(0);
+  const ticketRef = useRef<string | null>(null);
   const isProcessingRef = useRef<boolean>(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -256,15 +258,8 @@ function QuizGameContent() {
       const finalFee = challengeId ? Number(challengeFee) : Math.floor(betCP);
       lockedBetRef.current = finalFee;
 
-      const { data: result, error: payError } = await supabase.rpc('jouer_partie_cp', {
-        p_user_id: profile.id,
-        p_mise_cp: finalFee,
-        p_gain_cp: 0,
-        p_jeu_nom: challengeId ? `Challenge Quiz: ${challengeId}` : 'Quiz Elite Hardcore'
-      });
-
-      if (payError) throw new Error(payError.message);
-      if (!result?.success) throw new Error(result?.message || "Erreur lors du débit de la mise.");
+      const ticket = await startCpGame(challengeId ? 'quiz_challenge' : 'quiz', finalFee, 3, 'quiz');
+      ticketRef.current = ticket.ticket_id;
 
       if (challengeId) {
         await supabase.from('challenge_attempts').upsert({
@@ -329,13 +324,16 @@ function QuizGameContent() {
           p_challenge_id: challengeId,
           p_score: sessionScore 
         });
-      } else if (gainCP > 0) {
-        await supabase.rpc('jouer_partie_cp', {
-          p_user_id: profile.id,
-          p_mise_cp: 0,
-          p_gain_cp: gainCP,
-          p_jeu_nom: 'Quiz Victory / Encaissement'
-        });
+      } else {
+        try {
+          const settled = await settleCpGame(ticketRef.current, gainCP);
+          ticketRef.current = null;
+          if (settled && profile?.id) {
+            setProfile((prev) => prev ? { ...prev, jetons_cp: settled.balance } : prev);
+          }
+        } catch (settleError) {
+          console.error('Erreur encaissement quiz:', settleError);
+        }
       }
 
       await supabase.from('quiz_games').update({ 
