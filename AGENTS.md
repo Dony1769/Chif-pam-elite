@@ -466,7 +466,7 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Publicité : `ad_start_session`, `ad_mark_return`, `ad_set_consent`, `ad_postback_reward`.
   Le Direct Link Monetag ne crédite aucun CP ; seul un postback signé (`/api/ads/postback`,
   `MONETAG_POSTBACK_SECRET`) crédite le format récompensé. Popunder uniquement après consentement.
-- Migrations de la refonte : `20261230120000` à `20261230208000`. Vérifier
+- Migrations de la refonte : `20261230120000` à `20261230209000`. Vérifier
   `supabase_migrations.schema_migrations` avant tout push sur `main`.
 
 
@@ -500,3 +500,15 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   sans budget, la mise peut être rendue mais aucun profit n’est créé.
 - L’ancien Quiz OpenTDB côté client est remplacé par `/client/quiz` + `QuizGame`.
   `practice` reste uniquement sur Biometric et Laser.
+
+
+## Journal et durcissement RLS (2026-12-30)
+
+- `/client/history` est reconstruit : journal HTG (transactions + `chifpam_wallet_ledger`) et CP
+  (`cp_ledger`), filtres Tout/HTG/CP, résumé entrées/sorties, abonnement Realtime aux transactions.
+- Migration `20261230209000` : suppression des politiques historiques dangereuses.
+  `transactions` : lecture limitée au propriétaire ou admin, mise à jour admin uniquement.
+  `mises` : lecture admin + propriétaire, mise à jour admin uniquement.
+  `tirages` : administration réservée à `is_admin()` (lecture publique conservée).
+  `notifications` : insertion publique supprimée, mise à jour limitée au propriétaire.
+- Vérification : une requête anon sur `transactions` ou `mises` renvoie `[]`, un PATCH anon est refusé.
