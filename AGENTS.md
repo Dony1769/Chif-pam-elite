@@ -546,3 +546,18 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 
 - Si `cp_budget_public().remaining_cp = 0`, le bouton de réclamation est désactivé et la page
   explique que la cagnotte doit être réapprovisionnée ; aucun CP n’est créé.
+
+
+## Profil et privilèges de colonnes (2026-12-30)
+
+- `/client/profile` est reconstruit : vitrine, niveau/XP, CP/HTG/diamants, édition du pseudonyme,
+  du titre, de l’avatar et de la visibilité, changement de mot de passe, coupon, parrainage,
+  déconnexion.
+- Migration `20261230210000` : `UPDATE`/`INSERT` globaux révoqués sur `profiles` pour
+  `anon`/`authenticated`. Seules `username`, `avatar_url`, `title`, `public_profile` restent
+  modifiables par le propriétaire. Les soldes, rôles, bannissements et VIP passent uniquement par
+  les RPC `security definer` ou le service_role.
+- Migration `20261230211000` : `profiles.password` (vestige) n’est plus lisible par `anon`/
+  `authenticated` ; les colonnes utiles restent accordées. La colonne n’est pas supprimée.
+- Vérification : PATCH `jetons_cp`, `balance`, `role`, `is_banned` → 403 ; PATCH `username`/
+  `avatar_url` → 204 ; SELECT `password`/`*` → 403 ; SELECT explicite → 200.

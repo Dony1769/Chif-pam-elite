@@ -227,7 +227,7 @@ export default function FinancePage() {
         .maybeSingle();
 
       if (!userProfile) {
-        await supabase.from('profiles').insert([{ id: user.id, balance: 0, locked_balance: 0 }]);
+        throw new Error('Profil introuvable. Contactez le support ChifPam.');
       }
 
       const rawExt = file.name.split('.').pop() || 'png';
