@@ -519,3 +519,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - `/client/notifications` est reconstruit : filtres Tout / Non lues / Défis / Récompenses,
   marquage lu individuel et global, Realtime sur `notifications`, liens directs vers l’Arène.
 - L’ancienne page de 2 000 lignes est remplacée par `NotificationsExperience`.
+
+
+## Connexion (2026-12-30)
+
+- `/connexion` est reconstruit dans l’identité v3 (fond nuit, halos, carte glass, formulaire
+  téléphone + mot de passe). La logique est conservée : résolution téléphone → email,
+  vérification `is_banned` / rôle, redirection `getHomeRouteForRole`.
+- Le CSS de la refonte est importé par `src/app/connexion/layout.tsx`.
