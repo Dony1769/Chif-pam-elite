@@ -583,3 +583,12 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   le solde de départ est 0. Le téléphone vient des metadata avec repli sur `auth.users.phone`.
 - `/connexion` tente l'email résolu, puis le téléphone directement si le compte n'a pas d'email
   (comptes legacy phone-only).
+
+
+## Loterie (2026-12-30)
+
+- `/client/play` est reconstruit : tirage ouvert, chiffres visibles, mise, gain potentiel, mises du
+  joueur, état vide honnête quand aucun tirage n’est ouvert.
+- La mise appelle `place_lottery_bet(p_tirage_id, p_number, p_amount)` : l’ancien appel omettait
+  `p_tirage_id`, donc PostgREST ne trouvait pas la fonction.
+- La lecture passe par `tirages_public` ; le chiffre gagnant n’est jamais envoyé au client.
