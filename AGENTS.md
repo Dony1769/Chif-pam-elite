@@ -448,9 +448,16 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   directement pour une récompense.
 - Budget : les gains de jeu sont plafonnés par `user_rewards` et par `cp_daily_profit_cap`
   (500 CP/jour par défaut). Les jeux affichent un message si le budget est épuisé.
-- Jeux serveur : Crash (`chifpam_crash_start/status/cashout/history`) et Plinko
-  (`chifpam_plinko_drop`) calculent le résultat côté SQL. Les autres jeux legacy restent bornés
-  par `cp_game_start` / `cp_game_settle` et le plafond quotidien.
+- Jeux serveur : Crash (`chifpam_crash_start/status/cashout/history`), Plinko
+  (`chifpam_plinko_drop`) et Mines (`chifpam_mines_start/reveal/cashout/forfeit`,
+  table `chifpam_mines_tickets`) calculent le résultat côté SQL. Le client Mines ne fournit
+  ni position de mine ni gain.
+- `cp_game_settle` exige une ligne `cp_game_results` serveur pour Plinko/Mines/Crash ; sans elle,
+  le gain est nul. Les jeux legacy (Quiz, Biometric, Laser Vault) sont en **mode entraînement** :
+  la mise est rendue, aucun profit n'est crédité, badge + bandeau explicites.
+- Routes de jeu immersives : `ChifPamShell` ne rend ni sidebar ni topbar ni barre mobile pour
+  `/client/crash`, `plinko`, `mines`, `quiz`, `biometric-hack`, `laser-vault`, `squidglass`,
+  `hell-elevator`, `uno`. Ne pas réintroduire la navigation du shell dans ces pages.
 - Arène : RPC `arena_*` (duel, ffa3, team2v2/team3v3, défis, salles privées, matchmaking).
   Les mises sont débitées à l'inscription ; `_arena_finish` prélève 10 % de rake, redistribue 90 %.
   Les réponses sont validées par `arena_submit_answer` (jamais côté client).
@@ -459,5 +466,5 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Publicité : `ad_start_session`, `ad_mark_return`, `ad_set_consent`, `ad_postback_reward`.
   Le Direct Link Monetag ne crédite aucun CP ; seul un postback signé (`/api/ads/postback`,
   `MONETAG_POSTBACK_SECRET`) crédite le format récompensé. Popunder uniquement après consentement.
-- Migrations de la refonte : `20261230120000` à `20261230196000`. Vérifier
+- Migrations de la refonte : `20261230120000` à `20261230199000`. Vérifier
   `supabase_migrations.schema_migrations` avant tout push sur `main`.

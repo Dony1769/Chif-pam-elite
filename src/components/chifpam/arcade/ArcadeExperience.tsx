@@ -32,7 +32,7 @@ export function ArcadeExperience({ jetonsCp, level }: { jetonsCp: number; level:
             <p className="cpn-kicker cpn-kicker--accent"><Gamepad2 size={12} /> Arcade ChifPam</p>
             <h1 className="cpn-h1 mt-3">Huit terrains.<br />Une seule session.</h1>
             <p className="cpn-lead mt-4 max-w-xl">
-              Des jeux courts, lisibles et réglés côté serveur. Chaque partie ouvre un ticket,
+              Des jeux courts, lisibles, avec ticket et plafond. Chaque partie ouvre un ticket,
               chaque gain est plafonné, chaque CP est journalisé.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2">
