@@ -1314,6 +1314,7 @@
 
   .cpn-card,
   .cpn-glass {
+    isolation: auto;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: linear-gradient(155deg, rgba(20, 25, 38, 0.82), rgba(10, 14, 22, 0.78));
