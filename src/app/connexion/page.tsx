@@ -91,11 +91,11 @@ function LoginContent() {
         body: JSON.stringify({ phone: normalizePhoneNumber(`+509${phone}`) }),
       });
       const resolved = (await resolveResponse.json()) as { success?: boolean; email?: string; message?: string };
-      if (!resolveResponse.ok || !resolved.success || !resolved.email) {
-        throw new Error(resolved.message || 'Numéro ou mot de passe incorrect.');
-      }
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email: resolved.email, password });
-      if (authError) throw authError;
+      const credentials = resolved.success && resolved.email
+        ? { email: resolved.email, password }
+        : { phone: normalizePhoneNumber(`+509${phone}`), password };
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword(credentials);
+      if (authError) throw new Error(resolved.message || authError.message);
       const user = authData?.user;
       if (!user) throw new Error('Impossible de créer la session.');
       const { data: profile, error: profileError } = await supabase

@@ -575,3 +575,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   lisent la table via la politique `is_admin()`.
 - Vérification : anon `tirages` → `[]` ; anon `tirages_public` → lignes sans gagnant ;
   service_role `tirages` → gagnant présent.
+
+
+## Inscription sans bonus et login téléphone (2026-12-30)
+
+- Migration `20261230215000` : les triggers d'inscription ne créent plus 10 HTG de bienvenue ;
+  le solde de départ est 0. Le téléphone vient des metadata avec repli sur `auth.users.phone`.
+- `/connexion` tente l'email résolu, puis le téléphone directement si le compte n'a pas d'email
+  (comptes legacy phone-only).
