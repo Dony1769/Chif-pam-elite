@@ -534,3 +534,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Le bandeau global ne dit plus « gains CP désactivés » : il distingue les jeux autoritaires
   (Crash, Plinko, Mines, Quiz, Arène) des modes d’entraînement (Biometric, Laser).
 - `PAGE_TITLES` couvre Notifications, Quiz, Jeu, Chat et Classement.
+
+
+## Récompenses (2026-12-30)
+
+- `/client/rewards` est reconstruit : calendrier du mois, série, niveau/XP, diamants, CP.
+- La page lit la vraie colonne `daily_rewards_config.amount` (l’ancienne lisait `reward_amount`,
+  absente du schéma, et affichait donc des bonus à 0).
+- La réclamation utilise `claim_calendar_reward(p_user_id)` et met à jour CP, diamants, XP et niveau.
