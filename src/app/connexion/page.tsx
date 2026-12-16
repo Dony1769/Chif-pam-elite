@@ -143,7 +143,7 @@ function LoginContent() {
         <Link href="/inscription" className="cpn-btn cpn-btn--ghost cpn-btn--sm">Créer un compte <ArrowRight size={13} /></Link>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-4 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pt-10">
+      <main className="relative z-10 mx-auto grid min-h-[calc(100vh-88px)] w-full max-w-6xl items-center gap-8 px-5 pb-16 pt-4 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pt-10">
         <section className="hidden lg:block">
           <p className="cpn-kicker cpn-kicker--accent"><Sparkles size={12} /> Espace personnel</p>
           <h1 className="mt-4 text-5xl font-black leading-[1.02] tracking-[-0.05em] text-white xl:text-6xl">

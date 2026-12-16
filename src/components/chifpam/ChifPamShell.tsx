@@ -90,6 +90,11 @@ const PAGE_TITLES: Array<[string, string]> = [
   ['/client/rewards', 'Récompenses'],
   ['/client/challenges', 'Défis'],
   ['/client/history', 'Historique'],
+  ['/client/notifications', 'Notifications'],
+  ['/client/quiz', 'Quiz Insights'],
+  ['/client/play', 'Jeu'],
+  ['/client/chat', 'Chat'],
+  ['/client/rank', 'Classement'],
   ['/client/vip', 'VIP'],
   ['/client/profile', 'Profil'],
   ['/client/help', 'Aide'],
@@ -322,7 +327,7 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
         <div className="cpn-ambient" aria-hidden="true" />
         {practice ? (
           <div className="cpn-practice-banner" role="status">
-            Mode entraînement · gains CP désactivés · Crash, Plinko, Mines et l’Arène paient les gains
+            Gains CP validés côté serveur · Crash, Plinko, Mines, Quiz et l’Arène · Biometric & Laser : entraînement
           </div>
         ) : null}
         {children}

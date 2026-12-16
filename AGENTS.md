@@ -527,3 +527,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   téléphone + mot de passe). La logique est conservée : résolution téléphone → email,
   vérification `is_banned` / rôle, redirection `getHomeRouteForRole`.
 - Le CSS de la refonte est importé par `src/app/connexion/layout.tsx`.
+
+
+## Bandeau et titres (2026-12-30)
+
+- Le bandeau global ne dit plus « gains CP désactivés » : il distingue les jeux autoritaires
+  (Crash, Plinko, Mines, Quiz, Arène) des modes d’entraînement (Biometric, Laser).
+- `PAGE_TITLES` couvre Notifications, Quiz, Jeu, Chat et Classement.
