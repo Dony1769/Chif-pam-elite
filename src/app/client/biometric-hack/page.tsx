@@ -16,7 +16,8 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { resolveGameEconomy } from '@/lib/game-economy';
-import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
+import { AnimatedCounter, ProgressBar } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import { startCpGame, settleCpGame } from '@/lib/cp-game';
 
@@ -470,17 +471,17 @@ function BiometricGameContent() {
 
   if (status === 'maintenance') {
     return (
-      <NeonGameShell accent="amber" className="h-screen">
+      <GameTableShell game="biometric" title="Biometric Lab" accent="amber" className="h-screen">
         <div className="flex h-screen items-center justify-center p-8 text-center text-amber-500 font-black uppercase italic tracking-wider flex-col gap-4">
           <AlertTriangle size={64} className="animate-bounce text-amber-400" />
           <p className="text-xl">{maintenanceMsg}</p>
         </div>
-      </NeonGameShell>
+      </GameTableShell>
     );
   }
 
   return (
-    <NeonGameShell accent="emerald" className="h-screen font-sans select-none">
+    <GameTableShell game="biometric" title="Biometric Lab" accent="emerald" className="h-screen font-sans select-none">
       
       {/* EN-TÊTE UX / SOLDE */}
       <div className="flex items-center justify-between border-b border-white/10 bg-black/40 px-5 py-4 backdrop-blur-xl z-50">
@@ -722,7 +723,7 @@ function BiometricGameContent() {
           </motion.div>
         )}
       </AnimatePresence>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }
 

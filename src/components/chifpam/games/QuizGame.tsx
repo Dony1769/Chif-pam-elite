@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Brain, CheckCircle2, Coins, Loader2, RotateCcw, Sparkles, Timer, Trophy, XCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { GameTableDock } from '@/components/game/GameTableDock';
 
 type Question = {
   id: string;
@@ -199,6 +200,7 @@ export function QuizGame() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
+      <GameTableDock game="quiz" title="Quiz Insights" floating />
       <div className="flex items-center justify-between gap-3">
         <Link href="/client/arcade" className="cpn-btn cpn-btn--ghost cpn-btn--sm">
           <ArrowLeft size={14} /> Arcade

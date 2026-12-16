@@ -6,7 +6,8 @@ import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import { ChevronLeft, History as HistoryIcon, AlertTriangle, Coins, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { settleCpGame } from '@/lib/cp-game';
-import { NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
+import { ProgressBar } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 
 // --- CONFIGURATION DU JEU ---
 const ROWS = 16;
@@ -463,7 +464,7 @@ export default function PlinkoElite() {
   if (!isMounted) return null;
 
   return (
-    <NeonGameShell accent="emerald" className="min-h-screen flex flex-col font-black uppercase italic overflow-x-hidden">
+    <GameTableShell game="plinko" title="Plinko Matrix" accent="emerald" className="min-h-screen flex flex-col font-black uppercase italic overflow-x-hidden">
       {isMaintenance && (
         <div className="absolute inset-0 z-[100] backdrop-blur-md bg-black/80 flex items-center justify-center p-6 text-center">
           <div className="max-w-md rounded-[2.5rem] border-2 border-amber-500/50 bg-[#151c2c] p-8 shadow-[0_0_50px_rgba(245,158,11,0.2)]">
@@ -574,6 +575,6 @@ export default function PlinkoElite() {
 
         </div>
       </div>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }

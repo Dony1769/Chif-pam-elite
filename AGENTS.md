@@ -659,3 +659,25 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   concurrencer le chapitre « Votre vitrine » ; la grille est en `items-start`.
 - Vérifier `overflow-x = 0` à 360/390 px et l’absence de `backdrop-filter` sur mobile
   après toute retouche de cette couche.
+
+## Tables de jeu (2026-12-31)
+
+- Migration `20261231000000_chifpam_game_tables.sql` : `cp_game_tables`, `cp_game_table_seats`,
+  RPC `cp_table_create/join/get/start/close/leave/list`. Elle est déjà appliquée en production
+  et enregistrée dans `supabase_migrations.schema_migrations`.
+- Une table est **amicale** : aucune mise CP, aucun paiement CP. Le score live est la variation
+  nette de `profiles.jetons_cp` depuis l’arrivée au siège. La clôture fige le score, classe les
+  sièges et attribue de l’XP (60/40/25/10). Une table de moins de 2 sièges, non lancée, ou
+  au-delà du plafond de 120 XP/jour n’attribue rien.
+- `GameTableShell` (`src/components/game/`) remplace `NeonGameShell` sur Crash, Plinko, Mines,
+  Biometric, Laser et Squid. `GameTableDock` est aussi monté en flottant sur Quiz. UNO et l’Arène
+  gardent leurs tables natives. Le dock desktop est une rail fixe à droite ; en dessous de
+  1180 px il devient un onglet latéral + feuille modale.
+- L’URL porte `?table=CODE` : `cp_table_join` est idempotent, le dock rafraîchit le payload toutes
+  les 5 s. Créer/Rejoindre/Lancer/Clôturer/Quitter passent uniquement par les RPC.
+- `/client/arcade` liste les tables `open`/`live` des six dernières heures via `cp_table_list`.
+- RLS : lecture des tables/sièges pour `authenticated`, écritures uniquement par les RPC
+  `security definer`. Ne jamais écrire `cp_game_table_seats` depuis le client.
+- Le score ne doit pas devenir une source de CP : pour une table récompensée en CP, il faudra
+  un résultat serveur par jeu (`cp_game_results`) et une nouvelle migration ; ne pas réutiliser
+  le delta de solde pour distribuer de l’argent.

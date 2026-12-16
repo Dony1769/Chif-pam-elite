@@ -37,7 +37,7 @@ export const GAME_CATALOG: GameDef[] = [
     accent: 'amber',
     category: 'Analyse',
     badge: 'Tendance',
-    modes: ['Solo', 'Tournoi'],
+    modes: ['Solo', 'Table'],
     featured: true,
   },
   {
@@ -49,7 +49,7 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'target',
     accent: 'blue',
     category: 'Exploration',
-    modes: ['Solo'],
+    modes: ['Solo', 'Table'],
     featured: true,
   },
   {
@@ -62,7 +62,7 @@ export const GAME_CATALOG: GameDef[] = [
     accent: 'emerald',
     category: 'Stratégie',
     badge: 'Chaud',
-    modes: ['Solo'],
+    modes: ['Solo', 'Table'],
     featured: true,
   },
   {
@@ -75,7 +75,7 @@ export const GAME_CATALOG: GameDef[] = [
     accent: 'violet',
     category: 'Savoir',
     badge: 'Populaire',
-    modes: ['Solo', 'Défi'],
+    modes: ['Solo', 'Défi', 'Table'],
     featured: true,
   },
   {
@@ -89,7 +89,7 @@ export const GAME_CATALOG: GameDef[] = [
     category: 'Réflexes',
     badge: 'Nouveau',
     practice: true,
-    modes: ['Solo', 'Défi'],
+    modes: ['Solo', 'Défi', 'Table'],
   },
   {
     id: 'laser',
@@ -101,7 +101,7 @@ export const GAME_CATALOG: GameDef[] = [
     accent: 'orange',
     category: 'Précision',
     practice: true,
-    modes: ['Solo', 'Défi'],
+    modes: ['Solo', 'Défi', 'Table'],
   },
   {
     id: 'squidglass',
@@ -112,7 +112,7 @@ export const GAME_CATALOG: GameDef[] = [
     icon: 'layers',
     accent: 'rose',
     category: 'Agilité',
-    modes: ['Solo'],
+    modes: ['Solo', 'Table'],
   },
   {
     id: 'uno',

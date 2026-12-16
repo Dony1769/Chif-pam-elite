@@ -1,18 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { ArrowRight, Coins, Filter, Gamepad2, Search, ShieldCheck, Swords, Users, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Coins, Filter, Gamepad2, RefreshCw, Search, ShieldCheck, Swords, Users, Zap } from 'lucide-react';
 import { ARENA_MODES, GAME_CATALOG } from '@/lib/chifpam/catalog';
 import { GameCard } from '@/components/chifpam/GameCard';
 import { Pill, Reveal, SectionHeading } from '@/components/chifpam/ui';
 import { GameGlyph } from '@/components/chifpam/icons';
+import { supabase } from '@/lib/supabase';
+import { type GameTableSummary, tableModeLabel } from '@/lib/game-table';
 
 const CATEGORIES = ['Tous', ...Array.from(new Set(GAME_CATALOG.map((game) => game.category)))];
 
 export function ArcadeExperience({ jetonsCp, level }: { jetonsCp: number; level: number }) {
   const [category, setCategory] = useState('Tous');
   const [query, setQuery] = useState('');
+  const [tables, setTables] = useState<GameTableSummary[]>([]);
+  const [tablesLoading, setTablesLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase.rpc('cp_table_list', { p_limit: 6 }).then(({ data, error }) => {
+      if (!alive) return;
+      if (!error && data) setTables(data as GameTableSummary[]);
+      setTablesLoading(false);
+    });
+    return () => { alive = false; };
+  }, []);
 
   const games = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -91,6 +105,48 @@ export function ArcadeExperience({ jetonsCp, level }: { jetonsCp: number; level:
             />
           </div>
         </div>
+      </Reveal>
+
+      <Reveal>
+        <SectionHeading
+          kicker="Tables ouvertes"
+          title="Jouez à plusieurs, sans mise CP"
+          action={<button type="button" onClick={() => { setTablesLoading(true); void supabase.rpc('cp_table_list', { p_limit: 6 }).then(({ data }) => { if (data) setTables(data as GameTableSummary[]); setTablesLoading(false); }); }} className="cpn-btn cpn-btn--sm"><RefreshCw size={12} /> Rafraîchir</button>}
+        />
+        {tablesLoading ? (
+          <div className="cpn-card cpn-quiet cpn-card__pad text-center"><p className="cpn-small">Chargement des tables…</p></div>
+        ) : tables.length === 0 ? (
+          <div className="cpn-card cpn-quiet cpn-card__pad">
+            <p className="text-sm font-bold text-white/75">Aucune table ouverte pour l’instant.</p>
+            <p className="cpn-small mt-1">Lancez un jeu et ouvrez une table : vos amis pourront rejoindre avec un code à six caractères.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/client/crash" className="cpn-btn cpn-btn--sm">Ouvrir Signal Growth <ArrowRight size={12} /></Link>
+              <Link href="/client/uno" className="cpn-btn cpn-btn--sm">Salon UNO <ArrowRight size={12} /></Link>
+            </div>
+          </div>
+        ) : (
+          <div className="cpn-grid cpn-grid--3">
+            {tables.map((table) => {
+              const game = GAME_CATALOG.find((item) => item.id === table.game);
+              return (
+                <Link key={table.code} href={`${game?.href ?? '/client/arcade'}?table=${table.code}`} className="cpn-card cpn-quiet cpn-card__pad transition hover:border-[rgba(110,231,200,.28)]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="cpn-kicker">{game?.category ?? 'Table'} · {tableModeLabel(table.mode)}</p>
+                      <p className="mt-1 truncate text-sm font-black">{game?.name ?? table.game}</p>
+                    </div>
+                    <span className={`cpg-pill is-${table.status}`}>{table.status === 'live' ? 'En cours' : 'Ouverte'}</span>
+                  </div>
+                  <p className="cpn-small mt-2">Hôte : <strong className="text-white/70">{table.host}</strong></p>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="cpn-pill"><Users size={10} /> {table.seats}/{table.max_players}</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--cpn-accent)]">#{table.code}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </Reveal>
 
       <Reveal>

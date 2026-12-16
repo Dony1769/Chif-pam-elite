@@ -47,7 +47,9 @@ export function NeonGameShell({ children, accent = 'emerald', className = '' }: 
 
   return (
     <div className={`relative min-h-screen overflow-hidden bg-[#020617] text-white ${className}`}>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.10),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.08),transparent_40%)]" />
+      <div className="cp-game-felt" aria-hidden="true" />
+      <div className="cp-game-rim" aria-hidden="true" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.08),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.06),transparent_40%)]" />
       <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)', backgroundSize: '54px 54px' }} />
       <motion.div
         initial={{ opacity: 0.2, scale: 0.95 }}

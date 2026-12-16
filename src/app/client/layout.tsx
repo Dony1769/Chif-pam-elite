@@ -8,6 +8,7 @@ import { signOutAndClearClientSession } from '@/lib/client-session';
 import { ChifPamShell } from '@/components/chifpam/ChifPamShell';
 import './chifpam-next.css';
 import './chifpam-tactile.css';
+import './chifpam-games.css';
 import { EmailVerificationGate } from '@/components/auth/EmailVerificationGate';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
   

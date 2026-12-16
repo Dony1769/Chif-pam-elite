@@ -15,7 +15,8 @@ import {
   ArrowUp
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AnimatedCounter, NeonGameShell } from '@/components/game/NeonGameShell';
+import { AnimatedCounter } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 
 // --- TYPES ET INTERFACES ---
 interface Coords {
@@ -551,7 +552,7 @@ export default function GlassEliteFinal() {
   };
 
   return (
-    <NeonGameShell accent="rose" className="flex h-dvh flex-col font-black italic uppercase overflow-hidden select-none">
+    <GameTableShell game="squidglass" title="Squid Glass" accent="rose" floating className="flex h-dvh flex-col font-black italic uppercase overflow-hidden select-none">
       
       {/* MAINTENANCE OVERLAY */}
       <AnimatePresence>
@@ -704,6 +705,6 @@ export default function GlassEliteFinal() {
           </motion.div>
         )}
       </AnimatePresence>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }

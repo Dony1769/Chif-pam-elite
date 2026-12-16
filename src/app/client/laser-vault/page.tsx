@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldAlert, Unlock, Lock, ChevronLeft, Loader2, ServerOff, Coins, Sparkles, Delete } from 'lucide-react';
-import { NeonGameShell } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import { startCpGame, settleCpGame } from '@/lib/cp-game';
 
@@ -454,7 +454,7 @@ function QuickCalcGameContent() {
   }
 
   return (
-    <NeonGameShell accent="cyan" className="fixed inset-0 select-none overflow-hidden h-[100dvh]">
+    <GameTableShell game="laser" title="Laser Vault" accent="cyan" className="fixed inset-0 select-none overflow-hidden h-[100dvh]">
       {/* HEADER COMPACT */}
       <div className="z-50 flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-2.5 backdrop-blur-xl shrink-0">
         <button
@@ -611,7 +611,7 @@ function QuickCalcGameContent() {
           </motion.div>
         )}
       </AnimatePresence>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }
 

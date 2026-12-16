@@ -8,7 +8,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
-import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
+import { AnimatedCounter, ProgressBar } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 
 // --- TYPES TYPÉS STRICTEMENT ---
@@ -349,7 +350,7 @@ export default function CrashElite() {
   };
 
   return (
-    <NeonGameShell accent="amber" className="min-h-screen p-4 font-sans select-none">
+    <GameTableShell game="crash" title="Signal Growth" accent="amber" className="min-h-screen p-4 font-sans select-none">
       <div className="crash-overlay fixed inset-0 bg-rose-600 opacity-0 pointer-events-none z-50 transition-opacity" />
 
       {/* OVERLAY MAINTENANCE */}
@@ -560,6 +561,6 @@ export default function CrashElite() {
           )}
         </div>
       </main>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }

@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gem, Bomb, Coins, Loader2, ChevronLeft, Zap, TrendingUp, ShieldAlert, Lock, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { AnimatedCounter, NeonGameShell, ProgressBar } from '@/components/game/NeonGameShell';
+import { AnimatedCounter, ProgressBar } from '@/components/game/NeonGameShell';
+import { GameTableShell } from '@/components/game/GameTableShell';
 
 // --- HELPER HAPTIQUE SÉCURISÉ ---
 const triggerHaptic = (): void => {
@@ -362,7 +363,7 @@ export default function MinesElite() {
   }
 
   return (
-    <NeonGameShell accent="violet" className="min-h-screen px-3 sm:px-4 py-3 font-black italic uppercase flex flex-col items-center select-none pb-16">
+    <GameTableShell game="mines" title="Mines Grid" accent="violet" className="min-h-screen px-3 sm:px-4 py-3 font-black italic uppercase flex flex-col items-center select-none pb-16">
 
       {/* BARRE SUPÉRIEURE */}
       <div className="mb-4 flex w-full max-w-md items-center justify-between gap-2">
@@ -569,6 +570,6 @@ export default function MinesElite() {
           </div>
         )}
       </div>
-    </NeonGameShell>
+    </GameTableShell>
   );
 }
