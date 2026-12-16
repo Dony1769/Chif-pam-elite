@@ -73,6 +73,7 @@ export function RewardsExperience() {
   const [claimed, setClaimed] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState(false);
+  const [rewardsOpen, setRewardsOpen] = useState(false);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,10 +87,11 @@ export function RewardsExperience() {
     }
     const start = new Date(year, month, 1).toISOString();
     const end = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
-    const [profileResult, configResult, claimsResult] = await Promise.all([
+    const [profileResult, configResult, claimsResult, budgetResult] = await Promise.all([
       supabase.from('profiles').select('id, username, jetons_cp, diamonds, xp, level').eq('id', user.id).maybeSingle(),
       supabase.from('daily_rewards_config').select('day_number, reward_type, amount, is_milestone').lte('day_number', daysInMonth).order('day_number'),
       supabase.from('user_calendar_claims').select('day_number').eq('user_id', user.id).gte('claim_date', start).lte('claim_date', end),
+      supabase.rpc('cp_budget_public'),
     ]);
     if (profileResult.error) setError(profileResult.error.message);
     setProfile((profileResult.data ?? null) as Profile | null);
@@ -97,6 +99,7 @@ export function RewardsExperience() {
     const byDay = new Map(rows.map((row) => [row.day_number, row]));
     setConfig(Array.from({ length: daysInMonth }, (_, index) => byDay.get(index + 1) ?? fallbackConfig(index + 1)));
     setClaimed(((claimsResult.data ?? []) as Array<{ day_number: number }>).map((row) => Number(row.day_number)));
+    setRewardsOpen(Number((budgetResult.data as { remaining_cp?: number } | null)?.remaining_cp ?? 0) > 0);
     setLoading(false);
   }, [daysInMonth, month, year]);
 
@@ -123,7 +126,7 @@ export function RewardsExperience() {
   const levelProgress = Math.max(0, Math.min(100, ((xp - levelFloor) / Math.max(1, levelCeil - levelFloor)) * 100));
 
   const claim = async () => {
-    if (!profile || claiming || claimedSet.has(today)) return;
+    if (!profile || claiming || !rewardsOpen || claimedSet.has(today)) return;
     setClaiming(true);
     setError(null);
     const { data, error: rpcError } = await supabase.rpc('claim_calendar_reward', { p_user_id: profile.id });
@@ -181,9 +184,9 @@ export function RewardsExperience() {
               </div>
               <span className="grid size-12 place-items-center rounded-2xl border border-[var(--cpn-gold)]/20 bg-[var(--cpn-gold)]/10 text-[var(--cpn-gold)]"><Gift size={22} /></span>
             </div>
-            <button type="button" onClick={() => void claim()} disabled={claiming || claimedSet.has(today)} className="cpn-btn cpn-btn--gold mt-4 w-full justify-center">
-              {claiming ? <Loader2 size={14} className="animate-spin" /> : claimedSet.has(today) ? <Check size={14} /> : <Sparkles size={14} />}
-              {claimedSet.has(today) ? 'Déjà réclamé' : claiming ? 'Ouverture…' : 'Réclamer le bonus'}
+            <button type="button" onClick={() => void claim()} disabled={claiming || !rewardsOpen || claimedSet.has(today)} className={`mt-4 w-full justify-center ${rewardsOpen ? 'cpn-btn cpn-btn--gold' : 'cpn-btn'}`}>
+              {claiming ? <Loader2 size={14} className="animate-spin" /> : claimedSet.has(today) ? <Check size={14} /> : !rewardsOpen ? <Lock size={14} /> : <Sparkles size={14} />}
+              {claimedSet.has(today) ? 'Déjà réclamé' : !rewardsOpen ? 'Cagnotte à réapprovisionner' : claiming ? 'Ouverture…' : 'Réclamer le bonus'}
             </button>
             <div className="mt-4">
               <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.12em] text-white/35"><span>Progression du mois</span><span>{progress}%</span></div>
@@ -193,6 +196,15 @@ export function RewardsExperience() {
         </div>
       </section>
 
+      {!rewardsOpen ? (
+        <div className="rounded-2xl border border-amber-300/20 bg-amber-300/8 px-4 py-3">
+          <p className="text-sm font-bold text-amber-200">Cagnotte utilisateurs à réapprovisionner.</p>
+          <p className="mt-1 text-xs leading-5 text-white/55">
+            Les récompenses sont financées par les revenus réels encaissés. La cagnotte est vide :
+            aucun CP ne sera créé. La direction la réapprovisionne depuis le tableau de bord financier.
+          </p>
+        </div>
+      ) : null}
       {error ? <p className="rounded-xl border border-rose-400/20 bg-rose-400/8 px-4 py-3 text-xs text-rose-200">{error}</p> : null}
       {result?.success ? (
         <div className="rounded-2xl border border-emerald-300/20 bg-emerald-300/8 px-4 py-3">

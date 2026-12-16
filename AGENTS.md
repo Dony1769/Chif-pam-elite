@@ -542,3 +542,7 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - La page lit la vraie colonne `daily_rewards_config.amount` (l’ancienne lisait `reward_amount`,
   absente du schéma, et affichait donc des bonus à 0).
 - La réclamation utilise `claim_calendar_reward(p_user_id)` et met à jour CP, diamants, XP et niveau.
+
+
+- Si `cp_budget_public().remaining_cp = 0`, le bouton de réclamation est désactivé et la page
+  explique que la cagnotte doit être réapprovisionnée ; aucun CP n’est créé.
