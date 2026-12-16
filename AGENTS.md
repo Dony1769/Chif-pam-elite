@@ -466,5 +466,24 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Publicité : `ad_start_session`, `ad_mark_return`, `ad_set_consent`, `ad_postback_reward`.
   Le Direct Link Monetag ne crédite aucun CP ; seul un postback signé (`/api/ads/postback`,
   `MONETAG_POSTBACK_SECRET`) crédite le format récompensé. Popunder uniquement après consentement.
-- Migrations de la refonte : `20261230120000` à `20261230199000`. Vérifier
+- Migrations de la refonte : `20261230120000` à `20261230206000`. Vérifier
   `supabase_migrations.schema_migrations` avant tout push sur `main`.
+
+
+## Réseau social, portefeuille et publicités (2026-12-30)
+
+- Amis : `chifpam_friendships` (une ligne par paire, statut `pending|accepted|declined`), RLS
+  en lecture seule pour les deux parties, écritures uniquement par
+  `chifpam_friend_request/respond/remove`. Page `/client/friends` (recherche, demandes,
+  liste, défi direct). Un défi passe par `arena_send_challenge` et crée une notification.
+- Portefeuille HTG : `chifpam_wallet_ledger` journalise conversion, hold/refund de retrait et
+  ajustement admin. `chifpam_convert_cp` utilise `config_economie.taux_retrait_cp_vers_htg`
+  (minimum 17 CP) et débite les CP via `cp_debit` avant de créditer les HTG.
+- Admin : `chifpam_admin_set_balance` et `chifpam_admin_adjust_cp` exigent un motif et écrivent
+  dans le journal. `/admin-chif-pam/users` expose les boutons HTG et CP.
+- Publicités : `/admin-chif-pam/ads` + `chifpam_admin_set_ad_campaign`. Direct Link = 0 CP ;
+  format récompensé = 3 CP maximum, uniquement sur postback signé. Le service_role est accepté
+  pour ces RPC admin, les actions serveur les appellent avec la clé serveur.
+- État de production volontaire : `user_rewards` = 0, `monetag-rewarded` inactive,
+  `revenue_events` vide. Ne pas activer la campagne ni promettre des CP avant d'avoir financé
+  le bucket et configuré le postback Monetag.
