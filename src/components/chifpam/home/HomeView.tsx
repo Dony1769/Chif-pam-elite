@@ -10,7 +10,9 @@ import {
   Flame,
   Gamepad2,
   Gift,
+  LayoutGrid,
   Radio,
+  ShoppingBag,
   Shield,
   Sparkles,
   Swords,
@@ -139,6 +141,15 @@ const MODE_LABEL: Record<string, string> = {
 const FEATURED = GAME_CATALOG.filter((game) => game.featured);
 const QUICK_GAMES: GameDef[] = GAME_CATALOG.filter((game) => !game.featured).slice(0, 4);
 
+function quickIcon(label: string) {
+  if (label === 'Arcade') return LayoutGrid;
+  if (label === 'Arène') return Swords;
+  if (label === 'Classements') return Trophy;
+  if (label === 'Sponsors') return Sparkles;
+  if (label === 'Marché') return ShoppingBag;
+  return Wallet;
+}
+
 function dailyAvailable(last: string | null) {
   if (!last) return true;
   const claimed = new Date(last);
@@ -235,13 +246,17 @@ export function HomeView({ profile, challenges, notifications, leaderboard, open
 
       <Reveal>
         <div className="cpn-bento">
-          {QUICK_LINKS.map((link, index) => (
-            <Link key={link.href} href={link.href} className={`cpn-card cpn-bento__tile group px-3 py-3 ${index < 2 ? 'cpn-bento__tile--wide' : ''}`}>
-              <p className="text-xs font-bold text-white/85">{link.label}</p>
-              <p className="mt-0.5 text-[10px] text-white/40">{link.hint}</p>
-              <ChevronRight size={13} className="mt-2 text-white/30 transition group-hover:translate-x-1 group-hover:text-[var(--cpn-accent)]" />
-            </Link>
-          ))}
+          {QUICK_LINKS.map((link, index) => {
+            const Icon = quickIcon(link.label);
+            return (
+              <Link key={link.href} href={link.href} className={`cpn-card cpn-bento__tile group ${index < 2 ? 'cpn-bento__tile--wide' : ''}`}>
+                <span className="cpn-bento__icon"><Icon size={18} /></span>
+                <p className="text-[13px] font-bold text-white/88">{link.label}</p>
+                <p className="mt-0.5 text-[10px] text-white/40">{link.hint}</p>
+                <ChevronRight size={14} className="absolute bottom-4 right-4 text-white/25 transition group-hover:translate-x-1 group-hover:text-[var(--cpn-accent)]" />
+              </Link>
+            );
+          })}
         </div>
       </Reveal>
 

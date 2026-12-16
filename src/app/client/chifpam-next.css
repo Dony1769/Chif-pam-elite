@@ -1391,3 +1391,48 @@
     background: rgba(12, 16, 24, 0.94);
   }
 }
+
+/* Bento : tuiles plus lisibles et icônes cohérentes */
+.cpn-bento__tile {
+  display: flex;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 16px 18px 18px;
+  text-decoration: none;
+}
+
+.cpn-bento__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: auto;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(145deg, rgba(110, 231, 200, 0.12), rgba(88, 200, 255, 0.06));
+  color: var(--cpn-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.cpn-bento__tile--wide {
+  min-height: 132px;
+}
+
+@media (max-width: 620px) {
+  .cpn-bento__tile {
+    min-height: 104px;
+    padding: 14px;
+  }
+
+  .cpn-bento__tile--wide {
+    min-height: 112px;
+  }
+
+  .cpn-bento__icon {
+    width: 34px;
+    height: 34px;
+  }
+}
