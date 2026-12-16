@@ -32,6 +32,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { MonetagRuntime } from '@/components/chifpam/ads/MonetagRuntime';
 import { signOutAndClearClientSession } from '@/lib/client-session';
 import { cn } from '@/lib/cn';
 import { GAME_CATALOG } from '@/lib/chifpam/catalog';
@@ -328,6 +329,7 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
   if (immersive) {
     return (
       <div className="cpn cpn-immersive">
+        <MonetagRuntime />
         <div className="cpn-ambient" aria-hidden="true" />
         {practice ? (
           <div className="cpn-practice-banner" role="status">
@@ -343,6 +345,7 @@ export function ChifPamShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="cpn">
+      <MonetagRuntime />
       <div className="cpn-ambient" aria-hidden="true" />
 
       <div className="cpn-shell">

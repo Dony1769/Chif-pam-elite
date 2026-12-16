@@ -592,3 +592,13 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - La mise appelle `place_lottery_bet(p_tirage_id, p_number, p_amount)` : l’ancien appel omettait
   `p_tirage_id`, donc PostgREST ne trouvait pas la fonction.
 - La lecture passe par `tirages_public` ; le chiffre gagnant n’est jamais envoyé au client.
+
+
+## Monetag (2026-12-30)
+
+- `MonetagRuntime` charge le popunder `al5sm.com/tag.min.js` (zone 12502645) uniquement après
+  consentement explicite (`chifpam.ads.consent = granted`), jamais sur finance/profil/paramètres,
+  après 6 s, et pas sur `saveData` / 2G.
+- Le profil expose l’interrupteur et un lien direct `https://uplcm.com/4/12502641` ; aucun CP
+  n’est crédité pour un clic ou une visite. Le postback Monetag n’est pas configuré, donc aucune
+  récompense automatique n’est prétendue.

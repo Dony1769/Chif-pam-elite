@@ -13,6 +13,7 @@ import {
   History,
   Loader2,
   LogOut,
+  Megaphone,
   Save,
   Shield,
   Sparkles,
@@ -69,6 +70,7 @@ export function ProfileExperience() {
   const [password, setPassword] = useState('');
   const [coupon, setCoupon] = useState('');
   const [redeeming, setRedeeming] = useState(false);
+  const [adsConsent, setAdsConsent] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -97,6 +99,17 @@ export function ProfileExperience() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setAdsConsent(window.localStorage.getItem('chifpam.ads.consent') === 'granted');
+  }, []);
+
+  const toggleAds = (value: boolean) => {
+    setAdsConsent(value);
+    if (value) window.localStorage.setItem('chifpam.ads.consent', 'granted');
+    else window.localStorage.removeItem('chifpam.ads.consent');
+    window.dispatchEvent(new Event('chifpam-ads-consent'));
+  };
 
   const level = Number(profile?.level ?? 1);
   const xp = Number(profile?.xp ?? 0);
@@ -267,6 +280,16 @@ export function ProfileExperience() {
               <input value={coupon} onChange={(event) => setCoupon(event.target.value.toUpperCase())} placeholder="CODE" className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm font-bold tracking-wider outline-none focus:border-[var(--cpn-accent)]/40" />
               <button type="button" onClick={() => void redeemCoupon()} disabled={redeeming || !coupon.trim()} className="cpn-btn cpn-btn--sm">{redeeming ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Utiliser</button>
             </div>
+          </div>
+
+          <div className="cpn-card p-5">
+            <SectionHeading kicker="Publicité" title="Offres partenaires" />
+            <label className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2.5">
+              <span className="text-xs font-semibold text-white/60">Activer les offres Monetag</span>
+              <input type="checkbox" checked={adsConsent} onChange={(event) => toggleAds(event.target.checked)} className="size-4 accent-[var(--cpn-accent)]" />
+            </label>
+            <p className="cpn-small mt-2">Désactivé par défaut. Une fois activé, un partenaire peut ouvrir une offre lors d’un clic. Aucun CP n’est crédité pour un clic.</p>
+            <a href="https://uplcm.com/4/12502641" target="_blank" rel="noopener noreferrer" className="cpn-btn cpn-btn--sm mt-2 w-full justify-center"><Megaphone size={13} /> Visiter une offre sponsorisée</a>
           </div>
 
           <div className="cpn-card p-5">
