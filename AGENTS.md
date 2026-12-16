@@ -602,3 +602,14 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Le profil expose l’interrupteur et un lien direct `https://uplcm.com/4/12502641` ; aucun CP
   n’est crédité pour un clic ou une visite. Le postback Monetag n’est pas configuré, donc aucune
   récompense automatique n’est prétendue.
+
+## Couche visuelle Liquid Glass (2026-12-30)
+
+- `src/components/chifpam/visual/LiquidBackdrop.tsx` : orbes indigo/émeraude/violet, grille masquée et grain.
+- `src/components/chifpam/visual/LivingEdges.tsx` : lueur directionnelle sur `.cpn-card`, `.cpn-hero`,
+  `.cpn-game`, `.cpn-glass` et `.cpn-bento__tile`, uniquement pointeur fin et hors reduced-motion.
+- `src/app/client/chifpam-next.css` : couche v3.1 en fin de fichier (verre, bento, dock flottant).
+- Mobile : topbar opaque, pas de `backdrop-filter` sur cartes/héros/dock, pas d'animation de page
+  (un calque animé faisait passer le contenu devant la topbar dans Chromium). Garder ces règles
+  si on retouche le responsive.
+- Le dock mobile utilise 44px+ de hauteur tactile, safe-area, état pressé et halo actif.
