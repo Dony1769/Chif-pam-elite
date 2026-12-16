@@ -466,7 +466,7 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Publicité : `ad_start_session`, `ad_mark_return`, `ad_set_consent`, `ad_postback_reward`.
   Le Direct Link Monetag ne crédite aucun CP ; seul un postback signé (`/api/ads/postback`,
   `MONETAG_POSTBACK_SECRET`) crédite le format récompensé. Popunder uniquement après consentement.
-- Migrations de la refonte : `20261230120000` à `20261230206000`. Vérifier
+- Migrations de la refonte : `20261230120000` à `20261230208000`. Vérifier
   `supabase_migrations.schema_migrations` avant tout push sur `main`.
 
 
@@ -487,3 +487,16 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - État de production volontaire : `user_rewards` = 0, `monetag-rewarded` inactive,
   `revenue_events` vide. Ne pas activer la campagne ni promettre des CP avant d'avoir financé
   le bucket et configuré le postback Monetag.
+
+
+## Quiz autoritaire (2026-12-30)
+
+- `chifpam_quiz_tickets` référence un ticket `cp_game_tickets` ; la mise est débitée par
+  `cp_game_start('quiz', mise, 4)`, le gain est calculé en SQL puis `cp_game_settle`.
+- `chifpam_quiz_start` tire 5 questions actives de `arena_questions` (RLS admin seulement) et ne
+  renvoie jamais `correct_index`. `chifpam_quiz_answer` note la question courante, applique un
+  délai serveur de 20 s et renvoie la bonne réponse après coup. `chifpam_quiz_forfeit` solde à 0.
+- Barème : 3/5 = ×1,2, 4/5 = ×2, 5/5 = ×4. Le budget `user_rewards` plafonne le profit ;
+  sans budget, la mise peut être rendue mais aucun profit n’est créé.
+- L’ancien Quiz OpenTDB côté client est remplacé par `/client/quiz` + `QuizGame`.
+  `practice` reste uniquement sur Biometric et Laser.

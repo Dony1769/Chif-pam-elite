@@ -75,7 +75,6 @@ export const GAME_CATALOG: GameDef[] = [
     accent: 'violet',
     category: 'Savoir',
     badge: 'Populaire',
-    practice: true,
     modes: ['Solo', 'Défi'],
     featured: true,
   },
