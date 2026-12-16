@@ -512,3 +512,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   `tirages` : administration réservée à `is_admin()` (lecture publique conservée).
   `notifications` : insertion publique supprimée, mise à jour limitée au propriétaire.
 - Vérification : une requête anon sur `transactions` ou `mises` renvoie `[]`, un PATCH anon est refusé.
+
+
+## Notifications (2026-12-30)
+
+- `/client/notifications` est reconstruit : filtres Tout / Non lues / Défis / Récompenses,
+  marquage lu individuel et global, Realtime sur `notifications`, liens directs vers l’Arène.
+- L’ancienne page de 2 000 lignes est remplacée par `NotificationsExperience`.
