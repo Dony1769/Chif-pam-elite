@@ -26,7 +26,6 @@ interface Tirage {
   id: string;
   moment: string;
   status: 'ouvert' | 'termine';
-  chiffre_gagnant: string;
   chiffres_visibles: string[]; 
   multiplicateur: number;
 }
@@ -65,8 +64,8 @@ export default function PlayZone() {
       if (profile) setBalance(profile.balance);
 
       const { data: tirage } = await supabase
-        .from('tirages')
-        .select('*')
+        .from('tirages_public')
+        .select('id, id_tirage, moment, chiffres_visibles, multiplicateur, status, created_at')
         .eq('status', 'ouvert')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -94,11 +93,9 @@ export default function PlayZone() {
   }, []);
 
   useEffect(() => {
-    syncData();
-    const channel = supabase.channel('play-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tirages' }, () => syncData())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    void syncData();
+    const interval = window.setInterval(() => { void syncData(); }, 15000);
+    return () => window.clearInterval(interval);
   }, [syncData]);
 
   const addDigit = (d: string) => {

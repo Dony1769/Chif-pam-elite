@@ -561,3 +561,17 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   `authenticated` ; les colonnes utiles restent accordées. La colonne n’est pas supprimée.
 - Vérification : PATCH `jetons_cp`, `balance`, `role`, `is_banned` → 403 ; PATCH `username`/
   `avatar_url` → 204 ; SELECT `password`/`*` → 403 ; SELECT explicite → 200.
+
+
+## Fuites Realtime et loterie (2026-12-30)
+
+- Migration `20261230212000` a masqué `chiffre_gagnant` au public.
+- Migration `20261230213000` sauvegarde `profiles.password` dans
+  `profiles_legacy_password_backup` puis retire la colonne de `profiles` (Realtime diffuse la
+  ligne entière et ignore les privilèges de colonne). Le tirage est retiré de
+  `supabase_realtime` ; `/client/play` interroge `tirages_public` toutes les 15 s.
+- Migration `20261230214000` : les politiques SELECT `true` de `tirages` sont supprimées.
+  Les joueurs lisent la vue `tirages_public` (sans `chiffre_gagnant`) ; les administrateurs
+  lisent la table via la politique `is_admin()`.
+- Vérification : anon `tirages` → `[]` ; anon `tirages_public` → lignes sans gagnant ;
+  service_role `tirages` → gagnant présent.
