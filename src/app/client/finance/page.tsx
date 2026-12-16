@@ -7,7 +7,7 @@ import { ClientFinanceService } from '@/services/client/finance';
 import { 
   ArrowUpCircle, ArrowDownCircle, Upload, Loader2, Clock, 
   Smartphone, ChevronLeft, TrendingUp, Wallet, CheckCircle2, Copy, ShieldCheck,
-  AlertCircle, X
+  AlertCircle, X, Coins
 } from 'lucide-react';
 import { Pill, SectionHeading, AnimatedNumber } from '@/components/chifpam/ui';
 
@@ -26,11 +26,15 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/hei
 export default function FinancePage() {
   const [view, setView] = useState<'menu' | 'deposit' | 'withdrawal'>('menu');
   const [method, setMethod] = useState<FinancePaymentMethod | null>(null);
-  const [profile, setProfile] = useState<{ balance: number; locked_balance: number } | null>(null);
+  const [profile, setProfile] = useState<{ balance: number; locked_balance: number; jetons_cp: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [issubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [walletRate, setWalletRate] = useState(0);
+  const [convertCp, setConvertCp] = useState('');
+  const [converting, setConverting] = useState(false);
+  const [walletHistory, setWalletHistory] = useState<Array<{ id: number; delta_htg: number; balance_after: number; source: string; created_at: string }>>([]);
 
   const [toast, setToast] = useState<ToastState>(null);
 
@@ -69,7 +73,7 @@ export default function FinancePage() {
       // Récupération sécurisée du profil avec création automatique si inexistant
       const profileResult = await supabase
         .from('profiles')
-        .select('balance, locked_balance')
+        .select('balance, locked_balance, jetons_cp')
         .eq('id', user.id)
         .maybeSingle();
       let data = profileResult.data;
@@ -80,7 +84,7 @@ export default function FinancePage() {
         const { data: newProfile, error: insertError } = await supabase
           .from('profiles')
           .insert([{ id: user.id, balance: 0, locked_balance: 0 }])
-          .select('balance, locked_balance')
+          .select('balance, locked_balance, jetons_cp')
           .single();
 
         if (!insertError && newProfile) {
@@ -91,8 +95,11 @@ export default function FinancePage() {
       if (data) {
         setProfile({
           balance: Number(data.balance) || 0,
-          locked_balance: Number(data.locked_balance) || 0
+          locked_balance: Number(data.locked_balance) || 0,
+          jetons_cp: Number(data.jetons_cp) || 0
         });
+        const { data: history } = await supabase.rpc('chifpam_wallet_history');
+        setWalletHistory((history ?? []) as typeof walletHistory);
       }
     } catch (err) {
       console.error("Erreur lors de la récupération du profil :", err);
@@ -103,7 +110,33 @@ export default function FinancePage() {
 
   useEffect(() => {
     void fetchProfile();
+    void (async () => {
+      const { data } = await supabase.rpc('chifpam_wallet_config');
+      if (data) setWalletRate(Number(data.rate_htg_per_cp) || 0);
+    })();
   }, [fetchProfile]);
+
+  const handleConvert = async () => {
+    const cp = Math.floor(Number(convertCp));
+    if (!Number.isFinite(cp) || cp < 17) {
+      showToast('error', 'Minimum 17 CP par conversion.');
+      return;
+    }
+    if (cp > (profile?.jetons_cp ?? 0)) {
+      showToast('error', 'Solde CP insuffisant.');
+      return;
+    }
+    setConverting(true);
+    const { data, error } = await supabase.rpc('chifpam_convert_cp', { p_cp: cp });
+    setConverting(false);
+    if (error) {
+      showToast('error', error.message);
+      return;
+    }
+    showToast('success', `${data.htg_credited} HTG crédités pour ${data.cp_debited} CP.`);
+    setConvertCp('');
+    await fetchProfile();
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -416,7 +449,60 @@ export default function FinancePage() {
               Créer une demande <ChevronLeft size={13} className="rotate-180" />
             </span>
           </button>
+
+          <div className="cpn-card p-5 md:col-span-2" data-accent="cyan">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="cpn-kicker cpn-kicker--accent"><Coins size={12} /> Conversion CP → HTG</p>
+                <h2 className="mt-2 text-lg font-black">Utiliser vos jetons</h2>
+                <p className="cpn-small mt-1">
+                  1 CP = {walletRate.toFixed(4)} HTG · minimum 17 CP · solde {Math.floor(profile?.jetons_cp ?? 0)} CP.
+                </p>
+              </div>
+              <div className="flex w-full max-w-sm gap-2">
+                <input
+                  type="number"
+                  min={17}
+                  step={1}
+                  value={convertCp}
+                  onChange={(event) => setConvertCp(event.target.value)}
+                  placeholder="CP à convertir"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white outline-none placeholder:text-white/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleConvert()}
+                  disabled={converting || walletRate <= 0 || (profile?.jetons_cp ?? 0) < 17}
+                  className="cpn-btn cpn-btn--primary"
+                >
+                  {converting ? <Loader2 size={14} className="animate-spin" /> : <Coins size={14} />} Convertir
+                </button>
+              </div>
+            </div>
+            {walletRate <= 0 ? <p className="cpn-small mt-2 text-amber-200">Taux indisponible : conversion suspendue.</p> : null}
+          </div>
         </div>
+      )}
+
+      {view === 'menu' && (
+        <section className="cpn-card cpn-card__pad">
+          <SectionHeading kicker="Journal" title="Derniers mouvements HTG" />
+          <div className="mt-4 space-y-2">
+            {walletHistory.length === 0 ? (
+              <p className="cpn-small">Aucun mouvement pour le moment.</p>
+            ) : walletHistory.slice(0, 8).map((entry) => (
+              <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white/80">{entry.source.replaceAll('_', ' ')}</p>
+                  <p className="cpn-small">{new Date(entry.created_at).toLocaleDateString('fr-FR')}</p>
+                </div>
+                <p className={`text-sm font-black tabular-nums ${entry.delta_htg >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {entry.delta_htg >= 0 ? '+' : ''}{entry.delta_htg.toFixed(2)} HTG
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {view !== 'menu' && !method && (

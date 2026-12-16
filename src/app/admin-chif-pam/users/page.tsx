@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { validateBalance, validatePassword } from '@/lib/validation';
 import { AdminUsersService } from '@/services/admin/users';
-import { Search, Ban, UserCheck, Wallet, Loader2, ShieldAlert, User, Calendar, MessageSquare, Key } from 'lucide-react';
+import { Search, Ban, UserCheck, Wallet, Loader2, ShieldAlert, User, Calendar, MessageSquare, Key, Coins } from 'lucide-react';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 
 interface UserProfile {
@@ -12,6 +12,7 @@ interface UserProfile {
   username: string;
   phone: string;
   balance: number;
+  jetons_cp: number;
   is_banned: boolean;
   ban_reason: string | null;
   created_at: string;
@@ -28,7 +29,7 @@ export default function AdminUsers() {
     setLoading(true);
     const { data } = await supabase
       .from('profiles')
-      .select('id, username, phone, balance, is_banned, ban_reason, created_at, role')
+      .select('id, username, phone, balance, jetons_cp, is_banned, ban_reason, created_at, role')
       .order('created_at', { ascending: false })
       .limit(100);
       
@@ -100,6 +101,28 @@ export default function AdminUsers() {
     }
   };
 
+  const adjustCp = async (id: string) => {
+    const raw = await prompt('CP à ajouter (positif) ou retirer (négatif) :', '', 'Ajuster les CP');
+    if (raw === null) return;
+    const delta = Math.trunc(Number(raw));
+    if (!Number.isFinite(delta) || delta === 0) {
+      notify('Ajustement CP invalide.', 'danger');
+      return;
+    }
+    const reason = await prompt("Motif de l'ajustement :", '', 'Motif obligatoire');
+    if (!reason || reason.trim().length < 3) {
+      notify('Motif obligatoire (3 caractères minimum).', 'danger');
+      return;
+    }
+    const result = await AdminUsersService.adjustCp(id, delta, reason);
+    if (!result.success) {
+      notify('Erreur : ' + result.message, 'danger');
+      return;
+    }
+    notify(result.message, 'success');
+    await fetchUsers();
+  };
+
   const filteredUsers = users.filter(u => 
     (u.phone && u.phone.includes(searchTerm)) || 
     (u.username && u.username.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -159,10 +182,16 @@ export default function AdminUsers() {
                 <div>
                   <p className="text-[8px] text-slate-500 mb-1">Portefeuille</p>
                   <p className="text-lg text-emerald-500">{user.balance?.toLocaleString()} HTG</p>
+                  <p className="text-[10px] text-amber-300">{user.jetons_cp?.toLocaleString() ?? 0} CP</p>
                 </div>
-                <button onClick={() => adjustBalance(user.id)} className="p-3 bg-slate-800 rounded-xl text-emerald-500 hover:bg-emerald-500 hover:text-slate-950 transition-all">
-                  <Wallet size={18} />
-                </button>
+                <div className="flex gap-2">
+                  <button onClick={() => adjustCp(user.id)} className="p-3 bg-slate-800 rounded-xl text-amber-300 hover:bg-amber-400 hover:text-slate-950 transition-all" title="Ajuster les CP">
+                    <Coins size={18} />
+                  </button>
+                  <button onClick={() => adjustBalance(user.id)} className="p-3 bg-slate-800 rounded-xl text-emerald-500 hover:bg-emerald-500 hover:text-slate-950 transition-all">
+                    <Wallet size={18} />
+                  </button>
+                </div>
               </div>
             </div>
 

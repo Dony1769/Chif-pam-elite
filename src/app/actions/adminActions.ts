@@ -162,16 +162,54 @@ export async function adminSetUserBalance(
       return { success: false, message: balanceCheck.message || 'Solde invalide.' };
     }
 
-    const { error } = await supabaseAdmin
-      .from('profiles')
-      .update({ balance: newBalance })
-      .eq('id', targetUserId);
+    const { error } = await supabaseAdmin.rpc('chifpam_admin_set_balance', {
+      p_user: targetUserId,
+      p_new_balance: newBalance,
+      p_reason: 'Ajustement manuel administration',
+    });
 
     if (error) {
       return { success: false, message: error.message };
     }
 
-    return { success: true, message: 'Solde mis à jour.' };
+    return { success: true, message: 'Solde mis à jour et journalisé.' };
+  } catch (err: unknown) {
+    return { success: false, message: 'Erreur serveur : ' + getErrorMessage(err) };
+  }
+}
+
+export async function adminAdjustUserCp(
+  targetUserId: string,
+  delta: number,
+  reason: string
+): Promise<ActionResult> {
+  try {
+    const adminSession = await requireAdminSession();
+    if (!adminSession.ok) {
+      return { success: false, message: adminSession.message };
+    }
+    if (!isUuid(targetUserId)) {
+      return { success: false, message: 'Identifiant utilisateur invalide.' };
+    }
+    const cleanDelta = Math.trunc(delta);
+    if (!Number.isFinite(cleanDelta) || cleanDelta === 0 || Math.abs(cleanDelta) > 1_000_000) {
+      return { success: false, message: 'Ajustement CP invalide.' };
+    }
+    const cleanReason = sanitizeAdminNote(reason || '');
+    if (cleanReason.length < 3) {
+      return { success: false, message: 'Motif obligatoire (3 caractères minimum).' };
+    }
+
+    const { data, error } = await supabaseAdmin.rpc('chifpam_admin_adjust_cp', {
+      p_user: targetUserId,
+      p_delta: cleanDelta,
+      p_reason: cleanReason,
+    });
+    if (error) {
+      return { success: false, message: error.message };
+    }
+    const result = data as { balance?: number } | null;
+    return { success: true, message: `CP ajustés. Nouveau solde : ${result?.balance ?? '—'} CP.` };
   } catch (err: unknown) {
     return { success: false, message: 'Erreur serveur : ' + getErrorMessage(err) };
   }

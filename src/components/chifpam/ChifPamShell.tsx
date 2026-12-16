@@ -55,6 +55,7 @@ const MAIN_NAV = [
   { href: '/client/leaderboard', label: 'Classements', icon: Trophy },
   { href: '/client/sponsors', label: 'Sponsors', icon: Sparkles, hint: 'CP' },
   { href: '/client/social', label: 'Communauté', icon: Users },
+  { href: '/client/friends', label: 'Amis', icon: Users },
 ] as const;
 
 const UNIVERSE_NAV = [
@@ -83,6 +84,7 @@ const PAGE_TITLES: Array<[string, string]> = [
   ['/client/leaderboard', 'Classements'],
   ['/client/sponsors', 'Centre sponsors'],
   ['/client/social', 'Communauté'],
+  ['/client/friends', 'Amis'],
   ['/client/market', 'Marché'],
   ['/client/finance', 'Portefeuille'],
   ['/client/rewards', 'Récompenses'],
