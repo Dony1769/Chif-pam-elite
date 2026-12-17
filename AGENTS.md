@@ -91,6 +91,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Le dialogue est monté dans un portail (`document.body`) : un ancêtre avec `transform` animé
   capture `position: fixed` et la carte se retrouve hors écran.
 
+### Partage d'une journée en image
+
+- Bouton « Partager Journée N en image » sous chaque journée de l'onglet Matchs, réservé à qui gère le
+  championnat (`canManage`) : `MatchdayShare` (client) ouvre un dialogue sur un PNG déjà rendu.
+- Le PNG vient de `/api/csfmmph/matchday-card?slug=&season=&matchday=` (`next/og` + `MatchdayCard.tsx`) :
+  aucune capture d'écran, aucun html2canvas. La route lit la journée via `loadMatchdayMatches`
+  (données publiques, pas de session) et répond `noindex`.
+- `src/lib/csfmmph/matchday-card.ts` met en forme les lignes (score, ton, vainqueur, coup d'envoi) et
+  porte la palette par accent : une seule source, testée.
+- Le dialogue propose Partager (Web Share API avec fichier), Télécharger, Copier l'image et Copier le
+  lien ; sans `navigator.canShare`, Partager retombe sur le téléchargement.
+- Un match sans score affiche « VS » ; un score ouvert reste lisible avec le statut « En cours ».
+
 ### Onze type
 
 - `buildLineup` place 11 joueurs en 4-3-3 : gardien = le moins de buts encaissés, attaquants = buteurs,
