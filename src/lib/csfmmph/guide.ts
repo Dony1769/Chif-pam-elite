@@ -363,6 +363,27 @@ const PAGES: Record<string, CsfGuidePage> = {
       },
     ],
   },
+  '/csfmmph/admin/palmares': {
+    label: 'Palmarès historique',
+    intro: 'Une fiche par player : ses titres par championnat, avec les actions sur place. Plus de tableau à parcourir.',
+    steps: [
+      {
+        selector: '[data-csf-tour="legacy-honour-toolbar"]',
+        title: 'Trouver un player en une ligne',
+        body: 'La recherche couvre le pseudonyme, le code, le championnat et la distinction. Le filtre de championnat restreint la fiche à cette compétition ; le tri classe par nom, par nombre de titres ou par dernier ajout.',
+      },
+      {
+        selector: '[data-csf-tour="legacy-honour-form"]',
+        title: 'Ajouter ou corriger un titre',
+        body: 'La saisie reste repliée pour laisser la liste visible. Le total qui résultera de l’opération s’affiche avant d’enregistrer : « Ajouter » empile, « Définir le total » corrige une saisie.',
+      },
+      {
+        selector: '[data-csf-tour="legacy-honour-list"]',
+        title: 'Agir sans défiler',
+        body: 'Ouvrez la fiche d’un player : chaque titre porte « +1 », « Corriger » et « Supprimer ». Le bouton « Ajouter un titre à … » ouvre la saisie déjà remplie pour ce player.',
+      },
+    ],
+  },
   '/csfmmph/admin/players': {
     label: 'Players',
     intro: 'Les membres permanents de la communauté.',
@@ -413,12 +434,17 @@ const PAGES: Record<string, CsfGuidePage> = {
   },
   '/csfmmph/admin/audit': {
     label: 'Journal',
-    intro: 'Chaque action sensible est enregistrée.',
+    intro: 'Chaque action sensible est enregistrée, regroupée par journée.',
     steps: [
       {
         selector: '[data-csf-tour="audit-table"]',
         title: 'Lire le journal',
-        body: 'Les changements de club, de logo, de résultat et de droits sont conservés avec leur auteur et leur date. Le journal est immuable.',
+        body: 'Les changements de club, de logo, de résultat et de droits sont conservés avec leur auteur et leur heure, sous un séparateur par journée (« Aujourd’hui », « Hier », puis la date). Le journal est immuable.',
+      },
+      {
+        selector: '[data-csf-tour="audit-search"]',
+        title: 'Retrouver une opération',
+        body: 'La recherche couvre l’auteur, l’action, l’objet et la justification : tapez un pseudonyme, « correct » ou un motif pour isoler les lignes concernées. « Détail » affiche les valeurs avant et après.',
       },
     ],
   },

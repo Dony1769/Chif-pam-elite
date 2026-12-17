@@ -135,8 +135,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   et les titres historiques ne sont pas comptés.
 - Rendu : plus de liste séparée des titres historiques, ils sont fondus dans le registre du
   palmarès. `groupLegacyHonours` reste le groupement par championnat (une ligne par membre +
-  championnat, distinctions en pastilles `×N`). Le tableau admin reste une ligne par saisie.
+  championnat, distinctions en pastilles `×N`).
   L'annuaire `/csfmmph/players` reste volontairement nu : avatar, pseudonyme, code, clic vers le profil.
+- Administration du palmarès (`/csfmmph/admin/palmares`) : **une fiche par player**, plus un tableau
+  d'une ligne par saisie. La logique pure vit dans `src/lib/csfmmph/legacy-honours-admin.ts`
+  (`buildHonourCards`, `filterHonourCards`, `sortHonourCards`, `honourTotals`, `nextTitlesCount`,
+  testés) et l'écran dans `src/components/csfmmph/admin/LegacyHonoursAdmin.tsx`. La saisie est
+  repliée en haut de page (le bandeau affiche le total), la liste garde la recherche, le filtre par
+  championnat et le tri ; chaque titre ouvert porte « +1 », « Corriger » et « Supprimer ».
+  `?member=<id>` (lien depuis un profil) ouvre la saisie sur ce player et retire la query de l'URL
+  pour que les actions suivantes rafraîchissent la page sur place (`router.refresh`), sans refermer
+  la fiche. Ne pas revenir à un tableau plat : c'est ce qui obligeait à défiler pour chaque titre.
 - Profil du player : la vitrine (`TrophyCabinet` + `buildCabinet`) regroupe titres officiels et
   titres historiques par championnat. Chaque championnat a son trophée (`trophyDesign`) : silhouette
   selon le format (grandes oreilles, globe, bouclier, coupe) et métal propre au championnat.
@@ -422,6 +431,14 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   dans une politique `to anon` casse toute la lecture (page de candidature servie avec la clé anonyme).
 - Les pages publiques lisent avec la clé anonyme : tout ce qu'elles affichent doit passer la RLS `anon`.
 - La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur.
+
+## Journal d'audit (administration)
+
+- `src/lib/csfmmph/audit-log.ts` : `auditDayKey`, `auditDayLabel` (« Aujourd’hui », « Hier », puis
+  la date longue), `groupAuditByDay` et `filterAuditEntries` (auteur, rôle, action, objet,
+  justification ; accents et casse ignorés via `normalizeSearch`), testés.
+- `AuditLogTable` regroupe le journal par journée dans un `<tbody>` par jour, avec l’heure seule en
+  colonne : les 200 dernières entrées restent lisibles sans défiler au hasard.
 
 ## Déploiement et migrations
 
