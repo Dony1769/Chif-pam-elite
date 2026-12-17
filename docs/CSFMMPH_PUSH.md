@@ -47,7 +47,20 @@ action admin ──► RPC ──► déclencheur SQL ──► csf_push_outbox
 | --- | --- |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | clé publique, exposée au navigateur |
 | `VAPID_PRIVATE_KEY` | clé privée, serveur uniquement |
-| `PUSH_API_TOKEN` | jeton attendu par `/api/csfmmph/push/dispatch` (ou `CRON_SECRET`, que Vercel Cron envoie) |
+| `PUSH_API_TOKEN` | jeton optionnel de `/api/csfmmph/push/dispatch` |
+| `CRON_SECRET` | jeton du cron Vercel : il l'envoie lui-même en `Authorization: Bearer` |
+
+**Règle des jetons.** La route de diffusion accepte **toute variable configurée**
+(`PUSH_API_TOKEN` et/ou `CRON_SECRET`), sans préséance : ajouter
+`PUSH_API_TOKEN` ne peut donc pas invalider le `CRON_SECRET` que le cron envoie.
+Ne jamais définir `PUSH_API_TOKEN` en croyant y remplacer `CRON_SECRET` : c'est
+`CRON_SECRET` que Vercel Cron présente, et c'est lui qui doit rester en place.
+
+`/api/push` (route historique ChifPam, envoi direct vers `push_subscriptions`)
+reste **fermée** : elle exige `PUSH_API_TOKEN` et répond 401 tant qu'il est
+absent. C'est voulu — aucun appelant ne doit pouvoir déclencher une notification
+au nom de la plateforme. Le service CSFMMPH passe par la file et
+`/api/csfmmph/push/dispatch`.
 
 Génération, si les clés n'existent pas encore :
 

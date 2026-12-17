@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
+import { pushAuthorizationLabel } from '@/lib/csfmmph/push-auth';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { pushConfigurationProblem } from '@/server/csfmmph/push';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
@@ -71,7 +72,7 @@ export default async function AdminPushPage() {
   const rows = (recentData ?? []) as PushRow[];
   const maxAttempts = status?.max_attempts ?? 5;
   const configProblem = pushConfigurationProblem();
-  const tokenReady = Boolean(process.env.PUSH_API_TOKEN || process.env.CRON_SECRET);
+  const tokenLabel = pushAuthorizationLabel();
 
   return (
     <>
@@ -103,13 +104,18 @@ export default async function AdminPushPage() {
         </div>
       ) : null}
 
-      {!tokenReady ? (
+      {tokenLabel ? (
+        <p className="csf-small csf-muted">
+          Route de diffusion protégée par <code>{tokenLabel}</code>. Toute variable configurée est acceptée :
+          ajouter <code>PUSH_API_TOKEN</code> n’invalide pas le <code>CRON_SECRET</code> du cron Vercel.
+        </p>
+      ) : (
         <div className="csf-alert csf-alert--info">
           Aucun jeton de diffusion n’est configuré : la route <code>/api/csfmmph/push/dispatch</code> refuse
           les appels anonymes et le cron Vercel n’enverra rien. Définissez <code>PUSH_API_TOKEN</code>
           (ou <code>CRON_SECRET</code>) dans Vercel.
         </div>
-      ) : null}
+      )}
 
       <section className="csf-section">
         <div className="csf-app-kpis">
