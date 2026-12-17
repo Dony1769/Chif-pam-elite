@@ -305,6 +305,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   `send-push`, pas cette route.
 - Sur iPhone, le push exige iOS 16.4+ et l'installation sur l'écran d'accueil :
   ne pas promettre mieux dans l'interface.
+- Jetons de diffusion : `src/lib/csfmmph/push-auth.ts` accepte **toute** variable
+  configurée (`PUSH_API_TOKEN`, `CRON_SECRET`) sans préséance. Ne jamais revenir à
+  `PUSH_API_TOKEN || CRON_SECRET` : un `PUSH_API_TOKEN` ajouté éclipserait le
+  `CRON_SECRET` que Vercel Cron envoie et la relève quotidienne tomberait en 401.
+  `/api/push` (route historique) reste fermée : 401 sans `PUSH_API_TOKEN`.
 - Runbook : `docs/CSFMMPH_PUSH.md`. Test SQL : `supabase/tests/csfmmph_push_service.sql`.
 
 ## Invariants métier
