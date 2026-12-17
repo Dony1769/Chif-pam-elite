@@ -3,9 +3,15 @@ import { cycleFixtureKind, isRosterComplete, settingsFixtureKind } from '@/lib/c
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { buildFixtures, groupKnockoutFixtures, groupStage, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 
-export type AutoCalendarResult = { launched: boolean; fixtures: number; reason: string };
+export type AutoCalendarResult = {
+  launched: boolean;
+  fixtures: number;
+  reason: string;
+  /** Effectif complet : une absence de calendrier n'est plus une simple attente. */
+  rosterComplete: boolean;
+};
 
-const IDLE: AutoCalendarResult = { launched: false, fixtures: 0, reason: '' };
+const IDLE: AutoCalendarResult = { launched: false, fixtures: 0, reason: '', rosterComplete: false };
 
 function groupCode(index: number) {
   return `Groupe ${String.fromCharCode(65 + index)}`;
@@ -42,7 +48,7 @@ async function launchGroupPhase(
     .order('ordinal')
     .limit(1)
     .maybeSingle();
-  if (!phase?.id) return { launched: false, fixtures: 0, reason: 'Phase de groupes introuvable.' };
+  if (!phase?.id) return { launched: false, fixtures: 0, reason: 'Phase de groupes introuvable.', rosterComplete: true };
 
   const buckets = serpentine(ids, config.groups);
   const groups = buckets.map((_, index) => ({
@@ -58,27 +64,44 @@ async function launchGroupPhase(
   try {
     fixtures = groupStage(ids, config.groups, config.doubleRound);
   } catch (error) {
-    return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.' };
+    return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.', rosterComplete: true };
   }
 
   const { error: groupsError } = await supabase.rpc('csf_set_phase_groups', {
     p_phase_id: phase.id,
     p_groups: groups,
   });
-  if (groupsError) return { launched: false, fixtures: 0, reason: groupsError.message };
+  if (groupsError) return { launched: false, fixtures: 0, reason: groupsError.message, rosterComplete: true };
 
   const { error: entriesError } = await supabase.rpc('csf_set_phase_entries', {
     p_phase_id: phase.id,
     p_entries: entries,
   });
-  if (entriesError) return { launched: false, fixtures: 0, reason: entriesError.message };
+  if (entriesError) return { launched: false, fixtures: 0, reason: entriesError.message, rosterComplete: true };
 
   const { error } = await supabase.rpc('csf_generate_phase_fixtures', {
     p_phase_id: phase.id,
     p_fixtures: fixtures,
   });
-  if (error) return { launched: false, fixtures: 0, reason: error.message };
-  return { launched: true, fixtures: fixtures.length, reason: '' };
+  if (error) return { launched: false, fixtures: 0, reason: error.message, rosterComplete: true };
+  return { launched: true, fixtures: fixtures.length, reason: '', rosterComplete: true };
+}
+
+/**
+ * Message de retour après une génération tentée : une absence de calendrier sur
+ * un effectif complet est une erreur, pas une simple attente.
+ */
+export function calendarFeedback(result: AutoCalendarResult, participants: number) {
+  if (result.launched) {
+    return { tone: 'ok' as const, message: `${participants} participant(s) · calendrier généré : ${result.fixtures} matchs.` };
+  }
+  if (result.rosterComplete && result.reason) {
+    return {
+      tone: 'error' as const,
+      message: `${participants} participant(s) enregistrés, mais le calendrier n’a pas pu être généré : ${result.reason}`,
+    };
+  }
+  return { tone: 'ok' as const, message: `${participants} participant(s) dans la sélection.` };
 }
 
 /**
@@ -95,7 +118,7 @@ export async function ensureSeasonCalendar(
     .select('id, status, match_count, settings_snapshot')
     .eq('id', seasonId)
     .maybeSingle();
-  if (!season) return { launched: false, fixtures: 0, reason: 'Saison introuvable.' };
+  if (!season) return { ...IDLE, reason: 'Saison introuvable.' };
   if ((season.match_count as number) > 0) return IDLE;
   if (!['draft', 'registration'].includes(season.status as string)) return IDLE;
 
@@ -108,16 +131,17 @@ export async function ensureSeasonCalendar(
     supabase.from('csf_participations').select('id').eq('season_id', seasonId).eq('status', 'active'),
   ]);
   const capacity = (registration?.max_participants as number | null | undefined) ?? null;
-  if (capacity === null) return { launched: false, fixtures: 0, reason: 'Capacité non définie.' };
+  if (capacity === null) return { ...IDLE, reason: 'Capacité non définie.' };
 
   const ids = (participations ?? []).map((row) => row.id as string).sort();
   if (!isRosterComplete(ids.length, capacity)) {
-    return { launched: false, fixtures: 0, reason: `${ids.length}/${capacity} players.` };
+    return { ...IDLE, reason: `${ids.length}/${capacity} players.` };
   }
+  const rosterComplete = true;
 
   if (kind === 'groups' || kind === 'groups_knockout') {
     if (ids.length !== capacity) {
-      return { launched: false, fixtures: 0, reason: `${ids.length}/${capacity} players : effectif exact requis pour les groupes.` };
+      return { launched: false, fixtures: 0, reason: `${ids.length}/${capacity} players : effectif exact requis pour les groupes.`, rosterComplete };
     }
     return launchGroupPhase(supabase, seasonId, settings as unknown as FormatPlan, ids);
   }
@@ -126,11 +150,11 @@ export async function ensureSeasonCalendar(
   try {
     fixtures = buildFixtures(kind, ids, settings);
   } catch (error) {
-    return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.' };
+    return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.', rosterComplete };
   }
   const { error } = await supabase.rpc('csf_replace_fixtures', { p_season_id: seasonId, p_fixtures: fixtures });
-  if (error) return { launched: false, fixtures: 0, reason: error.message };
-  return { launched: true, fixtures: fixtures.length, reason: '' };
+  if (error) return { launched: false, fixtures: 0, reason: error.message, rosterComplete };
+  return { launched: true, fixtures: fixtures.length, reason: '', rosterComplete };
 }
 
 /**

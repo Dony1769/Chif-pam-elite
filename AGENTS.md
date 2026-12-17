@@ -319,6 +319,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Cycle automatique : les inscriptions restent ouvertes tant que `max_participants` n'est pas atteint.
   Dès que l'effectif est complet, `src/server/csfmmph/auto-season.ts` génère le calendrier
   (`buildFixtures` + `csf_replace_fixtures`). Aucun bouton « Générer le calendrier ».
+- Toute action qui peut compléter un effectif appelle `ensureSeasonCalendar` : ajout manuel,
+  candidature acceptée, qualifications placées, création d'édition **et `csf_sync_participants`**
+  (la sélection à cocher). Oublier cet appel laissait les ligues à 10/10 sans calendrier.
+  `calendarFeedback` transforme un effectif complet sans calendrier en erreur visible, plus jamais
+  un succès silencieux.
 - `csf_auto_close_if_complete` clôture la saison dès que son dernier match est validé
   (aucun match ouvert, au moins deux participants, aucune phase éliminatoire non terminée,
   au moins un match). Réservé aux ADM principaux ; sinon la saison passe en `ready_to_close`.

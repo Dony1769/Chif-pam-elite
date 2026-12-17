@@ -7,7 +7,7 @@ import { settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
-import { ensureEditionCalendars, ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
+import { calendarFeedback, ensureEditionCalendars, ensureKnockoutSeeding, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import { ensureSupercupEdition } from '@/server/csfmmph/specials';
 import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
@@ -147,8 +147,11 @@ export async function setParticipantsAction(formData: FormData) {
       p_member_ids: memberIds,
     });
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Ajout impossible.'));
+    const calendar = await ensureSeasonCalendar(supabase, seasonId);
+    const feedback = calendarFeedback(calendar, memberIds.length);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
-    back(`/csfmmph/admin/championships/${championshipId}`, 'ok', `${memberIds.length} participant(s) dans la sélection.`);
+    revalidatePath(`/csfmmph/admin/championships/${championshipId}`);
+    back(`/csfmmph/admin/championships/${championshipId}`, feedback.tone, feedback.message);
   });
 }
 
