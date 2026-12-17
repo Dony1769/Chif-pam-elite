@@ -1634,3 +1634,98 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
 @media (prefers-reduced-motion: reduce) {
   .csf-cl-bracket__col:not(:first-child) .csf-cl-tie::after { animation: none; }
 }
+
+/* Partage d'une journée en image ----------------------------------------- */
+.csf-ch-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px dashed var(--csf-line-strong);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--csf-muted);
+  font-family: var(--csf-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color var(--csf-dur-2) ease, border-color var(--csf-dur-2) ease, background var(--csf-dur-2) ease;
+}
+
+.csf-ch-share-btn:hover,
+.csf-ch-share-btn:focus-visible {
+  color: var(--csf-text);
+  border-color: var(--csf-accent-ring);
+  background: var(--csf-accent-soft);
+  outline: none;
+}
+
+.csf-ch-share-btn svg { flex: none; }
+
+.csf-ch-share__card { width: min(100%, 520px); }
+
+.csf-ch-share__frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  margin-top: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--csf-line);
+  background: #05080f;
+  overflow: hidden;
+}
+
+.csf-ch-share__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: opacity 220ms ease;
+}
+
+.csf-ch-share__img.is-loading { opacity: 0; }
+
+.csf-ch-share__loader {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--csf-gold);
+  animation: csf-ch-share-spin 780ms linear infinite;
+}
+
+@keyframes csf-ch-share-spin { to { transform: rotate(360deg); } }
+
+.csf-ch-share__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.csf-ch-share__actions .csf-btn { width: 100%; }
+
+.csf-ch-share__status {
+  min-height: 16px;
+  margin: 10px 0 0;
+  color: var(--csf-accent-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.csf-ch-share__status.is-error { color: var(--csf-danger, #ff8a8a); }
+
+.csf-ch-share__hint {
+  margin: 6px 0 0;
+  color: var(--csf-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 620px) {
+  .csf-ch-share__card { width: 100%; }
+}

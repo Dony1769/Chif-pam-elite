@@ -183,6 +183,14 @@ async function loadPhaseTables(seasonId: string): Promise<PhaseTableView[]> {
 }
 
 // generateMetadata et la page chargent les mêmes données : `cache` évite le double appel.
+/** Journée seule : la carte de partage n'a pas besoin du classement ni des phases. */
+export async function loadMatchdayMatches(seasonId: string, matchday: number): Promise<ChampionshipMatch[]> {
+  const teams = await loadTeams(seasonId);
+  const teamMap = new Map(teams.map((team) => [team.participationId, team]));
+  const matches = await loadMatches(seasonId, teamMap);
+  return matches.filter((match) => match.matchday === matchday);
+}
+
 export const loadChampionshipPage = cache(async function loadChampionshipPage(
   slug: string,
   requestedSeason?: string,

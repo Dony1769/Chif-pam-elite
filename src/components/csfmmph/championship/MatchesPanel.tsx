@@ -6,6 +6,7 @@ import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import { filterMatches, splitRounds } from '@/lib/csfmmph/championship-view';
 import { ChampionsBracket } from './ChampionsBracket';
 import { MatchList } from './MatchList';
+import { MatchdayShare } from './MatchdayShare';
 import { teamOptions } from './parts';
 
 type Filter = 'all' | 'upcoming' | 'results';
@@ -112,6 +113,15 @@ export function MatchesPanel({
                 seasonId={seasonId}
                 slug={slug}
               />
+              {canManage && seasonId && round.matchday !== null ? (
+                <MatchdayShare
+                  slug={slug}
+                  seasonId={seasonId}
+                  matchday={round.matchday}
+                  label={round.label}
+                  championship={data.championship.name}
+                />
+              ) : null}
             </section>
           ))}
         </div>
