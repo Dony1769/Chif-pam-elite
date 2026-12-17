@@ -1,6 +1,9 @@
 import { ImageResponse } from 'next/og';
 import { CARD_PALETTE, MATCHDAY_CARD_SIZE, matchdayCardSummary, type MatchdayCardRow } from '@/lib/csfmmph/matchday-card';
 import type { CompetitionAccent } from '@/lib/csfmmph/identity';
+import { SITE_URL } from '@/lib/site';
+
+const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 
 export type MatchdayCardProps = {
   championship: string;
@@ -23,6 +26,40 @@ function summaryLine(rows: MatchdayCardRow[]) {
   if (pending > 0) parts.push(`${pending} à venir`);
   parts.push(`${goals} but${goals > 1 ? 's' : ''}`);
   return parts.join(' · ');
+}
+
+/** Écusson du participant ; les initiales remplacent un logo absent. */
+function Crest({ src, name }: { src: string | null; name: string }) {
+  if (!src) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 46,
+          height: 46,
+          borderRadius: 999,
+          border: '1px solid rgba(255, 255, 255, 0.14)',
+          color: '#7f90ae',
+          fontSize: 15,
+          fontWeight: 800,
+        }}
+      >
+        {name.slice(0, 2).toUpperCase()}
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={46}
+      height={46}
+      style={{ width: 46, height: 46, borderRadius: 999, objectFit: 'contain', background: 'rgba(255, 255, 255, 0.05)' }}
+    />
+  );
 }
 
 function toneColor(tone: MatchdayCardRow['tone'], accent: string) {
@@ -79,20 +116,24 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
             style={{
               display: 'flex',
               alignItems: 'center',
-              padding: '18px 24px',
+              padding: '16px 22px',
               borderRadius: 22,
               background: 'rgba(255, 255, 255, 0.045)',
               border: '1px solid rgba(255, 255, 255, 0.085)',
             }}
           >
+            <div style={{ display: 'flex', marginRight: 14 }}>
+              <Crest src={row.homeLogo} name={row.home} />
+            </div>
+
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'flex-end', textAlign: 'right' }}>
-              <span style={{ fontSize: 27, fontWeight: 700, color: row.homeWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.home, 18)}</span>
+              <span style={{ fontSize: 26, fontWeight: 700, color: row.homeWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.home, 16)}</span>
               {row.homeClub ? (
-                <span style={{ fontSize: 16, color: '#7f90ae', marginTop: 5 }}>{clamp(row.homeClub, 22)}</span>
+                <span style={{ fontSize: 15, color: '#7f90ae', marginTop: 5 }}>{clamp(row.homeClub, 21)}</span>
               ) : null}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 176 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 152 }}>
               {row.homeScore === '–' && row.awayScore === '–' ? (
                 <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: 2.4, color: '#5f6f8d' }}>VS</span>
               ) : (
@@ -105,13 +146,17 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: 27, fontWeight: 700, color: row.awayWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.away, 18)}</span>
+              <span style={{ fontSize: 26, fontWeight: 700, color: row.awayWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.away, 16)}</span>
               {row.awayClub ? (
-                <span style={{ fontSize: 16, color: '#7f90ae', marginTop: 5 }}>{clamp(row.awayClub, 22)}</span>
+                <span style={{ fontSize: 15, color: '#7f90ae', marginTop: 5 }}>{clamp(row.awayClub, 21)}</span>
               ) : null}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', width: 156 }}>
+            <div style={{ display: 'flex', marginLeft: 14 }}>
+              <Crest src={row.awayLogo} name={row.away} />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', width: 146 }}>
               <span
                 style={{
                   fontSize: 14,
@@ -143,7 +188,7 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 22, fontWeight: 800, color: '#eef2ff' }}>chifpam.vercel.app/csfmmph</span>
+          <span style={{ fontSize: 22, fontWeight: 800, color: '#eef2ff' }}>{SITE_HOST}/csfmmph</span>
           <span style={{ fontSize: 18, color: '#7f90ae', marginTop: 7 }}>Classement, calendrier et statistiques officiels</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center' }}>
