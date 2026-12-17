@@ -1,6 +1,31 @@
 import type { MatchdayCardRow } from '@/lib/csfmmph/matchday-card';
 
 const TIMEOUT_MS = 2500;
+const CREST_PX = 96;
+
+type Resizer = { resize: (buffer: Buffer, size: number) => Promise<Buffer | null> };
+
+let resizer: Resizer | null | undefined;
+
+/** `sharp` réduit les écussons (souvent 500 Ko) à la taille d'affichage ; absent, on garde l'original. */
+async function loadResizer(): Promise<Resizer | null> {
+  if (resizer !== undefined) return resizer;
+  try {
+    const sharp = (await import('sharp')).default;
+    resizer = {
+      resize: async (buffer, size) => {
+        try {
+          return await sharp(buffer).resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+        } catch {
+          return null;
+        }
+      },
+    };
+  } catch {
+    resizer = null;
+  }
+  return resizer;
+}
 
 /**
  * Satori échoue sur une image distante injoignable : on télécharge les logos
@@ -13,7 +38,10 @@ async function toDataUrl(url: string): Promise<string | null> {
     const type = response.headers.get('content-type') ?? '';
     if (!type.startsWith('image/')) return null;
     const buffer = Buffer.from(await response.arrayBuffer());
-    return `data:${type};base64,${buffer.toString('base64')}`;
+    const sharp = await loadResizer();
+    const resized = sharp ? await sharp.resize(buffer, CREST_PX) : null;
+    const payload = resized ?? buffer;
+    return `data:${resized ? 'image/png' : type};base64,${payload.toString('base64')}`;
   } catch {
     return null;
   }
