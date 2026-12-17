@@ -1,6 +1,7 @@
 import { matchdayCardResponse } from '@/components/csfmmph/MatchdayCard';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { matchdayCardRows, matchdayCardTitle } from '@/lib/csfmmph/matchday-card';
+import { inlineRowLogos } from '@/server/csfmmph/card-logos';
 import { loadMatchdayMatches } from '@/server/csfmmph/championship';
 import { getChampionshipBySlug, listSeasons } from '@/server/csfmmph/data';
 
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     season: season.label ?? '',
     title: matchdayCardTitle(matchday, matches[0]?.roundLabel ?? null),
     accent: competitionAccent(championship),
-    rows: matchdayCardRows(matches),
+    rows: await inlineRowLogos(matchdayCardRows(matches)),
   });
   response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
   response.headers.set('X-Robots-Tag', 'noindex');

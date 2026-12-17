@@ -30,6 +30,24 @@ function match(overrides: Partial<ChampionshipMatch>): ChampionshipMatch {
 }
 
 describe('carte de journée', () => {
+  it('donne une URL publique au logo du participant', () => {
+    const previous = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://projet.supabase.co';
+    try {
+      const [row] = matchdayCardRows([
+        match({
+          home: { participationId: 'p1', name: 'HUIKLOM', nickname: 'HUIKLOM', code: 'CSF-000003', clubName: null, logoPath: 'participations/p1/logo.png' },
+          away: { participationId: 'p2', name: 'KING', nickname: 'KING', code: 'CSF-000009', clubName: null, logoPath: null },
+        }),
+      ]);
+      expect(row.homeLogo).toBe('https://projet.supabase.co/storage/v1/object/public/csf-participation-logos/participations/p1/logo.png');
+      expect(row.awayLogo).toBeNull();
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = previous;
+    }
+  });
+
   it('reprend les scores et désigne le vainqueur', () => {
     const [row] = matchdayCardRows([match({})]);
     expect(row).toMatchObject({

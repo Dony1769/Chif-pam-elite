@@ -103,6 +103,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Le dialogue propose Partager (Web Share API avec fichier), Télécharger, Copier l'image et Copier le
   lien ; sans `navigator.canShare`, Partager retombe sur le téléchargement.
 - Un match sans score affiche « VS » ; un score ouvert reste lisible avec le statut « En cours ».
+- Les écussons viennent de `csf_participation_assets` via `csfPublicUrl`, mais sont téléchargés par
+  `src/server/csfmmph/card-logos.ts` puis passés en data URI : Satori échoue sur une image distante
+  injoignable. Un logo absent laisse un cercle d'initiales, jamais une carte en erreur.
+- Le pied de carte affiche `SITE_URL` (`www.chifpam.com/csfmmph`) : jamais un domaine `*.vercel.app`.
 
 ### Onze type
 

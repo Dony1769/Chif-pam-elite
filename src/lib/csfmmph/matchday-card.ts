@@ -1,5 +1,6 @@
 import type { ChampionshipMatch } from './championship-view';
 import type { CompetitionAccent } from './identity';
+import { CSF_BUCKETS, csfPublicUrl } from './storage';
 
 /**
  * Carte de partage d'une journée : les scores du moment, matchs ouverts
@@ -23,6 +24,8 @@ export type MatchdayCardRow = {
   away: string;
   homeClub: string | null;
   awayClub: string | null;
+  homeLogo: string | null;
+  awayLogo: string | null;
   homeScore: string;
   awayScore: string;
   status: string;
@@ -76,6 +79,8 @@ export function matchdayCardRows(matches: ChampionshipMatch[]): MatchdayCardRow[
       away: match.away?.name ?? 'À déterminer',
       homeClub: match.home?.clubName ?? null,
       awayClub: match.away?.clubName ?? null,
+      homeLogo: csfPublicUrl(CSF_BUCKETS.participationLogos, match.home?.logoPath),
+      awayLogo: csfPublicUrl(CSF_BUCKETS.participationLogos, match.away?.logoPath),
       homeScore: scored ? String(homeScore) : '–',
       awayScore: scored ? String(awayScore) : '–',
       status: STATUS_LABELS[match.status] ?? match.status,
