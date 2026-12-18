@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
-import { Lineup } from './Lineup';
+import { LineupBoard } from './LineupBoard';
 import { MatchList } from './MatchList';
 import { FormDots, TeamIdentity, teamHref } from './parts';
 
@@ -18,7 +18,7 @@ export function OverviewPanel({
   slug: string;
   seasonId?: string | null;
 }) {
-  const { standings, matches, summary, scorers, podium, archived, zoneLegend, lineup } = data;
+  const { standings, matches, summary, scorers, podium, archived, zoneLegend } = data;
   const played = matches.filter((match) => match.counted && match.homeScore !== null);
   const recent = [...played].sort((a, b) => matchOrder(b) - matchOrder(a)).slice(0, 5);
   const upcoming = matches
@@ -27,29 +27,9 @@ export function OverviewPanel({
     .slice(0, 5);
   const top = standings.slice(0, 5);
 
-  const filled = lineup.filter((slot) => slot.player).length;
-
   return (
     <div className="csf-ch-overview">
-      <section className="csf-ch-block csf-ch-block--wide">
-        <header className="csf-ch-block__head">
-          <h2 className="csf-ch-block__title">Onze type</h2>
-          <span className="csf-ch-block__hint">
-            4-3-3 · {filled}/11 · notes de la journée
-            {data.lineupMatchday ? ` ${data.lineupMatchday}` : summary.currentMatchday ? ` ${summary.currentMatchday}` : ''}
-          </span>
-        </header>
-        {filled === 0 ? (
-          <p className="csf-ch-note">La composition se dessine dès les premiers résultats validés.</p>
-        ) : null}
-        <Lineup slots={lineup} />
-        <p className="csf-ch-note csf-ch-note--muted">
-          Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
-          Milieux et défenseurs : les plus réguliers. Le onze repart de zéro à chaque journée :
-          seules les performances de la journée en cours comptent, et un même joueur peut occuper
-          jusqu’à trois postes.
-        </p>
-      </section>
+      <LineupBoard standings={standings} matches={matches} currentMatchday={data.lineupMatchday} />
 
       <section className="csf-ch-block">
         <header className="csf-ch-block__head">

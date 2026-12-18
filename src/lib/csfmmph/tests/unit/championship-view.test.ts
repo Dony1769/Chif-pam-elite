@@ -1,7 +1,7 @@
 import type { CsfStandingRow } from '../../types';
 import {
-  applyLeagueZones, buildDefences, buildLineup, buildMatchdayLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
-  lineupMatchday,
+  applyLeagueZones, buildDefences, buildLineup, buildLineupForMatchday, buildMatchdayLineup, buildPhaseTables,
+  buildScorers, buildSeasonSummary, finishedMatchdays, lineupMatchday,
   buildStandingViews, buildZones,
   computeForm, computeTeamExtras, filterMatches, matchCounts, matchOutcome, matchdaysOf, nextMatches,
   recentResults, splitRounds,
@@ -302,6 +302,42 @@ describe('lineupMatchday', () => {
 
   it('renvoie null sans journée', () => {
     expect(lineupMatchday([])).toBeNull();
+  });
+});
+
+describe('finishedMatchdays', () => {
+  it('ne retient que les journées dont tous les matchs sont comptés, la plus récente d’abord', () => {
+    const matches = [
+      match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('d2m1', 'a', 'c', 2, 0, { matchday: 2 }),
+      match('d2m2', 'b', 'c', 1, 1, { matchday: 2 }),
+      match('d3m1', 'a', 'b', 1, 0, { matchday: 3 }),
+      match('d3m2', 'b', 'c', null, null, { matchday: 3 }),
+    ];
+    expect(finishedMatchdays(matches)).toEqual([2, 1]);
+  });
+
+  it('ignore les matchs annulés et les rencontres sans journée', () => {
+    const matches = [
+      match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('d1m2', 'b', 'c', null, null, { matchday: 1, status: 'cancelled' }),
+      match('ko', 'a', 'c', 2, 1),
+    ];
+    expect(finishedMatchdays(matches)).toEqual([1]);
+  });
+});
+
+describe('buildLineupForMatchday', () => {
+  it('rejoue le onze d’une journée terminée, sans les matchs de la suivante', () => {
+    const matches = [
+      match('d1m1', 'a', 'b', 3, 0, { matchday: 1 }),
+      match('d2m1', 'a', 'c', 0, 2, { matchday: 2 }),
+      match('d2m2', 'b', 'c', null, null, { matchday: 2 }),
+    ];
+    const first = buildLineupForMatchday(standings, matches, 1);
+    expect(first.matchday).toBe(1);
+    const ids = new Set(first.lineup.map((slot) => slot.player?.participationId).filter(Boolean));
+    expect([...ids].sort()).toEqual(['a', 'b']);
   });
 });
 

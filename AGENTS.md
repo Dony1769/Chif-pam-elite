@@ -108,8 +108,21 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   injoignable. Un logo absent laisse un cercle d'initiales, jamais une carte en erreur.
 - Le pied de carte affiche `SITE_URL` (`www.chifpam.com/csfmmph`) : jamais un domaine `*.vercel.app`.
 
+### Partage en image
+
+- `MatchdayShare` (journée) et `StandingsShare` (classement complet) s'appuient sur `ShareImage`
+  (bouton + dialogue + aperçu) ; le PNG vient de `next/og` via `/api/csfmmph/matchday-card` et
+  `/api/csfmmph/standings-card`.
+- Les écussons sont incrustés en data URI (`inlineImageUrls`, 96 px via sharp) : une image
+  distante injoignable fait échouer tout le rendu Satori, pas seulement l'écusson.
+- La carte de classement grandit avec l'effectif (`standingsCardHeight`) : un championnat à 24
+  joueurs tient sans coupe, et la légende des zones raccourcit « Qualification · … ».
+
 ### Onze type
 
+- `LineupBoard` (client) porte l'en-tête « Note de la journée N » et son sélecteur : par défaut la
+  journée en cours (`lineupMatchday`), plus chaque journée terminée (`finishedMatchdays`).
+  `buildLineupForMatchday` rejoue une journée donnée, `buildMatchdayLineup` reste la journée courante.
 - `buildLineup` place 11 joueurs en 4-3-3 : gardien = le moins de buts encaissés, attaquants = buteurs,
   milieux/défenseurs = régularité. Les joueurs sans match jouent en dernier ; les postes libres
   restent visibles pour que la composition reste lisible à effectif réduit.

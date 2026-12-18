@@ -668,15 +668,33 @@ export function lineupMatchday(matches: ChampionshipMatch[]): number | null {
 }
 
 /**
- * Onze type de la journée : seules les rencontres de cette journée comptent,
- * les statistiques de la saison servent à l'identité des joueurs.
+ * Journées entièrement terminées, de la plus récente à la plus ancienne.
+ * Une journée est terminée quand tous ses matchs sont comptés (validés ou
+ * forfaits) : c'est ce que l'administration peut revoir dans le onze type.
  */
-export function buildMatchdayLineup(
+export function finishedMatchdays(matches: ChampionshipMatch[]): number[] {
+  const byDay = new Map<number, { open: boolean }>();
+  for (const match of matches) {
+    if (match.matchday === null || match.status === 'cancelled') continue;
+    const entry = byDay.get(match.matchday) ?? { open: false };
+    if (!match.counted) entry.open = true;
+    byDay.set(match.matchday, entry);
+  }
+  return [...byDay.entries()]
+    .filter(([, entry]) => !entry.open)
+    .map(([matchday]) => matchday)
+    .sort((left, right) => right - left);
+}
+
+/**
+ * Onze type d'une journée donnée : seules les rencontres de cette journée
+ * comptent, les statistiques de la saison servent à l'identité des joueurs.
+ */
+export function buildLineupForMatchday(
   standings: CsfStandingRow[],
   matches: ChampionshipMatch[],
-): { lineup: LineupSlot[]; matchday: number | null } {
-  const matchday = lineupMatchday(matches);
-  if (matchday === null) return { lineup: buildLineup(standings, matches), matchday: null };
+  matchday: number,
+): { lineup: LineupSlot[]; matchday: number } {
   const dayMatches = matches.filter((match) => match.matchday === matchday);
   const rows = standings.map((row) => {
     let played = 0, wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0, points = 0;
@@ -702,6 +720,16 @@ export function buildMatchdayLineup(
     };
   });
   return { lineup: buildLineup(rows, dayMatches), matchday };
+}
+
+/** Onze type de la journée en cours, sinon de la dernière journée connue. */
+export function buildMatchdayLineup(
+  standings: CsfStandingRow[],
+  matches: ChampionshipMatch[],
+): { lineup: LineupSlot[]; matchday: number | null } {
+  const matchday = lineupMatchday(matches);
+  if (matchday === null) return { lineup: buildLineup(standings, matches), matchday: null };
+  return buildLineupForMatchday(standings, matches, matchday);
 }
 
 export function buildLineup(standings: CsfStandingRow[], matches: ChampionshipMatch[]): LineupSlot[] {
