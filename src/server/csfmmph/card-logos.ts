@@ -47,15 +47,15 @@ async function toDataUrl(url: string): Promise<string | null> {
   }
 }
 
-export async function inlineRowLogos(rows: MatchdayCardRow[]): Promise<MatchdayCardRow[]> {
-  const urls = new Set<string>();
-  for (const row of rows) {
-    if (row.homeLogo) urls.add(row.homeLogo);
-    if (row.awayLogo) urls.add(row.awayLogo);
-  }
+/** Télécharge une liste d'URL en data URI ; une image injoignable vaut `null`. */
+export async function inlineImageUrls(urls: string[]): Promise<Map<string, string | null>> {
+  const unique = [...new Set(urls.filter((url) => url.length > 0))];
+  const fetched = await Promise.all(unique.map(async (url) => [url, await toDataUrl(url)] as const));
+  return new Map(fetched);
+}
 
-  const fetched = await Promise.all([...urls].map(async (url) => [url, await toDataUrl(url)] as const));
-  const resolved = new Map(fetched);
+export async function inlineRowLogos(rows: MatchdayCardRow[]): Promise<MatchdayCardRow[]> {
+  const resolved = await inlineImageUrls(rows.flatMap((row) => [row.homeLogo, row.awayLogo]).filter((url): url is string => Boolean(url)));
 
   return rows.map((row) => ({
     ...row,

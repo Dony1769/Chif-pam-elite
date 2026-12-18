@@ -5,6 +5,7 @@ import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import type { CsfPhaseStandingRow } from '@/lib/csfmmph/types';
 import { ChampionsGroups } from './ChampionsGroups';
 import { FormDots, TeamIdentity, ZoneTag, teamHref } from './parts';
+import { StandingsShare } from './StandingsShare';
 
 export function StandingsPanel({ data, canManage, manageHref, champions = false }: {
   data: ChampionshipPageData;
@@ -38,6 +39,17 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {canManage && data.season ? (
+        <div className="csf-ch-share-row">
+          <StandingsShare
+            slug={data.championship.slug}
+            seasonId={data.season.id}
+            seasonLabel={data.season.label}
+            championship={data.championship.name}
+          />
+        </div>
       ) : null}
 
       <StandingsTable rows={standings} canManage={canManage} manageHref={manageHref} />

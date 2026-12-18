@@ -1729,3 +1729,119 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
 @media (max-width: 620px) {
   .csf-ch-share__card { width: 100%; }
 }
+
+/* Classement partagé en image -------------------------------------------- */
+.csf-ch-share-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.csf-ch-share-row .csf-ch-share-btn { margin-top: 0; }
+
+/* Sélecteur de journée du onze type --------------------------------------- */
+.csf-ch-lineup-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.csf-ch-lineup-picker__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--csf-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--csf-text);
+  font-family: var(--csf-body);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--csf-dur-2) ease, background var(--csf-dur-2) ease, color var(--csf-dur-2) ease;
+}
+
+.csf-ch-lineup-picker__btn:hover,
+.csf-ch-lineup-picker__btn:focus-visible {
+  border-color: var(--csf-accent-ring);
+  background: var(--csf-accent-soft);
+  outline: none;
+}
+
+.csf-ch-lineup-picker__btn svg {
+  flex: none;
+  transition: transform var(--csf-dur-2) ease;
+}
+
+.csf-ch-lineup-picker__btn svg.is-open { transform: rotate(180deg); }
+
+.csf-ch-lineup-picker__tag {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--csf-accent);
+}
+
+.csf-ch-lineup-picker__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 186px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--csf-line-strong);
+  background: var(--csf-panel);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+}
+
+.csf-ch-lineup-picker__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--csf-muted);
+  font-family: var(--csf-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--csf-dur-2) ease, color var(--csf-dur-2) ease;
+}
+
+.csf-ch-lineup-picker__item:hover,
+.csf-ch-lineup-picker__item:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--csf-text);
+  outline: none;
+}
+
+.csf-ch-lineup-picker__item.is-active {
+  background: var(--csf-accent-soft);
+  color: var(--csf-accent);
+}
+
+.csf-ch-lineup-picker__item em {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--csf-muted);
+}
+
+.csf-ch-lineup-picker__empty {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--csf-muted);
+}
