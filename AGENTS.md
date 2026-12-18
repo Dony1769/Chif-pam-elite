@@ -117,6 +117,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   distante injoignable fait échouer tout le rendu Satori, pas seulement l'écusson.
 - La carte de classement grandit avec l'effectif (`standingsCardHeight`) : un championnat à 24
   joueurs tient sans coupe, et la légende des zones raccourcit « Qualification · … ».
+- `ShareLinks` (partage de lien) rend son panneau dans un portail, positionné en `fixed` par
+  `sharePanelBox` (`share.ts`) : dans le flux, les héros `.csf-cinema` et `.csf-ch-hero` en
+  `overflow: hidden` le rognaient. Sous 640 px, il devient une feuille collée en bas.
 
 ### Onze type
 
