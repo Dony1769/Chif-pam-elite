@@ -1450,24 +1450,28 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 }
 
 /* Partage, invitations et liens contextuels */
-.csf-share { position: relative; display: inline-block; }
-.csf-share > summary { list-style: none; cursor: pointer; }
-.csf-share > summary::-webkit-details-marker { display: none; }
-.csf-share > summary::marker { content: ""; }
+.csf-share { display: inline-block; }
+.csf-share__trigger { display: inline-flex; align-items: center; gap: 6px; }
+/* Panneau dans un portail : `fixed` + position calculée, donc aucun héros en
+   `overflow: hidden` ne peut le rogner ni le passer derrière. */
 .csf-share__panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 60;
-  width: min(330px, calc(100vw - 40px));
+  position: fixed;
+  z-index: 140;
   padding: 14px;
   border: 1px solid var(--csf-line);
   border-radius: var(--csf-radius-sm);
-  background: var(--csf-panel-strong);
+  background: linear-gradient(180deg, rgba(12, 21, 38, 0.985), rgba(7, 13, 26, 0.985));
   box-shadow: var(--csf-shadow);
   backdrop-filter: blur(22px) saturate(1.2);
+  animation: csf-share-in 160ms ease-out;
 }
-.csf-share--left .csf-share__panel { right: auto; left: 0; }
+@keyframes csf-share-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .csf-share__panel { animation: none; }
+}
 .csf-share__hint { margin: 0 0 10px; color: var(--csf-muted); font-size: 0.78rem; line-height: 1.5; }
 .csf-share__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .csf-share__btn {
@@ -1577,19 +1581,10 @@ a.csf-match:hover { border-color: rgba(216, 180, 90, 0.38); background: rgba(216
 .csf-record-evidence .csf-row { margin-top: 6px; }
 
 @media (max-width: 620px) {
-  .csf-share__panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; }
   .csf-podium { align-items: stretch; }
   .csf-podium__step--1 { transform: none; }
   .csf-ceremony-champion { width: 100%; }
   .csf-chart__head { flex-direction: column; }
-}
-
-/* Le panneau de partage doit sortir du cadre des héros sans casser le glassmorphism. */
-.csf-hero:has(.csf-share[open]),
-.csf-page-hero:has(.csf-share[open]),
-.csf-ceremony-hero:has(.csf-share[open]) {
-  overflow: visible;
-  z-index: 30;
 }
 
 /* Administration — cockpit, navigation persistante et accès direct */
