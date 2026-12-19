@@ -5,6 +5,7 @@ import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfToaster } from '@/components/csfmmph/ActionForm';
 import { CsfGuide } from '@/components/csfmmph/Guide';
 import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts';
+import { BallonDorSpotlight } from '@/components/csfmmph/ballon-dor/BallonDorSpotlight';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
@@ -13,6 +14,7 @@ import { CsfSoundToggle } from '@/components/csfmmph/SoundToggle';
 import { JsonLd } from '@/components/csfmmph/JsonLd';
 import { csfGraph, csfOrganizationNode, csfWebSiteNode } from '@/lib/csfmmph/structured-data';
 import { countPendingApplications } from '@/server/csfmmph/data';
+import { loadBallonDorSpotlight } from '@/server/csfmmph/ballon-dor';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
@@ -57,6 +59,9 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
   const pendingApplications = session && managesApplications
     ? await countPendingApplications(session.member.id)
     : 0;
+  // Annonce non retirable du Ballon d'Or : la base décide ce que ce membre doit
+  // voir (bulletin, vote des ADM, révélation), une seule fois par étape.
+  const spotlight = session ? await loadBallonDorSpotlight(session.member.id) : null;
   const navSession: CsfNavSession = session
     ? {
         nickname: session.member.nickname,
@@ -73,6 +78,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
         <CsfScrollProgress />
         <CsfSoundRuntime />
         {managesApplications ? <ApplicationAlerts initialPending={pendingApplications} /> : null}
+        {spotlight ? <BallonDorSpotlight state={spotlight} /> : null}
         <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
         <div className="csf-top-scrim" aria-hidden />
 

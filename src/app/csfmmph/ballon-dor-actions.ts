@@ -25,7 +25,7 @@ async function principalClient() {
   return csfServerClient();
 }
 
-/** Ouvre une édition : les dix nommés viennent des notes, jamais du formulaire. */
+/** Ouvre une édition : les vingt nommés viennent des notes, jamais du formulaire. */
 export async function openBallonDorAction(formData: FormData) {
   return runAction(async () => {
     const supabase = await principalClient();
@@ -34,8 +34,8 @@ export async function openBallonDorAction(formData: FormData) {
       || `Ballon d’Or ${new Date().getFullYear()}`;
 
     const { candidates, anchorSeasonId } = await loadNominees();
-    if (candidates.length < 10) {
-      stop(ADMIN_PAGE, 'error', `Dix nommés sont nécessaires : ${candidates.length} player(s) noté(s) pour l’instant.`);
+    if (candidates.length < 3) {
+      stop(ADMIN_PAGE, 'error', `Trois nommés sont nécessaires : ${candidates.length} player(s) noté(s) pour l’instant.`);
     }
 
     const payload = candidates.map((candidate, index) => ({
@@ -71,7 +71,7 @@ export async function castBallotAction(formData: FormData) {
       .map((value) => value.trim())
       .filter(Boolean);
 
-    if (ranking.length !== 10) stop(PUBLIC_PAGE, 'error', 'Classez les dix nommés avant de valider.');
+    if (ranking.length !== 3) stop(PUBLIC_PAGE, 'error', 'Classez vos trois favoris avant de valider.');
 
     const supabase = await csfServerClient();
     const { error } = await supabase.rpc('csf_cast_ballon_dor_ballot', {
@@ -81,7 +81,8 @@ export async function castBallotAction(formData: FormData) {
     if (error) stop(PUBLIC_PAGE, 'error', message(error, 'Vote refusé.'));
 
     revalidatePath(PUBLIC_PAGE);
-    stop(PUBLIC_PAGE, 'ok', 'Bulletin enregistré. Vous pouvez le modifier tant que le vote est ouvert.');
+    revalidatePath('/csfmmph', 'layout');
+    stop(PUBLIC_PAGE, 'ok', 'Bulletin enregistré : vos trois favoris sont comptés.');
   });
 }
 
@@ -95,6 +96,91 @@ export async function closeBallonDorAction(formData: FormData) {
     revalidatePath(PUBLIC_PAGE);
     revalidatePath(ADMIN_PAGE);
     stop(ADMIN_PAGE, 'ok', 'Vote clos : le dépouillement est ouvert.');
+  });
+}
+
+/** Clôt le vote des players : le tour des ADM s'ouvre. */
+export async function closePlayersAction(formData: FormData) {
+  return runAction(async () => {
+    const supabase = await principalClient();
+    const editionId = String(formData.get('editionId') ?? '');
+    const days = Math.max(1, Math.min(Number(formData.get('adminDays') ?? 3) || 3, 14));
+    const { error } = await supabase.rpc('csf_ballon_dor_close_players', {
+      p_edition_id: editionId,
+      p_admin_days: days,
+    });
+    if (error) stop(ADMIN_PAGE, 'error', message(error, 'Clôture impossible.'));
+
+    revalidatePath(PUBLIC_PAGE);
+    revalidatePath(ADMIN_PAGE);
+    revalidatePath('/csfmmph', 'layout');
+    stop(ADMIN_PAGE, 'ok', `Vote des players clos : les ADM votent ${days} jour(s).`);
+  });
+}
+
+/** Clôt le vote des ADM : le dépouillement devient possible. */
+export async function closeAdminsAction(formData: FormData) {
+  return runAction(async () => {
+    const supabase = await principalClient();
+    const editionId = String(formData.get('editionId') ?? '');
+    const { error } = await supabase.rpc('csf_ballon_dor_close_admins', { p_edition_id: editionId });
+    if (error) stop(ADMIN_PAGE, 'error', message(error, 'Clôture impossible.'));
+
+    revalidatePath(PUBLIC_PAGE);
+    revalidatePath(ADMIN_PAGE);
+    revalidatePath('/csfmmph', 'layout');
+    stop(ADMIN_PAGE, 'ok', 'Vote des ADM clos : le dépouillement est ouvert.');
+  });
+}
+
+/** Bulletin déposé depuis la superposition : mêmes règles, même RPC. */
+export async function castSpotlightBallotAction(input: { editionId: string; ranking: string[] }) {
+  return runAction(async () => {
+    const session = await getCsfSession();
+    if (!session?.member) redirect(`/csfmmph/login?next=${encodeURIComponent('/csfmmph')}`);
+
+    const ranking = input.ranking.filter(Boolean).slice(0, 3);
+    if (ranking.length !== 3) stop(PUBLIC_PAGE, 'error', 'Classez vos trois favoris avant de valider.');
+
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_cast_ballon_dor_ballot', {
+      p_edition_id: input.editionId,
+      p_ranking: ranking,
+    });
+    if (error) stop(PUBLIC_PAGE, 'error', message(error, 'Vote refusé.'));
+
+    revalidatePath(PUBLIC_PAGE);
+    revalidatePath('/csfmmph', 'layout');
+    stop(PUBLIC_PAGE, 'ok', 'Vote enregistré. Merci !');
+  });
+}
+
+/** Le player choisit de ne pas voter : c'est un choix, il est conservé. */
+export async function abstainSpotlightAction(input: { editionId: string }) {
+  return runAction(async () => {
+    const session = await getCsfSession();
+    if (!session?.member) redirect(`/csfmmph/login?next=${encodeURIComponent('/csfmmph')}`);
+
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_ballon_dor_abstain', { p_edition_id: input.editionId });
+    if (error) stop(PUBLIC_PAGE, 'error', message(error, 'Abstention non enregistrée.'));
+
+    revalidatePath('/csfmmph', 'layout');
+    stop(PUBLIC_PAGE, 'ok', 'Abstention enregistrée : l’annonce ne reviendra plus.');
+  });
+}
+
+/** La révélation a été vue : elle ne se rejoue plus. */
+export async function markRevealSeenAction(input: { editionId: string }) {
+  return runAction(async () => {
+    const session = await getCsfSession();
+    if (!session?.member) return;
+
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_ballon_dor_mark_reveal', { p_edition_id: input.editionId });
+    if (error) return;
+
+    revalidatePath('/csfmmph', 'layout');
   });
 }
 

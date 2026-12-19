@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { csfAdminClient, csfPublicClient } from './client';
+import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
@@ -32,7 +32,7 @@ export type BallonDorEdition = {
   id: string;
   editionNo: number;
   label: string;
-  status: 'draft' | 'voting' | 'closed' | 'published';
+  status: 'draft' | 'voting' | 'admin_voting' | 'closed' | 'published' | 'cancelled';
   anchorSeasonId: string | null;
   opensAt: string | null;
   closesAt: string | null;
@@ -42,8 +42,56 @@ export type BallonDorEdition = {
   note: string | null;
   candidates: BallonDorCandidate[];
   tally: BallonDorTallyRow[];
+  ranking: BallonDorRankRow[];
   ballots: number;
 };
+
+export type BallonDorRankRow = {
+  place: number;
+  memberId: string;
+  nickname: string;
+  communityCode: string;
+  club: string;
+  votePoints: number;
+  playerPoints: number;
+  adminPoints: number;
+  rating: number;
+  matches: number;
+  performance: number;
+  score: number;
+  firsts: number;
+  ballots: number;
+};
+
+export type BallonDorNomineeView = {
+  memberId: string;
+  nickname: string;
+  code: string;
+  club: string;
+  rating: number;
+  matches: number;
+  rank: number;
+};
+
+export type BallonDorSpotlight =
+  | { kind: 'none' }
+  | {
+      kind: 'vote' | 'admin_vote';
+      phase: 'player' | 'admin';
+      editionId: string;
+      label: string;
+      closesAt: string | null;
+      nominees: BallonDorNomineeView[];
+      selfId: string;
+    }
+  | {
+      kind: 'reveal';
+      editionId: string;
+      label: string;
+      publishedAt: string | null;
+      top: BallonDorRankRow[];
+      winner: BallonDorRankRow | null;
+    };
 
 export type BallonDorPage = {
   current: BallonDorEdition | null;
@@ -83,9 +131,36 @@ async function loadTally(editionId: string): Promise<BallonDorTallyRow[]> {
   }));
 }
 
+function mapRankRow(row: Record<string, unknown>): BallonDorRankRow {
+  return {
+    place: Number(row.place ?? 0),
+    memberId: String(row.member_id ?? ''),
+    nickname: String(row.nickname ?? '—'),
+    communityCode: String(row.community_code ?? ''),
+    club: String(row.club ?? 'Sans club'),
+    votePoints: Number(row.vote_points ?? 0),
+    playerPoints: Number(row.player_points ?? 0),
+    adminPoints: Number(row.admin_points ?? 0),
+    rating: Number(row.rating ?? 0),
+    matches: Number(row.matches ?? 0),
+    performance: Number(row.performance ?? 0),
+    score: Number(row.score ?? 0),
+    firsts: Number(row.firsts ?? 0),
+    ballots: Number(row.ballots ?? 0),
+  };
+}
+
+async function loadRanking(editionId: string): Promise<BallonDorRankRow[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc('csf_ballon_dor_ranking', { p_edition_id: editionId });
+  if (error || !data) return [];
+  return (data as Array<Record<string, unknown>>).map(mapRankRow);
+}
+
 async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
   const db = csfPublicClient();
-  const [candidates, tally, ballots, winner] = await Promise.all([
+  const [candidates, tally, ranking, ballots, winner] = await Promise.all([
     db
       ? db
         .from('csf_ballon_dor_candidates')
@@ -94,6 +169,7 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
         .order('seed_rank')
       : Promise.resolve({ data: null }),
     loadTally(row.id),
+    loadRanking(row.id),
     db
       ? db.from('csf_ballon_dor_votes').select('voter_member_id', { count: 'exact', head: true }).eq('edition_id', row.id)
       : Promise.resolve({ count: 0 }),
@@ -138,12 +214,13 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
     note: row.note,
     candidates: list,
     tally,
+    ranking,
     ballots: voters.size || ((ballots as { count?: number | null }).count ?? 0),
   };
 }
 
 /**
- * Nommés du Ballon d'Or : les dix meilleures notes des cinq championnats
+ * Nommés du Ballon d'Or : les vingt meilleures notes des cinq championnats
  * principaux et de la Ligue des Champions, saison en cours.
  */
 export type BallonDorNominees = {
@@ -183,7 +260,7 @@ export async function computeNominees(): Promise<BallonDorNominees> {
 
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
   return {
-    candidates: candidates.slice(0, 10),
+    candidates: candidates.slice(0, 20),
     leagues: leagues.map((league) => league.name),
     anchorSeasonId,
   };
@@ -205,13 +282,144 @@ export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promi
 
   const rows = (data ?? []) as EditionRow[];
   const editions = await Promise.all(rows.map((row) => loadEdition(row)));
-  const current = editions.find((edition) => edition.status === 'voting' || edition.status === 'closed') ?? editions[0] ?? null;
+  const current = editions.find(
+    (edition) => edition.status === 'voting' || edition.status === 'admin_voting' || edition.status === 'closed',
+  ) ?? editions[0] ?? null;
 
   return {
     current,
     history: editions.filter((edition) => edition.id !== current?.id),
     nominees: candidates,
     leagues,
+  };
+});
+
+/**
+ * Ce qu'un membre connecté doit voir en superposition : son bulletin à remplir,
+ * celui des ADM, ou la révélation du top 5. La décision vit en base
+ * (`csf_ballon_dor_spotlight`) : une seule source de vérité, testable en SQL.
+ */
+export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotlight(
+  memberId: string | null,
+): Promise<BallonDorSpotlight> {
+  if (!memberId) return { kind: 'none' };
+  const db = csfAdminClient();
+  if (!db) return { kind: 'none' };
+
+  const { data, error } = await db.rpc('csf_ballon_dor_spotlight', { p_member: memberId });
+  if (error || !data) return { kind: 'none' };
+
+  const payload = data as Record<string, unknown>;
+  const kind = String(payload.kind ?? 'none');
+
+  if (kind === 'vote' || kind === 'admin_vote') {
+    const nominees = Array.isArray(payload.nominees) ? payload.nominees : [];
+    return {
+      kind,
+      phase: kind === 'vote' ? 'player' : 'admin',
+      editionId: String(payload.editionId ?? ''),
+      label: String(payload.label ?? 'Ballon d’Or'),
+      closesAt: (payload.closesAt as string | null) ?? null,
+      selfId: String(payload.selfId ?? memberId),
+      nominees: nominees.map((item) => {
+        const row = item as Record<string, unknown>;
+        return {
+          memberId: String(row.memberId ?? ''),
+          nickname: String(row.nickname ?? '—'),
+          code: String(row.code ?? ''),
+          club: String(row.club ?? 'Sans club'),
+          rating: Number(row.rating ?? 0),
+          matches: Number(row.matches ?? 0),
+          rank: Number(row.rank ?? 0),
+        };
+      }),
+    };
+  }
+
+  if (kind === 'reveal') {
+    const top = Array.isArray(payload.top) ? payload.top : [];
+    const mapped = top.map((item) => {
+      const row = item as Record<string, unknown>;
+      return {
+        place: Number(row.position ?? 0),
+        memberId: String(row.memberId ?? ''),
+        nickname: String(row.nickname ?? '—'),
+        communityCode: String(row.code ?? ''),
+        club: String(row.club ?? 'Sans club'),
+        votePoints: Number(row.votePoints ?? 0),
+        playerPoints: 0,
+        adminPoints: 0,
+        rating: Number(row.rating ?? 0),
+        matches: Number(row.matches ?? 0),
+        performance: Number(row.performance ?? 0),
+        score: Number(row.score ?? 0),
+        firsts: 0,
+        ballots: 0,
+      };
+    });
+    return {
+      kind: 'reveal',
+      editionId: String(payload.editionId ?? ''),
+      label: String(payload.label ?? 'Ballon d’Or'),
+      publishedAt: (payload.publishedAt as string | null) ?? null,
+      top: mapped,
+      winner: mapped[0] ?? null,
+    };
+  }
+
+  return { kind: 'none' };
+});
+
+/** Compteurs du scrutin, réservés aux ADM principaux (RLS de la RPC). */
+export const loadAttendance = cache(async function loadAttendance(editionId: string) {
+  const supabase = await csfServerClient();
+  const { data, error } = await supabase.rpc('csf_ballon_dor_attendance', { p_edition_id: editionId });
+  if (error || !data) return { eligible: 0, playerBallots: 0, adminBallots: 0, abstentions: 0 };
+  const row = data as Record<string, unknown>;
+  return {
+    eligible: Number(row.eligible ?? 0),
+    playerBallots: Number(row.playerBallots ?? 0),
+    adminBallots: Number(row.adminBallots ?? 0),
+    abstentions: Number(row.abstentions ?? 0),
+  };
+});
+
+/**
+ * Contexte de vote d'un membre sur une édition : éligibilité, phase en cours et
+ * bulletin déjà déposé. Lu avec la clé de service, car l'éligibilité est une
+ * décision serveur, jamais une règle d'affichage.
+ */
+export const loadBallotContext = cache(async function loadBallotContext(
+  memberId: string,
+  edition: { id: string; status: string },
+): Promise<{ eligible: boolean; phase: 'player' | 'admin'; ownBallot: string[] | null; abstained: boolean }> {
+  const phase: 'player' | 'admin' = edition.status === 'admin_voting' ? 'admin' : 'player';
+  const db = csfAdminClient();
+  if (!db) return { eligible: false, phase, ownBallot: null, abstained: false };
+
+  const [eligible, ballot, abstention] = await Promise.all([
+    db.rpc('csf_ballon_dor_eligible', { p_member: memberId, p_edition_id: edition.id }),
+    db
+      .from('csf_ballon_dor_votes')
+      .select('candidate_member_id, rank')
+      .eq('edition_id', edition.id)
+      .eq('phase', phase)
+      .eq('voter_member_id', memberId)
+      .order('rank'),
+    db
+      .from('csf_ballon_dor_abstentions')
+      .select('member_id', { count: 'exact', head: true })
+      .eq('edition_id', edition.id)
+      .eq('phase', phase)
+      .eq('member_id', memberId),
+  ]);
+
+  const rows = (ballot.data ?? []) as Array<{ candidate_member_id: string }>;
+  return {
+    eligible: Boolean(eligible.data),
+    phase,
+    ownBallot: rows.length === 3 ? rows.map((row) => row.candidate_member_id) : null,
+    abstained: (abstention.count ?? 0) > 0,
   };
 });
 
@@ -242,7 +450,7 @@ export async function runBallonDorAutomation(): Promise<BallonDorAutomationRepor
   const { candidates, anchorSeasonId } = await computeNominees();
   const ballotSeed = candidates
     .filter((candidate) => candidate.memberId)
-    .slice(0, 10)
+    .slice(0, 20)
     .map((candidate, index) => ({
       memberId: candidate.memberId,
       rank: index + 1,

@@ -6,39 +6,27 @@ import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Ballot } from '@/components/csfmmph/ballon-dor/Ballot';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { formatRating } from '@/lib/csfmmph/ratings';
-import { loadBallonDorPage } from '@/server/csfmmph/ballon-dor';
-import { csfServerClient } from '@/server/csfmmph/client';
+import { loadBallonDorPage, loadBallotContext } from '@/server/csfmmph/ballon-dor';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = {
   title: 'Ballon d’Or',
-  description: 'Le Ballon d’Or CSFMMPH : dix nommés, un vote de la communauté, un lauréat par saison.',
+  description:
+    'Le Ballon d’Or CSFMMPH : vingt nommés, le top 3 de chaque player, le vote des ADM, un lauréat par saison.',
 };
 
 const STATUS_LABEL: Record<string, string> = {
   draft: 'En préparation',
-  voting: 'Vote ouvert',
-  closed: 'Vote clos',
+  voting: 'Vote des players',
+  admin_voting: 'Vote des ADM',
+  closed: 'Dépouillement',
   published: 'Publié',
+  cancelled: 'Annulée',
 };
 
 function dateLabel(value: string | null) {
   if (!value) return null;
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
-}
-
-async function loadOwnBallot(editionId: string): Promise<string[] | null> {
-  const session = await getCsfSession();
-  if (!session) return null;
-  const supabase = await csfServerClient();
-  const { data } = await supabase
-    .from('csf_ballon_dor_votes')
-    .select('candidate_member_id, rank')
-    .eq('edition_id', editionId)
-    .eq('voter_member_id', session.userId)
-    .order('rank');
-  const rows = (data ?? []) as Array<{ candidate_member_id: string }>;
-  return rows.length === 10 ? rows.map((row) => row.candidate_member_id) : null;
 }
 
 export default async function BallonDorPage() {
@@ -47,26 +35,36 @@ export default async function BallonDorPage() {
     getCsfSession(),
   ]);
 
-  const ownBallot = current && current.status === 'voting' && session
-    ? await loadOwnBallot(current.id)
+  const votingPhase = current?.status === 'voting' || current?.status === 'admin_voting';
+  const context = current && votingPhase && session
+    ? await loadBallotContext(session.member.id, { id: current.id, status: current.status })
     : null;
 
-  const winner = current?.status === 'published'
-    ? current.candidates.find((candidate) => candidate.memberId === current.winnerMemberId)
-    : null;
+  const winner = current?.status === 'published' && current.ranking.length > 0 ? current.ranking[0] : null;
+  const nomineesView = current
+    ? current.candidates.map((candidate) => ({
+        memberId: candidate.memberId,
+        nickname: candidate.nickname,
+        code: candidate.communityCode,
+        club: '—',
+        rating: candidate.seedRating,
+        matches: candidate.seedMatches,
+        rank: candidate.seedRank,
+      }))
+    : [];
 
   return (
     <>
       <PageHero
         eyebrow="La plus haute distinction"
         title="Ballon d’Or."
-        description="Dix nommés, tirés des notes de la saison. La communauté classe les dix joueurs ; le vote d’un ADM pèse un peu plus qu’un vote de player, celui d’un ADM principal davantage encore."
+        description="Vingt nommés, tirés des notes de la saison. Chaque player classe ses trois favoris ; les ADM votent ensuite, avec un poids de rôle. Le lauréat combine le vote, les notes et les performances."
         breadcrumbs={[{ label: 'Ballon d’Or' }]}
         actions={(
           <ShareLinks
             url={csfAbsoluteUrl('/csfmmph/ballon-dor')}
             title="CSFMMPH — Ballon d’Or"
-            text="Dix nommés, un vote, un lauréat."
+            text="Vingt nommés, un top 3, un lauréat."
             label="Partager"
           />
         )}
@@ -80,7 +78,7 @@ export default async function BallonDorPage() {
           </Empty>
           {nominees.length > 0 ? (
             <>
-              <SectionHead kicker="À suivre" title="Les dix meilleures notes du moment" />
+              <SectionHead kicker="À suivre" title="Les vingt meilleures notes du moment" />
               <ol className="csf-bd-list">
                 {nominees.map((candidate, index) => (
                   <li key={candidate.participationId} className="csf-bd-list__row">
@@ -104,7 +102,7 @@ export default async function BallonDorPage() {
                 Édition {current.editionNo} · {STATUS_LABEL[current.status] ?? current.status}
               </div>
               <h2 className="csf-bd-hero__title">{current.label}</h2>
-              {current.status === 'published' && winner ? (
+              {winner ? (
                 <p className="csf-bd-hero__winner">
                   <span className="csf-bd-hero__crown" aria-hidden>★</span>
                   {winner.nickname}
@@ -113,8 +111,10 @@ export default async function BallonDorPage() {
               ) : (
                 <p className="csf-bd-hero__text">
                   {current.status === 'voting'
-                    ? `Vote ouvert${dateLabel(current.closesAt) ? ` jusqu’au ${dateLabel(current.closesAt)}` : ''}. ${current.ballots} bulletin(s) déposé(s).`
-                    : `Vote clos${dateLabel(current.closesAt) ? ` le ${dateLabel(current.closesAt)}` : ''} · ${current.ballots} bulletin(s).`}
+                    ? `Vote des players ouvert${dateLabel(current.closesAt) ? ` jusqu’au ${dateLabel(current.closesAt)}` : ''}. ${current.ballots} bulletin(s) déposé(s).`
+                    : current.status === 'admin_voting'
+                      ? `Le vote des players est clos. Les ADM votent${dateLabel(current.closesAt) ? ` depuis le ${dateLabel(current.closesAt)}` : ''}.`
+                      : `Vote clos${dateLabel(current.closesAt) ? ` le ${dateLabel(current.closesAt)}` : ''} · ${current.ballots} bulletin(s).`}
                 </p>
               )}
               {session?.isPrincipal ? (
@@ -126,47 +126,73 @@ export default async function BallonDorPage() {
             <div className="csf-bd-hero__orb" aria-hidden />
           </section>
 
-          {current.status === 'voting' ? (
+          {votingPhase ? (
             <section className="csf-section">
-              <SectionHead kicker="Votre bulletin" title="Classez les dix nommés" />
-              {session ? (
-                <Ballot editionId={current.id} candidates={current.candidates} ownBallot={ownBallot} />
-              ) : (
+              <SectionHead
+                kicker={context?.phase === 'admin' ? 'Tour des ADM' : 'Votre bulletin'}
+                title="Classez vos trois favoris"
+              />
+              {!session ? (
                 <p className="csf-note">
                   <Link href={`/csfmmph/login?next=${encodeURIComponent('/csfmmph/ballon-dor')}`} className="csf-link">
                     Connectez-vous
                   </Link>{' '}
                   pour déposer votre bulletin.
                 </p>
+              ) : context?.phase === 'admin' && !session.isStaff ? (
+                <p className="csf-note">Le tour des ADM est en cours. Le résultat sera publié à sa clôture.</p>
+              ) : context?.phase === 'player' && !context.eligible ? (
+                <p className="csf-note">
+                  Ce scrutin est réservé aux players engagés dans un des cinq championnats principaux ou en
+                  Ligue des Champions cette saison.
+                </p>
+              ) : (
+                <>
+                  {context?.ownBallot ? (
+                    <p className="csf-note">Votre bulletin est enregistré : vous pouvez encore le modifier.</p>
+                  ) : context?.abstained ? (
+                    <p className="csf-note">Vous vous êtes abstenu pour cette édition.</p>
+                  ) : null}
+                  <Ballot
+                    editionId={current.id}
+                    candidates={nomineesView}
+                    ownBallot={context?.ownBallot ?? null}
+                    selfId={session.member.id}
+                  />
+                </>
               )}
             </section>
           ) : null}
 
-          {current.status !== 'voting' && current.tally.length > 0 ? (
+          {!votingPhase && current.ranking.length > 0 ? (
             <section className="csf-section">
               <SectionHead
                 kicker={`${current.ballots} bulletin(s)`}
                 title={current.status === 'published' ? 'Dépouillement final' : 'Dépouillement'}
               />
               <ol className="csf-bd-list">
-                {current.tally.map((row, index) => (
+                {current.ranking.map((row, index) => (
                   <li key={row.memberId} className={`csf-bd-list__row${index === 0 ? ' is-first' : ''}`}>
-                    <span className="csf-bd-list__rank">{index + 1}</span>
+                    <span className="csf-bd-list__rank">{row.place}</span>
                     <span className="csf-bd-list__id">
                       <b>{row.nickname}</b>
                       <small>
-                        {row.firsts} première(s) place(s) · players {row.playerPoints} · ADM {row.adminPoints} · principaux {row.principalPoints}
+                        {row.club} · vote {row.votePoints.toFixed(1)} · note {row.rating.toFixed(2)} · perf. {row.performance.toFixed(0)}
                       </small>
                     </span>
-                    <span className="csf-bd-list__note">{row.points.toFixed(2)}</span>
+                    <span className="csf-bd-list__note">{row.score.toFixed(2)}</span>
                   </li>
                 ))}
               </ol>
+              <p className="csf-ch-note csf-ch-note--muted">
+                Score final : 50 % vote · 30 % notes · 20 % performances (points par match, différence de buts,
+                titres de l’édition).
+              </p>
             </section>
           ) : null}
 
           <section className="csf-section">
-            <SectionHead kicker="Nommés" title="Les dix de l’édition" />
+            <SectionHead kicker="Nommés" title="Les vingt de l’édition" />
             <ol className="csf-bd-list">
               {current.candidates.map((candidate) => (
                 <li key={candidate.memberId} className="csf-bd-list__row">
@@ -182,7 +208,7 @@ export default async function BallonDorPage() {
             </ol>
             <p className="csf-ch-note csf-ch-note--muted">
               Nommés sur les notes cumulées de {leagues.length > 0 ? leagues.join(', ') : 'la saison'}.
-              Pondérations du vote : player 1,00 · ADM 1,40 · ADM principal 1,70.
+              Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM : conseil 1,40 · principal 1,70.
             </p>
           </section>
         </>

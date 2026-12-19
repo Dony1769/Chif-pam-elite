@@ -328,6 +328,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   d'hydratation et les classes de révélation sont perdues.
 - Le scan des mutations ne parcourt que les sous-arbres ajoutés.
 
+## Ballon d'Or (deux tours et révélation)
+
+- Vingt nommés, figés à l'ouverture (`computeNominees` → `csf_open_ballon_dor`, qui accepte 3 à 20).
+- Chaque player éligible classe **trois** favoris : 5, 3 puis 1 point. Éligibilité :
+  participation active à une des cinq ligues principales ou à la Ligue des Champions de l'édition
+  (barrage exclu), décidée par `csf_ballon_dor_eligible`.
+- Le vote est facultatif : « Je ne vote pas » écrit une abstention (`csf_ballon_dor_abstentions`)
+  et l'annonce ne revient plus.
+- Deux tours : `voting` (players) → `admin_voting` (ADM, poids de rôle) → `closed` → `published`.
+  `csf_ballon_dor_close_players` puis `csf_ballon_dor_close_admins` ; l'automatisation enchaîne
+  7 jours de players et 3 jours d'ADM.
+- Score final (`csf_ballon_dor_ranking`) : 50 % vote normalisé, 30 % note (4 → 0, 8 → 100),
+  20 % performance (points par match, différence de buts par match, titres de l'édition).
+  La pondération est affichée, jamais cachée.
+- `csf_ballon_dor_spotlight(membre)` décide la superposition : bulletin player, bulletin ADM, ou
+  révélation. Réservée à la clé de service — le serveur passe l'identifiant du membre, aucun
+  navigateur ne peut interroger l'état d'un autre.
+- `BallonDorSpotlight` est monté dans le layout CSFMMPH. Non retirable : pas de croix, pas de clic
+  sur le fond, pas d'Échap. On en sort en votant, en s'abstenant explicitement, ou après la
+  révélation (`csf_ballon_dor_mark_reveal`).
+- Révélation : 5e → 1er puis carte du lauréat (club, note, matchs, performance, score), son `trophy`.
+  `prefers-reduced-motion` l'affiche d'un coup.
+- `TopThreePicker` ne propose jamais le votant lui-même ; les règles pures du bulletin vivent dans
+  `src/lib/csfmmph/ballon-dor.ts` et sont testées.
+- Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_spotlight.sql`.
+
 ## Sound design
 
 - Moteur : `src/lib/csfmmph/sfx.ts` (WebAudio, aucun fichier audio). Bus commun →
