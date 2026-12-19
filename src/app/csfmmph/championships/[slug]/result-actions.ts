@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
+import { recordCsfIncident } from '@/server/csfmmph/incidents';
 
 export type MatchResultState = { ok: boolean; message: string };
 
@@ -43,7 +44,29 @@ function cleanMessage(message: string | undefined, fallback: string) {
   return text || fallback;
 }
 
+/**
+ * Une erreur inattendue (réseau, délai, identifiant d'action périmé) est tracée
+ * puis rendue au dialogue : la page de saisie ne doit jamais tomber sur la page
+ * d'incident, dont la référence ne dit rien à la direction.
+ */
+async function guard(
+  scope: string,
+  input: { slug?: string; matchId?: string },
+  run: () => Promise<MatchResultState>,
+): Promise<MatchResultState> {
+  try {
+    return await run();
+  } catch (error) {
+    await recordCsfIncident(scope, error, { slug: input.slug ?? null, matchId: input.matchId ?? null });
+    return { ok: false, message: 'Enregistrement interrompu. Réessayez dans un instant.' };
+  }
+}
+
 export async function saveMatchResultAction(input: MatchResultInput): Promise<MatchResultState> {
+  return guard('save-match-result', input, () => saveMatchResult(input));
+}
+
+async function saveMatchResult(input: MatchResultInput): Promise<MatchResultState> {
   const session = await getCsfSession();
   if (!session) return { ok: false, message: 'Session expirée : reconnectez-vous.' };
 
@@ -125,6 +148,10 @@ export async function saveMatchResultAction(input: MatchResultInput): Promise<Ma
  * repart alors des seules valeurs neutres.
  */
 export async function saveMatchStatsAction(input: MatchStatsInput): Promise<MatchResultState> {
+  return guard('save-match-stats', input, () => saveMatchStats(input));
+}
+
+async function saveMatchStats(input: MatchStatsInput): Promise<MatchResultState> {
   const session = await getCsfSession();
   if (!session) return { ok: false, message: 'Session expirée : reconnectez-vous.' };
 

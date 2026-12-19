@@ -119,37 +119,45 @@ export function ResultDialog({
     const hasStats = Object.values(statsPayload).some((value) => value !== null);
 
     startTransition(async () => {
-      if (hasStats || match.stats) {
-        const statsResult = await saveMatchStatsAction({
+      try {
+        if (hasStats || match.stats) {
+          const statsResult = await saveMatchStatsAction({
+            matchId: match.id,
+            seasonId,
+            slug,
+            stats: statsPayload,
+          });
+          if (!statsResult.ok) {
+            setError(statsResult.message);
+            return;
+          }
+        }
+
+        const result = await saveMatchResultAction({
           matchId: match.id,
           seasonId,
           slug,
-          stats: statsPayload,
+          homeScore: Number(home),
+          awayScore: Number(away),
+          homePenalties: hasPenalties ? Number(homePen) : null,
+          awayPenalties: hasPenalties ? Number(awayPen) : null,
+          reason: reason.trim() || undefined,
+          finalize,
         });
-        if (!statsResult.ok) {
-          setError(statsResult.message);
+        if (!result.ok) {
+          setError(result.message);
           return;
         }
+        setSuccess(result.message);
+        router.refresh();
+        closeTimer.current = setTimeout(onClose, 900);
+      } catch {
+        // Un déploiement pendant la saisie périme l'identifiant de l'action
+        // serveur : plus rien ne part. On recharge pour reprendre sur la version
+        // en ligne plutôt que de laisser la page d'incident s'afficher.
+        setError('La page a été mise à jour entre-temps. Rechargement…');
+        window.setTimeout(() => window.location.reload(), 1200);
       }
-
-      const result = await saveMatchResultAction({
-        matchId: match.id,
-        seasonId,
-        slug,
-        homeScore: Number(home),
-        awayScore: Number(away),
-        homePenalties: hasPenalties ? Number(homePen) : null,
-        awayPenalties: hasPenalties ? Number(awayPen) : null,
-        reason: reason.trim() || undefined,
-        finalize,
-      });
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      setSuccess(result.message);
-      router.refresh();
-      closeTimer.current = setTimeout(onClose, 900);
     });
   }
 

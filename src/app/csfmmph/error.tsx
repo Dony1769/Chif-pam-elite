@@ -27,8 +27,13 @@ export default function CsfError({
         revenez au livre officiel de la CSFMMPH si le problème persiste.
       </p>
       <div className="csf-actions">
-        <button type="button" className="csf-btn csf-btn--gold" onClick={reset}>
-          Réessayer
+        {/* `reset()` rejoue le rendu avec le paquet déjà chargé : après un
+            déploiement, les identifiants d'action ont changé et il faut recharger. */}
+        <button type="button" className="csf-btn csf-btn--gold" onClick={() => window.location.reload()}>
+          Recharger la page
+        </button>
+        <button type="button" className="csf-btn csf-btn--ghost" onClick={reset}>
+          Réessayer sans recharger
         </button>
         <Link href="/csfmmph" className="csf-btn csf-btn--ghost">Retour à l’accueil</Link>
       </div>

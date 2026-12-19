@@ -153,6 +153,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les pages qui réunissent plusieurs championnats (`/csfmmph/onze-de-la-saison`, nommés du
   Ballon d'Or) chargent les ligues avec `Promise.all` : en série, cinq chargements d'une vingtaine
   de requêtes chacun donnaient 8,8 s en production, à deux secondes du temps limite.
+- Un déploiement pendant qu'une page est ouverte périme les identifiants d'action serveur : le
+  formulaire échoue sans requête. `ResultDialog` intercepte et recharge la page, `ActionForm`
+  affiche « Action impossible ». La frontière d'erreur propose « Recharger la page » (un `reset()`
+  rejoue le rendu avec le paquet périmé).
 - Vérifier les incidents : `select created_at, scope, message, stack from csf_incidents order by created_at desc;`
   (service role). La page d'incident n'expose qu'un digest ; le message réel est ici.
 

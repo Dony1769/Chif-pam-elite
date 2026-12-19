@@ -146,9 +146,10 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
  * au moins bon. Second passage : les postes encore libres acceptent les joueurs
  * dont le profil s'en approche, pour qu'un effectif réduit reste lisible.
  *
- * `maxPerPlayer` règle la duplication : 2 dans un championnat (le meilleur
- * player comble un second poste), 1 quand plusieurs ligues sont réunies. Un
- * poste sans candidat reste vide.
+ * `maxPerPlayer` ne concerne que le **meilleur** player de l'ensemble : lui seul
+ * peut occuper deux places dans un championnat (`maxPerPlayer: 2`). Tous les
+ * autres gardent une seule place. Quand plusieurs ligues sont réunies, la valeur
+ * par défaut (1) s'applique : personne ne double. Un poste sans candidat reste vide.
  */
 export function buildXi(
   candidates: LineupCandidate[],
@@ -168,6 +169,13 @@ export function buildXi(
     return { candidate, scores, bestRole: best.role, bestScore: best.score };
   });
 
+  const leaderId = eligible.reduce(
+    (best, candidate) => (candidate.summary.average > best.summary.average ? candidate : best),
+    eligible[0],
+  ).participationId;
+  const limitFor = (participationId: string) =>
+    (participationId === leaderId ? Math.max(1, maxPerPlayer) : 1);
+
   const used = new Map<string, number>();
   const scoreFor = (entry: typeof scored[number], role: LineupRole) =>
     entry.scores.find((score) => score.role === role)?.score ?? 0;
@@ -175,7 +183,7 @@ export function buildXi(
   const take = (role: LineupRole, strict: boolean): void => {
     for (const slot of slots.filter((candidate) => candidate.role === role && !candidate.player)) {
       const pool = scored
-        .filter((entry) => (used.get(entry.candidate.participationId) ?? 0) < maxPerPlayer)
+        .filter((entry) => (used.get(entry.candidate.participationId) ?? 0) < limitFor(entry.candidate.participationId))
         .filter((entry) => (strict ? entry.bestRole === role : true))
         .sort((left, right) => scoreFor(right, role) - scoreFor(left, role));
       const pick = pool[0];

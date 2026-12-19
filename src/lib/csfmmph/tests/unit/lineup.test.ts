@@ -139,6 +139,16 @@ describe('buildXi — duplication et seuil', () => {
     expect(ids(slots).filter((id) => id === 'star')).toHaveLength(2);
   });
 
+  it('ne double que le meilleur player, jamais les autres', () => {
+    const slots = buildXi(lineupCandidates(dominant()), { maxPerPlayer: 2 });
+    const counts = new Map<string, number>();
+    for (const id of ids(slots).filter((id): id is string => id !== null)) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const doubled = [...counts.entries()].filter(([, count]) => count > 1);
+    expect(doubled.map(([id]) => id)).toEqual(['star']);
+  });
+
   it('ne duplique personne par défaut', () => {
     const slots = buildXi(lineupCandidates(dominant()));
     expect(ids(slots).filter((id) => id === 'star')).toHaveLength(1);
