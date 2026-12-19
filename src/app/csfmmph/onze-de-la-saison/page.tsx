@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   description: 'La crème de la crème : le onze type des cinq championnats principaux de la CSFMMPH, établi sur les notes de la saison.',
 };
 
+/** Seuil d'entrée dans le onze des cinq ligues réunies. */
+const SEASON_XI_MIN_RATING = 6;
+
 const ROLE_LABEL: Record<string, string> = {
   GK: 'Gardien',
   DEF: 'Défenseur',
@@ -50,7 +53,7 @@ export default async function SeasonXiPage() {
 
   const allMatches = blocks.flatMap((block) => block.matches);
   const candidates = lineupCandidates(allMatches);
-  const slots = buildXi(candidates);
+  const slots = buildXi(candidates, { minRating: SEASON_XI_MIN_RATING });
   const top = candidates.slice(0, 10);
   const filled = slots.filter((slot) => slot.player).length;
 
@@ -83,8 +86,8 @@ export default async function SeasonXiPage() {
             <SectionHead kicker={`4-3-3 · ${filled}/11`} title="Le onze des cinq ligues" />
             <Lineup slots={slots} />
             <p className="csf-ch-note csf-ch-note--muted">
-              Un player ne peut occuper qu’un poste. Les postes sans candidat restent vides :
-              un onze de la saison ne duplique personne.
+              Seuls les players à 6 de moyenne ou plus y entrent, et chacun n’occupe qu’un poste :
+              aucune ligue n’a de quota, une même ligue peut donc en placer trois ou quatre.
             </p>
           </section>
 

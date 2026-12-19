@@ -84,6 +84,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Les pastilles `J1..Jn` vivent dans `ChampionshipExperience` (`.csf-ch-matchdays`), sous les onglets
   et seulement sur l'onglet Matchs ; l'état `matchday` est passé à `MatchesPanel`.
+- Les tirs au but sont facultatifs : deux cases vides signifient « il n'y en a pas eu ». Le garde
+  SQL n'en exige que sur un score nul en phase éliminatoire, et les refuse sur un score non nul.
+- Les statistiques avancées se lisent `[domicile] [libellé] [extérieur]` (`.csf-ch-dialog__advanced-grid`) :
+  un libellé au milieu, entre les deux cases, jamais au-dessus.
 - `MatchList` ouvre `ResultDialog` (superposition) pour les admins : la server action
   `saveMatchResultAction` (`championships/[slug]/result-actions.ts`) vérifie
   `canManageChampionship`, puis `csf_submit_result_v2` + `csf_validate_result_v2` sur un match neuf,
@@ -439,9 +443,12 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
 - La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
-- L'onze type attribue les postes par performance ; un même joueur peut en occuper jusqu'à trois
-  quand l'effectif est réduit (jamais plus de trois, et les moins sollicités passent d'abord).
-  Il ne compte que la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- L'onze type attribue les postes par performance. Dans un championnat (journée et saison),
+  `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste. Il ne compte que
+  la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- Le onze des cinq ligues réunies (`/csfmmph/onze-de-la-saison`) exige `minRating: 6` et ne
+  duplique personne (`maxPerPlayer` par défaut). Aucun quota par ligue : une même ligue peut y
+  placer trois ou quatre players quand elle domine les notes.
 - Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
   sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
   Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).

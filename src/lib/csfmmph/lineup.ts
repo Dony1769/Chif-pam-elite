@@ -144,13 +144,22 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
  *
  * Premier passage : chaque joueur rejoint son meilleur poste, du meilleur score
  * au moins bon. Second passage : les postes encore libres acceptent les joueurs
- * dont le profil s'en approche, pour qu'un effectif réduit reste lisible. Un
- * poste sans candidat reste vide : un onze de la saison ne duplique personne.
+ * dont le profil s'en approche, pour qu'un effectif réduit reste lisible.
+ *
+ * `maxPerPlayer` règle la duplication : 2 dans un championnat (le meilleur
+ * player comble un second poste), 1 quand plusieurs ligues sont réunies. Un
+ * poste sans candidat reste vide.
  */
-export function buildXi(candidates: LineupCandidate[], options?: { maxPerPlayer?: number }): LineupSlot[] {
+export function buildXi(
+  candidates: LineupCandidate[],
+  options?: { maxPerPlayer?: number; minRating?: number },
+): LineupSlot[] {
   const maxPerPlayer = options?.maxPerPlayer ?? 1;
+  const minRating = options?.minRating ?? 0;
   const slots = emptySlots();
-  const eligible = candidates.filter((candidate) => candidate.summary.ratedMatches > 0);
+  const eligible = candidates.filter(
+    (candidate) => candidate.summary.ratedMatches > 0 && candidate.summary.average >= minRating,
+  );
   if (eligible.length === 0) return slots;
 
   const scored = eligible.map((candidate) => {
@@ -160,21 +169,18 @@ export function buildXi(candidates: LineupCandidate[], options?: { maxPerPlayer?
   });
 
   const used = new Map<string, number>();
-  const placed = new Set<string>();
   const scoreFor = (entry: typeof scored[number], role: LineupRole) =>
     entry.scores.find((score) => score.role === role)?.score ?? 0;
 
   const take = (role: LineupRole, strict: boolean): void => {
     for (const slot of slots.filter((candidate) => candidate.role === role && !candidate.player)) {
       const pool = scored
-        .filter((entry) => !placed.has(entry.candidate.participationId))
         .filter((entry) => (used.get(entry.candidate.participationId) ?? 0) < maxPerPlayer)
         .filter((entry) => (strict ? entry.bestRole === role : true))
         .sort((left, right) => scoreFor(right, role) - scoreFor(left, role));
       const pick = pool[0];
       if (!pick) return;
       slot.player = toPlayer(pick.candidate);
-      placed.add(pick.candidate.participationId);
       used.set(pick.candidate.participationId, (used.get(pick.candidate.participationId) ?? 0) + 1);
     }
   };
@@ -186,8 +192,12 @@ export function buildXi(candidates: LineupCandidate[], options?: { maxPerPlayer?
 }
 
 /** Onze d'une journée (ou de toute la saison quand `matchday` est absent). */
-export function buildXiFromMatches(matches: ChampionshipMatch[], matchday?: number | null): LineupSlot[] {
-  return buildXi(lineupCandidates(matches, matchday));
+export function buildXiFromMatches(
+  matches: ChampionshipMatch[],
+  matchday?: number | null,
+  options?: { maxPerPlayer?: number; minRating?: number },
+): LineupSlot[] {
+  return buildXi(lineupCandidates(matches, matchday), options);
 }
 
 /** Meilleure note d'une journée, pour les repères d'affichage. */
