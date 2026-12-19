@@ -306,6 +306,22 @@ export async function inductHallOfFameAction(formData: FormData) {
   });
 }
 
+export async function removeHallOfFameAction(formData: FormData) {
+  return runAction(async () => {
+    await requireCsfPrincipal();
+    const returnTo = adminReturnPath(formData);
+    const supabase = await csfServerClient();
+    const { error } = await supabase.rpc('csf_remove_hall_of_fame', {
+      p_id: String(formData.get('id') ?? ''),
+      p_reason: String(formData.get('reason') ?? ''),
+    });
+    if (error) back(returnTo, 'error', errorMessage(error, 'Retrait impossible.'));
+    revalidatePath('/csfmmph/hall-of-fame');
+    revalidatePath('/csfmmph/admin/hall-of-fame');
+    back(returnTo, 'ok', 'Plaque retirée du Hall of Fame.');
+  });
+}
+
 export async function updateProfileAction(formData: FormData) {
   return runAction(async () => {
     await requireCsfMember();

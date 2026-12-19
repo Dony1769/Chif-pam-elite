@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   BookOpen,
   ChevronRight,
   ClipboardList,
@@ -44,6 +45,7 @@ const PRIMARY: NavItem[] = [
   { href: '/csfmmph/players', label: 'Players', icon: Users },
   { href: '/csfmmph/trophies', label: 'Palmarès', icon: Medal },
   { href: '/csfmmph/hall-of-fame', label: 'Hall of Fame', icon: Sparkles },
+  { href: '/csfmmph/ballon-dor', label: 'Ballon d’Or', icon: Award },
   { href: '/csfmmph/records', label: 'Records', icon: BookOpen },
   { href: '/csfmmph/news', label: 'Actualités', icon: Newspaper },
 ];
@@ -58,6 +60,7 @@ const MOBILE: NavItem[] = [
 const SECONDARY: NavItem[] = [
   { href: '/csfmmph/trophies', label: 'Palmarès', description: 'Les trophées de la communauté', icon: Medal },
   { href: '/csfmmph/hall-of-fame', label: 'Hall of Fame', description: 'Les légendes intronisées', icon: Sparkles },
+  { href: '/csfmmph/ballon-dor', label: 'Ballon d’Or', description: 'Dix nommés, un lauréat', icon: Award },
   { href: '/csfmmph/records', label: 'Livre des records', description: 'Les limites historiques', icon: BookOpen },
   { href: '/csfmmph/news', label: 'Actualités', description: 'Les communiqués officiels', icon: Newspaper },
   { href: '/csfmmph/inviter', label: 'Inviter un player', description: 'Partager un lien d’inscription', icon: UserPlus },

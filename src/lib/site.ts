@@ -28,6 +28,8 @@ export const PUBLIC_ROUTES: { path: string; priority: number; freq: "daily" | "w
   { path: "/csfmmph/players", priority: 0.8, freq: "daily" },
   { path: "/csfmmph/hall-of-fame", priority: 0.7, freq: "weekly" },
   { path: "/csfmmph/records", priority: 0.7, freq: "weekly" },
+  { path: "/csfmmph/ballon-dor", priority: 0.8, freq: "weekly" },
+  { path: "/csfmmph/onze-de-la-saison", priority: 0.7, freq: "weekly" },
   { path: "/csfmmph/trophies", priority: 0.7, freq: "weekly" },
   { path: "/csfmmph/news", priority: 0.7, freq: "weekly" },
   { path: "/csfmmph/competitions", priority: 0.8, freq: "daily" },

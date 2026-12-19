@@ -11,6 +11,7 @@ import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import { MatchesPanel } from './MatchesPanel';
 import { OverviewPanel } from './OverviewPanel';
+import { SeasonXiPanel } from './SeasonXiPanel';
 import { StandingsPanel } from './StandingsPanel';
 import { StatsPanel } from './StatsPanel';
 import { SeasonSelector } from './SeasonSelector';
@@ -232,6 +233,7 @@ export function ChampionshipExperience({
             champions={accent === 'champions'}
           />
         ) : null}
+        {tab === 'xi' ? <SeasonXiPanel data={data} /> : null}
         {tab === 'matches' ? (
           <MatchesPanel
             data={data}
