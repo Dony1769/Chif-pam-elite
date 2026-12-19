@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 import { recordCsfIncident } from '@/server/csfmmph/incidents';
+import { STATS_KEYS } from '@/lib/csfmmph/match-stats';
 
 export type MatchResultState = { ok: boolean; message: string };
 
@@ -13,11 +14,6 @@ export type MatchStatsInput = {
   slug: string;
   stats: Record<string, number | null>;
 };
-
-/** Les six relevés d'un camp, dans l'ordre du formulaire. */
-export const STATS_KEYS = [
-  'shots', 'shotsOnTarget', 'possession', 'passAccuracy', 'fouls', 'offsides',
-] as const;
 
 export type MatchResultInput = {
   matchId: string;

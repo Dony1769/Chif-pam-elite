@@ -153,6 +153,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les pages qui réunissent plusieurs championnats (`/csfmmph/onze-de-la-saison`, nommés du
   Ballon d'Or) chargent les ligues avec `Promise.all` : en série, cinq chargements d'une vingtaine
   de requêtes chacun donnaient 8,8 s en production, à deux secondes du temps limite.
+- Un fichier `'use server'` ne peut exporter **que des fonctions asynchrones**. Une constante
+  exportée (ex. `STATS_KEYS`) ne casse pas le build : Next.js lève à l'appel et **toutes** les
+  actions du fichier répondent 500 sans s'exécuter (saisie de résultat muette pendant des jours).
+  Les constantes partagées vivent dans `src/lib/csfmmph/match-stats.ts` ; le test
+  `tests/unit/server-actions.test.ts` interdit toute autre exportation.
 - Un déploiement pendant qu'une page est ouverte périme les identifiants d'action serveur : le
   formulaire échoue sans requête. `ResultDialog` intercepte et recharge la page, `ActionForm`
   affiche « Action impossible ». La frontière d'erreur propose « Recharger la page » (un `reset()`

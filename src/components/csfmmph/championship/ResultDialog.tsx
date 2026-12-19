@@ -151,12 +151,16 @@ export function ResultDialog({
         setSuccess(result.message);
         router.refresh();
         closeTimer.current = setTimeout(onClose, 900);
-      } catch {
-        // Un déploiement pendant la saisie périme l'identifiant de l'action
-        // serveur : plus rien ne part. On recharge pour reprendre sur la version
-        // en ligne plutôt que de laisser la page d'incident s'afficher.
-        setError('La page a été mise à jour entre-temps. Rechargement…');
-        window.setTimeout(() => window.location.reload(), 1200);
+      } catch (cause) {
+        // Deux pannes distinctes, deux réponses : un déploiement périme
+        // l'identifiant de l'action (seul un rechargement répare) ; une erreur
+        // serveur laisse la saisie intacte, donc on ne recharge pas.
+        if (/server action|failed to find|not found/i.test(String(cause))) {
+          setError('La page a été mise à jour entre-temps. Rechargement…');
+          window.setTimeout(() => window.location.reload(), 1200);
+          return;
+        }
+        setError("Enregistrement impossible : le serveur n'a pas traité la demande. Rien n'a été enregistré — réessayez.");
       }
     });
   }
