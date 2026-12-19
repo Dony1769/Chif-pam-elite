@@ -164,8 +164,12 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   let startedSeasonId: string | null = null;
   let championsSeasonId: string | null = null;
 
-  for (const league of leagues) {
-    const data = await loadChampionshipPage(league.slug);
+  // En parallèle : chaque championnat coûte une vingtaine de requêtes, et la
+  // page dépassait le temps limite de la fonction quand ils s'enchaînaient.
+  const loaded = await Promise.all(
+    leagues.map(async (league) => ({ league, data: await loadChampionshipPage(league.slug) })),
+  );
+  for (const { league, data } of loaded) {
     if (!data || !data.season) continue;
     matches.push(...data.matches);
     const started = data.season.status !== 'registration' && data.season.status !== 'draft';

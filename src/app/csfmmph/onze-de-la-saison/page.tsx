@@ -39,17 +39,21 @@ export default async function SeasonXiPage() {
     (championship) => championship.kind === 'league' && championship.category === 'main',
   );
 
-  const blocks: LeagueBlock[] = [];
-  for (const league of leagues) {
-    const data = await loadChampionshipPage(league.slug);
-    if (!data || !data.season) continue;
-    blocks.push({
-      slug: league.slug,
-      name: league.name,
-      seasonLabel: data.season.label ?? null,
-      matches: data.matches,
-    });
-  }
+  // En parallèle : cinq championnats chargés en série dépassaient le temps
+  // limite de la fonction, ce qui servait une page d'incident.
+  const loaded = await Promise.all(
+    leagues.map(async (league) => ({ league, data: await loadChampionshipPage(league.slug) })),
+  );
+  const blocks: LeagueBlock[] = loaded.flatMap(({ league, data }) => (
+    data && data.season
+      ? [{
+        slug: league.slug,
+        name: league.name,
+        seasonLabel: data.season.label ?? null,
+        matches: data.matches,
+      }]
+      : []
+  ));
 
   const allMatches = blocks.flatMap((block) => block.matches);
   const candidates = lineupCandidates(allMatches);
