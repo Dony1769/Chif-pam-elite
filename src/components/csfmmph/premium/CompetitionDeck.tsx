@@ -115,7 +115,10 @@ export function CompetitionDeck({ items }: { items: CompetitionDeckItem[] }) {
                 <span className="csf-deck__fact"><b>{item.seasonCount}</b> saison(s)</span>
                 <span className="csf-deck__fact"><b>{item.participantCount}</b> players</span>
               </div>
-              <Link href={item.href} className="csf-deck__cta">
+              {/* Pas de préchargement : chaque championnat est un rendu lourd (une
+                  vingtaine de requêtes). Sept cartes préchargées saturaient
+                  l'authentification Supabase et faisaient expirer la fonction. */}
+              <Link href={item.href} prefetch={false} className="csf-deck__cta">
                 Entrer dans la compétition <span aria-hidden>→</span>
               </Link>
               <span className="csf-deck__bar" aria-hidden />

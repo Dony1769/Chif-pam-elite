@@ -134,6 +134,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   milieux/défenseurs = régularité. Les joueurs sans match jouent en dernier ; les postes libres
   restent visibles pour que la composition reste lisible à effectif réduit.
 
+## Latence, session et incidents
+
+- `getCsfSession` est mémoïsé par requête (`cache()` de React) : le layout, la page et les actions
+  l'appellent tous, et chaque appel coûte trois allers-retours (auth, membre, délégations). Sans ce
+  cache, un rendu en déclenchait des dizaines et dépassait le temps limite de la fonction Vercel,
+  ce qui produisait une page d'incident dont la référence (digest) ne dit rien.
+- Une coupure Supabase renvoie `null` au lieu de lever : les routes publiques se rendent en anonyme,
+  les routes privées renvoient vers la connexion.
+- `export const maxDuration = 30` dans `src/app/csfmmph/layout.tsx` : un rendu authentifié ne doit
+  plus être tué à 10 s.
+- `CompetitionDeck` ne précharge pas ses liens (`prefetch={false}`) : chaque championnat est un
+  rendu d'une vingtaine de requêtes, sept préchargements saturaient l'authentification.
+- Les erreurs de rendu sont tracées dans `csf_incidents` (`recordCsfIncident`, service role only,
+  aucune politique RLS) : la page d'incident n'expose qu'un digest, la table garde le message réel.
+- `loadChampionshipPage` journalise puis relance ; la page de championnat rend `ServiceMoment`
+  (« Réessayer ») au lieu de tomber sur la page d'incident.
+
 ## Codes HTTP et streaming
 
 - Avec `loading.tsx`, la réponse est streamée : un `notFound()` tardif rend la page 404 avec un code 200.
