@@ -46,7 +46,7 @@ export function LineupBoard({
   }, [open]);
 
   const active = selected ?? currentMatchday;
-  const lineup = useMemo(() => buildXiFromMatches(matches, active), [matches, active]);
+  const lineup = useMemo(() => buildXiFromMatches(matches, active, { maxPerPlayer: 2 }), [matches, active]);
 
   const filled = lineup.filter((slot) => slot.player).length;
   const onCurrent = active === currentMatchday;
@@ -104,8 +104,8 @@ export function LineupBoard({
       <p className="csf-ch-note csf-ch-note--muted">
         Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
         Milieux et défenseurs : les plus réguliers. Le onze repart de zéro à chaque journée :
-        seules les performances de la journée choisie comptent, et un même joueur peut occuper
-        jusqu’à trois postes.
+        seules les performances de la journée choisie comptent, et le meilleur player de la
+        journée peut occuper deux postes.
       </p>
     </section>
   );

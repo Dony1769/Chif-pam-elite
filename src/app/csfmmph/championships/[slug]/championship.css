@@ -965,32 +965,65 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
 }
 .csf-ch-dialog__advanced-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 74px 74px;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 7px 10px;
   align-items: center;
-  padding: 2px 0 6px;
+  padding: 4px 0 8px;
 }
-.csf-ch-dialog__advanced-grid input {
+.csf-ch-dialog__advanced-input {
   width: 100%;
-  padding: 7px 8px;
-  border: 1px solid var(--csf-line);
-  border-radius: 9px;
-  background: var(--csf-panel);
+  padding: 9px 6px;
+  border: 1px solid rgba(170, 194, 230, 0.34);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
   color: var(--csf-text);
-  font: inherit;
-  font-size: 12px;
+  font-family: var(--csf-body);
+  font-size: 14px;
+  font-weight: 800;
   text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
-.csf-ch-dialog__advanced-grid input:focus { outline: none; border-color: var(--csf-accent-ring); }
+.csf-ch-dialog__advanced-input::placeholder { color: var(--csf-faint); font-weight: 700; }
+.csf-ch-dialog__advanced-input:hover { border-color: rgba(216, 180, 90, 0.45); }
+.csf-ch-dialog__advanced-input:focus {
+  outline: none;
+  border-color: var(--csf-accent-ring);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(216, 180, 90, 0.12);
+}
+.csf-ch-dialog__advanced-input::-webkit-outer-spin-button,
+.csf-ch-dialog__advanced-input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .csf-ch-dialog__advanced-head {
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--csf-muted);
   text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.csf-ch-dialog__advanced-label { font-size: 12px; color: var(--csf-text); }
+.csf-ch-dialog__advanced-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--csf-text);
+  text-align: center;
+}
+.csf-ch-dialog__advanced-group {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(170, 194, 230, 0.2);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--csf-gold);
+  text-align: center;
+}
 .csf-ch-dialog__advanced .csf-ch-dialog__note { margin-top: 0; }
 
 .csf-ch-dialog__note { margin: 0 0 12px; color: var(--csf-muted); font-size: 11px; line-height: 1.5; }

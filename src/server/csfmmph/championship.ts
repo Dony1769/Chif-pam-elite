@@ -292,7 +292,7 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
   }
 
   const lineupDay = lineupMatchday(matches);
-  const lineup = buildXiFromMatches(matches, lineupDay);
+  const lineup = buildXiFromMatches(matches, lineupDay, { maxPerPlayer: 2 });
 
   const finalRankingView: FinalRankingView[] = finalRanking.map((row) => ({
     ...row,

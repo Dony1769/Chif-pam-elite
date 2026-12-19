@@ -34,12 +34,13 @@ function CandidateRow({ candidate, index }: { candidate: LineupCandidate; index:
 }
 
 /**
- * Onze de la saison : toute la saison compte, un player ne peut occuper qu'un
- * poste. Le classement des notes sert aussi de liste de candidats au Ballon d'Or.
+ * Onze de la saison : toute la saison compte. Le meilleur player peut occuper
+ * deux postes. Le classement des notes sert aussi de liste de candidats au
+ * Ballon d'Or.
  */
 export function SeasonXiPanel({ data }: { data: ChampionshipPageData }) {
   const candidates = useMemo(() => lineupCandidates(data.matches), [data.matches]);
-  const slots = useMemo(() => buildXi(candidates), [candidates]);
+  const slots = useMemo(() => buildXi(candidates, { maxPerPlayer: 2 }), [candidates]);
   const filled = slots.filter((slot) => slot.player).length;
   const top = candidates.slice(0, 10);
 

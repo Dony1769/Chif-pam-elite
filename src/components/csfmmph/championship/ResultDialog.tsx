@@ -8,10 +8,10 @@ import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { TeamIdentity, matchStatusLabel } from './parts';
 
 const STATS_FIELDS = [
-  { key: 'shots', label: 'Tirs', max: 60 },
+  { key: 'shots', label: 'Tirs (total)', max: 60, group: 'Tirs (tir cadré)' },
   { key: 'shotsOnTarget', label: 'Tirs cadrés', max: 60 },
   { key: 'possession', label: 'Possession (%)', max: 100 },
-  { key: 'passAccuracy', label: 'Passes réussies (%)', max: 100 },
+  { key: 'passAccuracy', label: 'Précision de passes (%)', max: 100 },
   { key: 'fouls', label: 'Fautes', max: 40 },
   { key: 'offsides', label: 'Hors-jeu', max: 30 },
 ] as const;
@@ -90,7 +90,7 @@ export function ResultDialog({
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const finalize = submitter?.value !== 'live';
 
-    const hasPenalties = homePen.trim() !== '' || awayPen.trim() === '';
+    const hasPenalties = homePen.trim() !== '' || awayPen.trim() !== '';
     if (hasPenalties && (homePen.trim() === '' || awayPen.trim() === '')) {
       setError('Renseignez les deux séries de tirs au but, ou aucune.');
       return;
@@ -223,28 +223,36 @@ export function ResultDialog({
               <span className="csf-ch-dialog__advanced-tag">facultatif · pèse sur les notes</span>
             </summary>
             <div className="csf-ch-dialog__advanced-grid">
-              <span />
               <span className="csf-ch-dialog__advanced-head">{match.home?.nickname ?? 'Domicile'}</span>
+              <span className="csf-ch-dialog__advanced-head">Statistique</span>
               <span className="csf-ch-dialog__advanced-head">{match.away?.nickname ?? 'Extérieur'}</span>
               {STATS_FIELDS.map((field) => {
                 const key = capitalise(field.key);
+                const group = 'group' in field ? field.group : null;
                 return (
                   <Fragment key={field.key}>
-                    <span className="csf-ch-dialog__advanced-label">{field.label}</span>
+                    {group ? (
+                      <span className="csf-ch-dialog__advanced-group">{group}</span>
+                    ) : null}
                     <input
+                      className="csf-ch-dialog__advanced-input"
                       type="number"
                       min={0}
                       max={field.max}
                       inputMode="numeric"
+                      placeholder="–"
                       value={stats[`home${key}` as keyof StatsDraft]}
                       onChange={(event) => setStats((current) => ({ ...current, [`home${key}`]: event.target.value }))}
                       aria-label={`${field.label} — ${match.home?.nickname ?? 'domicile'}`}
                     />
+                    <span className="csf-ch-dialog__advanced-label">{field.label}</span>
                     <input
+                      className="csf-ch-dialog__advanced-input"
                       type="number"
                       min={0}
                       max={field.max}
                       inputMode="numeric"
+                      placeholder="–"
                       value={stats[`away${key}` as keyof StatsDraft]}
                       onChange={(event) => setStats((current) => ({ ...current, [`away${key}`]: event.target.value }))}
                       aria-label={`${field.label} — ${match.away?.nickname ?? 'extérieur'}`}
@@ -256,12 +264,14 @@ export function ResultDialog({
             <p className="csf-ch-dialog__note">
               Tirs, possession, passes, fautes et hors-jeu comptent pour 60 % de la note du player.
               Laissez vide pour ne pas les relever : la note repart alors du résultat seul.
+              Les tirs au but ne concernent qu’un match à élimination directe : laissez les deux
+              cases vides s’il n’y en a pas eu.
             </p>
           </details>
 
           <div className="csf-ch-dialog__penalties">
             <label className="csf-ch-dialog__field">
-              <span>Tirs au but — domicile</span>
+              <span>Tirs au but — domicile (facultatif)</span>
               <input
                 type="number"
                 min={0}
@@ -273,7 +283,7 @@ export function ResultDialog({
               />
             </label>
             <label className="csf-ch-dialog__field">
-              <span>Tirs au but — extérieur</span>
+              <span>Tirs au but — extérieur (facultatif)</span>
               <input
                 type="number"
                 min={0}

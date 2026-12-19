@@ -110,3 +110,49 @@ describe('buildXi', () => {
     expect(keeper?.player?.participationId).toBe('gk');
   });
 });
+
+describe('buildXi — duplication et seuil', () => {
+  /** Deux matchs : un joueur écrase tout, un second suit, les autres sont neutres. */
+  function dominant() {
+    return [
+      match({
+        id: 'd1',
+        home: { participationId: 'star', name: 'star', nickname: 'Star', code: 'S', clubName: null, logoPath: null },
+        away: { participationId: 'n1', name: 'n1', nickname: 'N1', code: 'N1', clubName: null, logoPath: null },
+        homeScore: 6, awayScore: 0,
+        stats: {
+          home: { shots: 24, shotsOnTarget: 14, possession: 70, passAccuracy: 92, fouls: 4, offsides: 0 },
+          away: { shots: 2, shotsOnTarget: 0, possession: 30, passAccuracy: 55, fouls: 20, offsides: 7 },
+        },
+      }),
+      match({
+        id: 'd2',
+        home: { participationId: 'n2', name: 'n2', nickname: 'N2', code: 'N2', clubName: null, logoPath: null },
+        away: { participationId: 'n3', name: 'n3', nickname: 'N3', code: 'N3', clubName: null, logoPath: null },
+        homeScore: 0, awayScore: 0,
+      }),
+    ];
+  }
+
+  it('place deux fois le meilleur player quand la duplication est autorisée', () => {
+    const slots = buildXi(lineupCandidates(dominant()), { maxPerPlayer: 2 });
+    expect(ids(slots).filter((id) => id === 'star')).toHaveLength(2);
+  });
+
+  it('ne duplique personne par défaut', () => {
+    const slots = buildXi(lineupCandidates(dominant()));
+    expect(ids(slots).filter((id) => id === 'star')).toHaveLength(1);
+  });
+
+  it('écarte les notes sous le seuil', () => {
+    const candidates = lineupCandidates(dominant());
+    const low = candidates.map((candidate) => ({ ...candidate, summary: { ...candidate.summary, average: 5.4 } }));
+    expect(buildXi(low, { minRating: 6 }).every((slot) => slot.player === null)).toBe(true);
+  });
+
+  it('garde les notes au seuil ou au-dessus', () => {
+    const candidates = lineupCandidates(dominant());
+    const atSix = candidates.map((candidate) => ({ ...candidate, summary: { ...candidate.summary, average: 6 } }));
+    expect(buildXi(atSix, { minRating: 6 }).some((slot) => slot.player !== null)).toBe(true);
+  });
+});
