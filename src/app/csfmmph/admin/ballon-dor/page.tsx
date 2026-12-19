@@ -86,6 +86,12 @@ export default async function AdminBallonDorPage() {
               <p className="csf-note">Aucun bulletin pour l’instant.</p>
             )}
 
+            <p className="csf-ch-note csf-ch-note--muted">
+              Tout est automatique : la clôture suit l’échéance du vote, le dépouillement et la
+              publication s’enchaînent, et l’édition suivante s’ouvre dès que la saison européenne
+              est terminée. Les boutons ci-dessous ne servent qu’en secours.
+            </p>
+
             <div className="csf-admin-toolbar">
               {current.status === 'voting' ? (
                 <ActionForm
