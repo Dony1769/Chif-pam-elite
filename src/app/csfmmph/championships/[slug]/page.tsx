@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import './championship.css';
 import { ChampionshipExperience } from '@/components/csfmmph/championship/ChampionshipExperience';
+import { ServiceMoment } from '@/components/csfmmph/ServiceMoment';
 import { isTabId, type TabId } from '@/lib/csfmmph/championship-tabs';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
@@ -21,7 +22,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const { season } = await searchParams;
-  const data = await loadChampionshipPage(slug, season);
+  let data: Awaited<ReturnType<typeof loadChampionshipPage>> = null;
+  try {
+    data = await loadChampionshipPage(slug, season);
+  } catch {
+    return { title: 'Championnat CSFMMPH' };
+  }
   if (!data) notFound();
 
   const name = data.championship.name;
@@ -48,7 +54,12 @@ export default async function ChampionshipPage({
 }) {
   const { slug } = await params;
   const { season: seasonParam, tab } = await searchParams;
-  const data = await loadChampionshipPage(slug, seasonParam);
+  let data: Awaited<ReturnType<typeof loadChampionshipPage>> = null;
+  try {
+    data = await loadChampionshipPage(slug, seasonParam);
+  } catch {
+    return <ServiceMoment scope="championnat" />;
+  }
   if (!data) notFound();
 
   const session = await getCsfSession();

@@ -24,6 +24,10 @@ const CSF_DESCRIPTION =
 /** Organisation + site : lus par les moteurs sur chaque page CSFMMPH. */
 const CSF_JSON_LD = csfGraph([csfOrganizationNode(), csfWebSiteNode()]);
 
+// Un rendu authentifié enchaîne les allers-retours Supabase : sans marge, une
+// réponse lente de l'authentification tuait la fonction à 10 s (page d'incident).
+export const maxDuration = 30;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'CSFMMPH — Communauté Sakalakawèl de FC Mobile', template: '%s · CSFMMPH' },

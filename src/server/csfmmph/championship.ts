@@ -13,6 +13,7 @@ import {
 import { buildXiFromMatches } from '@/lib/csfmmph/lineup';
 import type { MatchStats } from '@/lib/csfmmph/ratings';
 import { csfPublicClient } from './client';
+import { recordCsfIncident } from './incidents';
 import {
   getChampionshipBySlug, getSeasonFinalRanking, getSeasonStandings, listChampionships, listSeasons,
 } from './data';
@@ -218,6 +219,18 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
   slug: string,
   requestedSeason?: string,
 ): Promise<ChampionshipPageData | null> {
+  try {
+    return await buildChampionshipPage(slug, requestedSeason);
+  } catch (error) {
+    await recordCsfIncident('championship-page', error, { slug, season: requestedSeason ?? null });
+    throw error;
+  }
+});
+
+async function buildChampionshipPage(
+  slug: string,
+  requestedSeason?: string,
+): Promise<ChampionshipPageData | null> {
   const championship = await getChampionshipBySlug(slug);
   if (!championship) return null;
 
@@ -318,4 +331,4 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     podium,
     archived: season.status === 'archived' || season.status === 'completed',
   };
-});
+}
