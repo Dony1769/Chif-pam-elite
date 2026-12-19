@@ -1908,3 +1908,28 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   font-size: 12px;
   color: var(--csf-muted);
 }
+
+/* Onze de la saison ------------------------------------------------------- */
+
+.csf-ch-xi { display: grid; gap: 18px; }
+.csf-ch-xi__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.csf-ch-xi__ranking { display: grid; gap: 10px; }
+.csf-ch-xi__ranking-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.csf-ch-xi-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.csf-ch-xi-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid var(--csf-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.csf-ch-xi-row__rank { font-size: 12px; font-weight: 800; color: var(--csf-gold); text-align: center; }
+.csf-ch-xi-row__id { display: grid; gap: 1px; min-width: 0; }
+.csf-ch-xi-row__id b { font-size: 13px; color: var(--csf-text); }
+.csf-ch-xi-row__id small { font-size: 10px; color: var(--csf-muted); }
+.csf-ch-xi-row__meta { display: grid; justify-items: end; gap: 1px; }
+.csf-ch-xi-row__meta em { font-style: normal; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--csf-muted); }
+.csf-ch-xi-row__note { font-family: var(--csf-body, inherit); font-size: 14px; font-weight: 800; color: var(--csf-gold); }

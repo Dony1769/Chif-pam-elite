@@ -4,12 +4,13 @@ import type {
 } from '@/lib/csfmmph/types';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import {
-  applyLeagueZones, buildDefences, buildLineup, buildMatchdayLineup, buildPhaseTables, buildScorers, buildSeasonSummary,
+  applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary, lineupMatchday,
   buildStandingViews, buildZones, splitRounds,
   type ChampionshipMatch, type ChampionshipSide, type ChampionshipTeam, type DefenceRow, type FinalRankingView,
   type LineupSlot, type PhaseTableView, type RoundGroup, type ScorerRow, type SeasonSummary, type StandingRowView,
   type StandingZone, type ZoneRule,
 } from '@/lib/csfmmph/championship-view';
+import { buildXiFromMatches } from '@/lib/csfmmph/lineup';
 import type { MatchStats } from '@/lib/csfmmph/ratings';
 import { csfPublicClient } from './client';
 import {
@@ -103,6 +104,7 @@ function toSide(team: ChampionshipTeam | undefined): ChampionshipSide | null {
   if (!team) return null;
   return {
     participationId: team.participationId,
+    memberId: team.memberId,
     name: team.name,
     nickname: team.nickname,
     code: team.code,
@@ -289,7 +291,8 @@ export const loadChampionshipPage = cache(async function loadChampionshipPage(
     if (team) podium.push({ position, name: team.name, code: team.code, logoPath: team.logoPath });
   }
 
-  const { lineup, matchday: lineupDay } = buildMatchdayLineup(standings, matches);
+  const lineupDay = lineupMatchday(matches);
+  const lineup = buildXiFromMatches(matches, lineupDay);
 
   const finalRankingView: FinalRankingView[] = finalRanking.map((row) => ({
     ...row,

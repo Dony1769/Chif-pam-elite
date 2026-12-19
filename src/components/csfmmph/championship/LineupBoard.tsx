@@ -2,13 +2,8 @@
 
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  buildLineup,
-  buildLineupForMatchday,
-  finishedMatchdays,
-  type ChampionshipMatch,
-} from '@/lib/csfmmph/championship-view';
-import type { CsfStandingRow } from '@/lib/csfmmph/types';
+import { finishedMatchdays, type ChampionshipMatch } from '@/lib/csfmmph/championship-view';
+import { buildXiFromMatches } from '@/lib/csfmmph/lineup';
 import { Lineup } from './Lineup';
 
 /**
@@ -17,11 +12,9 @@ import { Lineup } from './Lineup';
  * zéro qu'une fois la suivante lancée.
  */
 export function LineupBoard({
-  standings,
   matches,
   currentMatchday,
 }: {
-  standings: CsfStandingRow[];
   matches: ChampionshipMatch[];
   currentMatchday: number | null;
 }) {
@@ -53,10 +46,7 @@ export function LineupBoard({
   }, [open]);
 
   const active = selected ?? currentMatchday;
-  const lineup = useMemo(
-    () => (active === null ? buildLineup(standings, matches) : buildLineupForMatchday(standings, matches, active).lineup),
-    [standings, matches, active],
-  );
+  const lineup = useMemo(() => buildXiFromMatches(matches, active), [matches, active]);
 
   const filled = lineup.filter((slot) => slot.player).length;
   const onCurrent = active === currentMatchday;

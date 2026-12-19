@@ -29,7 +29,7 @@ export function OverviewPanel({
 
   return (
     <div className="csf-ch-overview">
-      <LineupBoard standings={standings} matches={matches} currentMatchday={data.lineupMatchday} />
+      <LineupBoard matches={matches} currentMatchday={data.lineupMatchday} />
 
       <section className="csf-ch-block">
         <header className="csf-ch-block__head">

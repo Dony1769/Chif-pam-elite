@@ -5,6 +5,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 import { inductHallOfFameAction } from '../../actions';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
+import { removeHallOfFameAction } from '@/app/csfmmph/actions';
 
 export const metadata: Metadata = { title: 'Hall of Fame · Administration', robots: { index: false, follow: false } };
 
@@ -81,6 +82,30 @@ export default async function AdminHallOfFamePage({
                     <b>{member?.nickname ?? entry.member_id}</b>
                     <small>{entry.category} · {entry.induction_year} · {formatDate(entry.inducted_at)}</small>
                   </span>
+                  <ActionForm
+                    action={removeHallOfFameAction}
+                    className="csf-admin-list__tools"
+                    confirm={{
+                      title: 'Retirer cette plaque ?',
+                      details: [
+                        { label: 'Membre', value: member?.nickname ?? entry.member_id },
+                        { label: 'Distinction', value: entry.category },
+                      ],
+                      note: 'Le retrait est journalisé avec son motif.',
+                      confirmLabel: 'Retirer',
+                      tone: 'danger',
+                    }}
+                  >
+                    <input type="hidden" name="id" value={entry.id} />
+                    <input
+                      name="reason"
+                      placeholder="Motif du retrait"
+                      required
+                      minLength={3}
+                      aria-label="Motif du retrait"
+                    />
+                    <button type="submit" className="csf-btn csf-btn--ghost csf-btn--sm">Retirer</button>
+                  </ActionForm>
                 </div>
               );
             })}

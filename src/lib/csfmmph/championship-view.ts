@@ -8,6 +8,7 @@ export type MatchOutcome = 'W' | 'D' | 'L';
 
 export type ChampionshipSide = {
   participationId: string;
+  memberId?: string;
   name: string;
   nickname: string;
   code: string;
@@ -38,7 +39,7 @@ export type ChampionshipMatch = {
 
 export type ChampionshipTeam = {
   participationId: string;
-  memberId: string;
+  memberId?: string;
   name: string;
   nickname: string;
   code: string;

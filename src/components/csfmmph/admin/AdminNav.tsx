@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  Award,
   BellRing,
   CalendarDays,
   ClipboardList,
@@ -47,6 +48,7 @@ const ITEMS: Item[] = [
   { href: '/csfmmph/admin/palmares', label: 'Palmarès', icon: Medal, principal: true },
   { href: '/csfmmph/admin/push', label: 'Notifications', icon: BellRing, principal: true },
   { href: '/csfmmph/admin/hall-of-fame', label: 'Hall of Fame', icon: Sparkles, principal: true },
+  { href: '/csfmmph/admin/ballon-dor', label: 'Ballon d’Or', icon: Award, principal: true },
   { href: '/csfmmph/admin/audit', label: 'Audit', icon: ScrollText, principal: true },
 ];
 

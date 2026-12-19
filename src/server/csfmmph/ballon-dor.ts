@@ -1,0 +1,206 @@
+import { cache } from 'react';
+import { csfPublicClient } from './client';
+import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
+import { loadChampionshipPage } from './championship';
+import { listChampionships } from './data';
+
+export type BallonDorCandidate = {
+  memberId: string;
+  nickname: string;
+  communityCode: string;
+  seedRank: number;
+  seedRating: number;
+  seedMatches: number;
+  seedCoverage: number;
+};
+
+export type BallonDorTallyRow = {
+  memberId: string;
+  nickname: string;
+  communityCode: string;
+  points: number;
+  firsts: number;
+  ballots: number;
+  playerPoints: number;
+  adminPoints: number;
+  principalPoints: number;
+};
+
+export type BallonDorEdition = {
+  id: string;
+  editionNo: number;
+  label: string;
+  status: 'draft' | 'voting' | 'closed' | 'published';
+  anchorSeasonId: string | null;
+  opensAt: string | null;
+  closesAt: string | null;
+  winnerMemberId: string | null;
+  winnerNickname: string | null;
+  publishedAt: string | null;
+  note: string | null;
+  candidates: BallonDorCandidate[];
+  tally: BallonDorTallyRow[];
+  ballots: number;
+};
+
+export type BallonDorPage = {
+  current: BallonDorEdition | null;
+  history: BallonDorEdition[];
+  nominees: LineupCandidate[];
+  leagues: string[];
+};
+
+type EditionRow = {
+  id: string;
+  edition_no: number;
+  label: string;
+  status: BallonDorEdition['status'];
+  anchor_season_id: string | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  winner_member_id: string | null;
+  published_at: string | null;
+  note: string | null;
+};
+
+async function loadTally(editionId: string): Promise<BallonDorTallyRow[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc('csf_ballon_dor_tally', { p_edition_id: editionId });
+  if (error || !data) return [];
+  return (data as Array<Record<string, unknown>>).map((row) => ({
+    memberId: String(row.member_id),
+    nickname: String(row.nickname ?? ''),
+    communityCode: String(row.community_code ?? ''),
+    points: Number(row.points ?? 0),
+    firsts: Number(row.firsts ?? 0),
+    ballots: Number(row.ballots ?? 0),
+    playerPoints: Number(row.player_points ?? 0),
+    adminPoints: Number(row.admin_points ?? 0),
+    principalPoints: Number(row.principal_points ?? 0),
+  }));
+}
+
+async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
+  const db = csfPublicClient();
+  const [candidates, tally, ballots, winner] = await Promise.all([
+    db
+      ? db
+        .from('csf_ballon_dor_candidates')
+        .select('member_id, seed_rank, seed_rating, seed_matches, seed_coverage, member:csf_members!csf_ballon_dor_candidates_member_id_fkey(nickname, community_code)')
+        .eq('edition_id', row.id)
+        .order('seed_rank')
+      : Promise.resolve({ data: null }),
+    loadTally(row.id),
+    db
+      ? db.from('csf_ballon_dor_votes').select('voter_member_id', { count: 'exact', head: true }).eq('edition_id', row.id)
+      : Promise.resolve({ count: 0 }),
+    row.winner_member_id && db
+      ? db.from('csf_members').select('nickname').eq('id', row.winner_member_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const list = ((candidates as { data: Array<Record<string, unknown>> | null }).data ?? []).map((item) => {
+    const member = (item.member ?? {}) as { nickname?: string; community_code?: string };
+    return {
+      memberId: String(item.member_id),
+      nickname: member.nickname ?? '—',
+      communityCode: member.community_code ?? '',
+      seedRank: Number(item.seed_rank ?? 0),
+      seedRating: Number(item.seed_rating ?? 0),
+      seedMatches: Number(item.seed_matches ?? 0),
+      seedCoverage: Number(item.seed_coverage ?? 0),
+    };
+  });
+
+  const voters = new Set<string>();
+  if (db) {
+    const { data: rows } = await db
+      .from('csf_ballon_dor_votes')
+      .select('voter_member_id')
+      .eq('edition_id', row.id);
+    for (const entry of (rows ?? []) as Array<{ voter_member_id: string }>) voters.add(entry.voter_member_id);
+  }
+
+  return {
+    id: row.id,
+    editionNo: row.edition_no,
+    label: row.label,
+    status: row.status,
+    anchorSeasonId: row.anchor_season_id,
+    opensAt: row.opens_at,
+    closesAt: row.closes_at,
+    winnerMemberId: row.winner_member_id,
+    winnerNickname: (winner as { data: { nickname?: string } | null }).data?.nickname ?? null,
+    publishedAt: row.published_at,
+    note: row.note,
+    candidates: list,
+    tally,
+    ballots: voters.size || ((ballots as { count?: number | null }).count ?? 0),
+  };
+}
+
+/**
+ * Nommés du Ballon d'Or : les dix meilleures notes des cinq championnats
+ * principaux et de la Ligue des Champions, saison en cours.
+ */
+export const loadNominees = cache(async function loadNominees(): Promise<{
+  candidates: LineupCandidate[];
+  leagues: string[];
+  anchorSeasonId: string | null;
+}> {
+  const championships = await listChampionships();
+  const leagues = championships.filter(
+    (championship) => championship.category === 'main'
+      && (championship.kind === 'league' || isChampionsLeague(championship)),
+  );
+
+  const matches: ChampionshipMatch[] = [];
+  let anchorSeasonId: string | null = null;
+
+  for (const league of leagues) {
+    const data = await loadChampionshipPage(league.slug);
+    if (!data || !data.season) continue;
+    matches.push(...data.matches);
+    if (isChampionsLeague(league)) anchorSeasonId = data.season.id;
+    else if (!anchorSeasonId && data.season.status !== 'registration') anchorSeasonId = data.season.id;
+  }
+
+  const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
+  return {
+    candidates: candidates.slice(0, 10),
+    leagues: leagues.map((league) => league.name),
+    anchorSeasonId,
+  };
+});
+
+export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promise<BallonDorPage> {
+  const db = csfPublicClient();
+  const { candidates, leagues } = await loadNominees();
+
+  if (!db) return { current: null, history: [], nominees: candidates, leagues };
+
+  const { data } = await db
+    .from('csf_ballon_dor_editions')
+    .select('id, edition_no, label, status, anchor_season_id, opens_at, closes_at, winner_member_id, published_at, note')
+    .order('edition_no', { ascending: false })
+    .limit(12);
+
+  const rows = (data ?? []) as EditionRow[];
+  const editions = await Promise.all(rows.map((row) => loadEdition(row)));
+  const current = editions.find((edition) => edition.status === 'voting' || edition.status === 'closed') ?? editions[0] ?? null;
+
+  return {
+    current,
+    history: editions.filter((edition) => edition.id !== current?.id),
+    nominees: candidates,
+    leagues,
+  };
+});
+
+/** Onze de la saison d'une édition déjà publiée, pour l'afficher sur la page. */
+export function lineupFromNominees(candidates: LineupCandidate[]) {
+  return buildXi(candidates);
+}
