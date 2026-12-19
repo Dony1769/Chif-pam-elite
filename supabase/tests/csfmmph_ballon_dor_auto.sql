@@ -298,3 +298,54 @@ begin
 end $$;
 
 \echo ' OK — pas de seconde édition pour la même saison'
+
+-- 9. Une compétition encore en inscriptions ne bloque pas l'ouverture ----------
+
+do $$
+declare
+  v_season uuid;
+  v_report jsonb;
+  v_edition public.csf_ballon_dor_editions;
+begin
+  insert into public.csf_championships (slug, name, kind, category)
+  values ('test-ballon-ligue-100', 'Test Ligue 100', 'league', 'main'),
+         ('test-ballon-barrage', 'Test Barrage', 'cup', 'main')
+  on conflict (slug) do nothing;
+
+  insert into public.csf_seasons (championship_id, label, status, edition_no)
+  select id, 'Ligue terminée', 'completed', '100'
+    from public.csf_championships where slug = 'test-ballon-ligue-100'
+  returning id into v_season;
+
+  insert into public.csf_seasons (championship_id, label, status, edition_no)
+  select id, 'Barrage non lancé', 'registration', '100'
+    from public.csf_championships where slug = 'test-ballon-barrage';
+
+  v_report := public.csf_auto_ballon_dor(
+    (
+      select jsonb_agg(jsonb_build_object(
+        'memberId', ('00000000-0000-0000-0000-0000000005' || lpad(n::text, 2, '0'))::uuid,
+        'rank', n,
+        'rating', 9.0,
+        'matches', 8,
+        'coverage', 0.4
+      ))
+      from generate_series(1, 10) as n
+    ),
+    'Ballon d''Or barrage en attente',
+    v_season,
+    7
+  );
+
+  if (v_report ->> 'opened') is null then
+    raise exception 'ECHEC: une compétition en inscriptions bloque encore l''ouverture';
+  end if;
+
+  select * into v_edition from public.csf_ballon_dor_editions
+   where id = (v_report ->> 'opened')::uuid;
+  if v_edition.status <> 'voting' then
+    raise exception 'ECHEC: l''édition ouverte n''est pas en vote';
+  end if;
+end $$;
+
+\echo ' OK — une compétition en inscriptions ne bloque pas l''ouverture'

@@ -236,9 +236,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `/csfmmph/admin/ballon-dor` (secours manuel uniquement).
 - **Tout est automatique, seul le vote est manuel.** `csf_auto_ballon_dor` (service role
   uniquement) clôt les votes échus, dépouille, publie le lauréat puis ouvre l'édition suivante.
-  Elle n'ouvre que si chaque saison de l'édition visée est `completed`/`archived` (la Ligue des
-  Champions ferme la marche), une seule fois par saison d'ancrage, et jamais tant qu'une édition
-  est `voting`/`closed`. Une édition close sans aucun bulletin au bout de sept jours passe en
+  Elle n'ouvre que si chaque saison **démarrée** de l'édition visée est `completed`/`archived`
+  (une compétition restée en `draft`/`registration` ne bloque pas), une seule fois par saison
+  d'ancrage, et jamais tant qu'une édition est `voting`/`closed`. L'ancrage est la saison de
+  Ligue des Champions dès qu'elle a démarré, sinon la première ligue lancée. Une édition close sans aucun bulletin au bout de sept jours passe en
   `cancelled` : sans vote, pas de lauréat, et l'édition suivante est libérée.
 - Déclencheurs : `scheduleBallonDorAutomation()` (après `after()`) à la clôture d'une saison, et
   le cron quotidien `/api/csfmmph/push/dispatch` qui fait aussi avancer le scrutin. Aucune
