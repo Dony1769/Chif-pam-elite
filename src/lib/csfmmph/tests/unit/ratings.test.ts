@@ -1,0 +1,139 @@
+import {
+  EMPTY_STATS_SIDE,
+  RATING_NEUTRAL,
+  matchRating,
+  preferredRole,
+  roleScores,
+  summarisePlayer,
+  type MatchStatsSide,
+  type RatedMatch,
+} from '@/lib/csfmmph/ratings';
+
+const side = (overrides: Partial<MatchStatsSide> = {}): MatchStatsSide => ({ ...EMPTY_STATS_SIDE, ...overrides });
+
+const rated = (overrides: Partial<RatedMatch> = {}): RatedMatch => ({
+  participationId: 'p1',
+  goalsFor: 2,
+  goalsAgainst: 1,
+  rating: 7,
+  hasStats: false,
+  stats: null,
+  ...overrides,
+});
+
+describe('matchRating', () => {
+  it('récompense la victoire et punit la défaite', () => {
+    const win = matchRating({ goalsFor: 3, goalsAgainst: 0 });
+    const draw = matchRating({ goalsFor: 1, goalsAgainst: 1 });
+    const loss = matchRating({ goalsFor: 0, goalsAgainst: 3 });
+    expect(win.total).toBeGreaterThan(draw.total);
+    expect(draw.total).toBeGreaterThan(loss.total);
+  });
+
+  it('donne la même note à un match sans statistiques qu’un match aux relevés neutres', () => {
+    const bare = matchRating({ goalsFor: 2, goalsAgainst: 1 });
+    const neutral = matchRating({
+      goalsFor: 2,
+      goalsAgainst: 1,
+      stats: side({ ...RATING_NEUTRAL }),
+      opponent: side({ ...RATING_NEUTRAL }),
+    });
+    expect(bare.total).toBe(neutral.total);
+    expect(bare.hasStats).toBe(false);
+    expect(neutral.hasStats).toBe(true);
+  });
+
+  it('fait monter la note avec la possession et la précision des passes', () => {
+    const low = matchRating({
+      goalsFor: 1, goalsAgainst: 1, stats: side({ possession: 30, passAccuracy: 60 }),
+    });
+    const high = matchRating({
+      goalsFor: 1, goalsAgainst: 1, stats: side({ possession: 70, passAccuracy: 90 }),
+    });
+    expect(high.total).toBeGreaterThan(low.total);
+  });
+
+  it('fait monter la note avec les tirs cadrés', () => {
+    const few = matchRating({ goalsFor: 1, goalsAgainst: 0, stats: side({ shots: 4, shotsOnTarget: 1 }) });
+    const many = matchRating({ goalsFor: 1, goalsAgainst: 0, stats: side({ shots: 20, shotsOnTarget: 9 }) });
+    expect(many.total).toBeGreaterThan(few.total);
+  });
+
+  it('punit les fautes et les hors-jeu', () => {
+    const clean = matchRating({ goalsFor: 1, goalsAgainst: 1, stats: side({ fouls: 0, offsides: 0 }) });
+    const dirty = matchRating({ goalsFor: 1, goalsAgainst: 1, stats: side({ fouls: 12, offsides: 8 }) });
+    expect(clean.total).toBeGreaterThan(dirty.total);
+  });
+
+  it('bonifie la clean sheet et sanctionne les tirs cadrés concédés', () => {
+    const shutout = matchRating({ goalsFor: 1, goalsAgainst: 0, opponent: side({ shotsOnTarget: 1 }) });
+    const siege = matchRating({ goalsFor: 1, goalsAgainst: 0, opponent: side({ shotsOnTarget: 12 }) });
+    expect(shutout.total).toBeGreaterThan(siege.total);
+  });
+
+  it('borne la note entre 3 et 10', () => {
+    const demolition = matchRating({
+      goalsFor: 9, goalsAgainst: 0, stats: side({ shots: 40, shotsOnTarget: 20, possession: 80, passAccuracy: 98 }),
+    });
+    const rout = matchRating({
+      goalsFor: 0, goalsAgainst: 9, stats: side({ shots: 1, shotsOnTarget: 0, possession: 20, passAccuracy: 50, fouls: 20 }),
+    });
+    expect(demolition.total).toBeLessThanOrEqual(10);
+    expect(rout.total).toBeGreaterThanOrEqual(3);
+  });
+
+  it('arrondit au dixième', () => {
+    const rating = matchRating({ goalsFor: 2, goalsAgainst: 2, stats: side({ possession: 53, passAccuracy: 78 }) });
+    expect(Math.round(rating.total * 10)).toBe(rating.total * 10);
+  });
+});
+
+describe('summarisePlayer', () => {
+  it('moyenne les notes et mesure la couverture statistique', () => {
+    const summary = summarisePlayer('p1', [
+      rated({ rating: 8, hasStats: true, stats: side({ shotsOnTarget: 6, possession: 60, passAccuracy: 85 }) }),
+      rated({ rating: 6, hasStats: false }),
+    ]);
+    expect(summary.matches).toBe(2);
+    expect(summary.ratedMatches).toBe(2);
+    expect(summary.statsMatches).toBe(1);
+    expect(summary.average).toBe(7);
+    expect(summary.coverage).toBe(0.5);
+    expect(summary.possession).toBe(60);
+  });
+
+  it('ignore les matchs sans note', () => {
+    const summary = summarisePlayer('p1', [rated({ rating: 8 }), rated({ rating: 0 })]);
+    expect(summary.ratedMatches).toBe(1);
+    expect(summary.average).toBe(8);
+  });
+
+  it('renvoie une moyenne nulle sans match noté', () => {
+    const summary = summarisePlayer('p1', []);
+    expect(summary.average).toBe(0);
+    expect(summary.coverage).toBe(0);
+    expect(roleScores(summary)).toEqual([]);
+    expect(preferredRole(summary)).toBe('MID');
+  });
+
+  it('distingue un buteur d’un gardien', () => {
+    const scorer = summarisePlayer('a', [
+      rated({ goalsFor: 4, goalsAgainst: 1, rating: 9, hasStats: true, stats: side({ shotsOnTarget: 8, possession: 45, passAccuracy: 70 }) }),
+    ]);
+    const keeper = summarisePlayer('b', [
+      rated({ goalsFor: 0, goalsAgainst: 0, rating: 8, hasStats: true, stats: side({ shotsOnTarget: 0, possession: 40, passAccuracy: 65 }) }),
+    ]);
+    expect(preferredRole(scorer)).toBe('ATT');
+    expect(preferredRole(keeper)).toBe('GK');
+  });
+
+  it('compte les clean sheets', () => {
+    const summary = summarisePlayer('p1', [
+      rated({ goalsAgainst: 0 }),
+      rated({ goalsAgainst: 2 }),
+      rated({ goalsAgainst: 0 }),
+      rated({ goalsAgainst: 0 }),
+    ]);
+    expect(summary.cleanSheetRate).toBe(0.75);
+  });
+});

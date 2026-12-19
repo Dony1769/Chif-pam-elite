@@ -1,6 +1,7 @@
 import type {
   CsfChampionship, CsfFinalRankingRow, CsfMatchStatus, CsfPhaseStandingRow, CsfStandingRow,
 } from './types';
+import type { MatchStats } from './ratings';
 
 /** Résultat d'un match pour un camp donné. */
 export type MatchOutcome = 'W' | 'D' | 'L';
@@ -31,6 +32,8 @@ export type ChampionshipMatch = {
   homePenalties: number | null;
   awayPenalties: number | null;
   counted: boolean;
+  /** Relevés avancés facultatifs (tirs, possession, passes, fautes, hors-jeu). */
+  stats?: MatchStats | null;
 };
 
 export type ChampionshipTeam = {

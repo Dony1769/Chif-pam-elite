@@ -1,11 +1,45 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { saveMatchResultAction } from '@/app/csfmmph/championships/[slug]/result-actions';
+import { saveMatchResultAction, saveMatchStatsAction } from '@/app/csfmmph/championships/[slug]/result-actions';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { TeamIdentity, matchStatusLabel } from './parts';
+
+const STATS_FIELDS = [
+  { key: 'shots', label: 'Tirs', max: 60 },
+  { key: 'shotsOnTarget', label: 'Tirs cadrés', max: 60 },
+  { key: 'possession', label: 'Possession (%)', max: 100 },
+  { key: 'passAccuracy', label: 'Passes réussies (%)', max: 100 },
+  { key: 'fouls', label: 'Fautes', max: 40 },
+  { key: 'offsides', label: 'Hors-jeu', max: 30 },
+] as const;
+
+type StatsKey = (typeof STATS_FIELDS)[number]['key'];
+type StatsDraft = Record<`home${Capitalize<StatsKey>}` | `away${Capitalize<StatsKey>}`, string>;
+
+function capitalise(value: string) {
+  return `${value.charAt(0).toUpperCase()}${value.slice(1)}` as Capitalize<StatsKey>;
+}
+
+function initialStats(match: ChampionshipMatch): StatsDraft {
+  const draft = {} as StatsDraft;
+  for (const field of STATS_FIELDS) {
+    const key = capitalise(field.key);
+    const home = match.stats?.home?.[field.key];
+    const away = match.stats?.away?.[field.key];
+    draft[`home${key}` as keyof StatsDraft] = typeof home === 'number' ? String(home) : '';
+    draft[`away${key}` as keyof StatsDraft] = typeof away === 'number' ? String(away) : '';
+  }
+  return draft;
+}
+
+function numberOf(value: string): number | null {
+  if (value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+}
 
 export function ResultDialog({
   match,
@@ -24,6 +58,8 @@ export function ResultDialog({
   const [homePen, setHomePen] = useState(match.homePenalties === null ? '' : String(match.homePenalties));
   const [awayPen, setAwayPen] = useState(match.awayPenalties === null ? '' : String(match.awayPenalties));
   const [reason, setReason] = useState('');
+  const [stats, setStats] = useState<StatsDraft>(() => initialStats(match));
+  const [advanced, setAdvanced] = useState(() => Boolean(match.stats));
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -54,13 +90,48 @@ export function ResultDialog({
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const finalize = submitter?.value !== 'live';
 
-    const hasPenalties = homePen.trim() !== '' || awayPen.trim() !== '';
+    const hasPenalties = homePen.trim() !== '' || awayPen.trim() === '';
     if (hasPenalties && (homePen.trim() === '' || awayPen.trim() === '')) {
       setError('Renseignez les deux séries de tirs au but, ou aucune.');
       return;
     }
 
+    const statsPayload: Record<string, number | null> = {};
+    for (const field of STATS_FIELDS) {
+      const key = capitalise(field.key);
+      statsPayload[`home${key}`] = numberOf(stats[`home${key}` as keyof StatsDraft]);
+      statsPayload[`away${key}`] = numberOf(stats[`away${key}` as keyof StatsDraft]);
+    }
+    const homePossession = statsPayload.homePossession;
+    const awayPossession = statsPayload.awayPossession;
+    if (homePossession !== null && awayPossession !== null && homePossession + awayPossession !== 100) {
+      setError('La possession doit totaliser 100 % (domicile + extérieur).');
+      return;
+    }
+    for (const side of ['home', 'away'] as const) {
+      const shots = statsPayload[`${side}Shots`];
+      const targets = statsPayload[`${side}ShotsOnTarget`];
+      if (shots !== null && targets !== null && targets > shots) {
+        setError('Les tirs cadrés ne peuvent pas dépasser le nombre de tirs.');
+        return;
+      }
+    }
+    const hasStats = Object.values(statsPayload).some((value) => value !== null);
+
     startTransition(async () => {
+      if (hasStats || match.stats) {
+        const statsResult = await saveMatchStatsAction({
+          matchId: match.id,
+          seasonId,
+          slug,
+          stats: statsPayload,
+        });
+        if (!statsResult.ok) {
+          setError(statsResult.message);
+          return;
+        }
+      }
+
       const result = await saveMatchResultAction({
         matchId: match.id,
         seasonId,
@@ -141,6 +212,52 @@ export function ResultDialog({
               />
             </div>
           </div>
+
+          <details
+            className="csf-ch-dialog__advanced"
+            open={advanced}
+            onToggle={(event) => setAdvanced((event.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary>
+              Avancé — statistiques du match
+              <span className="csf-ch-dialog__advanced-tag">facultatif · pèse sur les notes</span>
+            </summary>
+            <div className="csf-ch-dialog__advanced-grid">
+              <span />
+              <span className="csf-ch-dialog__advanced-head">{match.home?.nickname ?? 'Domicile'}</span>
+              <span className="csf-ch-dialog__advanced-head">{match.away?.nickname ?? 'Extérieur'}</span>
+              {STATS_FIELDS.map((field) => {
+                const key = capitalise(field.key);
+                return (
+                  <Fragment key={field.key}>
+                    <span className="csf-ch-dialog__advanced-label">{field.label}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={field.max}
+                      inputMode="numeric"
+                      value={stats[`home${key}` as keyof StatsDraft]}
+                      onChange={(event) => setStats((current) => ({ ...current, [`home${key}`]: event.target.value }))}
+                      aria-label={`${field.label} — ${match.home?.nickname ?? 'domicile'}`}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={field.max}
+                      inputMode="numeric"
+                      value={stats[`away${key}` as keyof StatsDraft]}
+                      onChange={(event) => setStats((current) => ({ ...current, [`away${key}`]: event.target.value }))}
+                      aria-label={`${field.label} — ${match.away?.nickname ?? 'extérieur'}`}
+                    />
+                  </Fragment>
+                );
+              })}
+            </div>
+            <p className="csf-ch-dialog__note">
+              Tirs, possession, passes, fautes et hors-jeu comptent pour 60 % de la note du player.
+              Laissez vide pour ne pas les relever : la note repart alors du résultat seul.
+            </p>
+          </details>
 
           <div className="csf-ch-dialog__penalties">
             <label className="csf-ch-dialog__field">

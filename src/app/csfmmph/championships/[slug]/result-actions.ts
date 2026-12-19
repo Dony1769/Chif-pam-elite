@@ -6,6 +6,18 @@ import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 
 export type MatchResultState = { ok: boolean; message: string };
 
+export type MatchStatsInput = {
+  matchId: string;
+  seasonId: string;
+  slug: string;
+  stats: Record<string, number | null>;
+};
+
+/** Les six relevés d'un camp, dans l'ordre du formulaire. */
+export const STATS_KEYS = [
+  'shots', 'shotsOnTarget', 'possession', 'passAccuracy', 'fouls', 'offsides',
+] as const;
+
 export type MatchResultInput = {
   matchId: string;
   seasonId: string;
@@ -105,4 +117,54 @@ export async function saveMatchResultAction(input: MatchResultInput): Promise<Ma
       : 'Score enregistré : match ouvert, à terminer.';
 
   return { ok: true, message };
+}
+
+
+/**
+ * Relevés avancés d'un match. Un formulaire vidé retire la ligne : la note
+ * repart alors des seules valeurs neutres.
+ */
+export async function saveMatchStatsAction(input: MatchStatsInput): Promise<MatchResultState> {
+  const session = await getCsfSession();
+  if (!session) return { ok: false, message: 'Session expirée : reconnectez-vous.' };
+
+  const supabase = await csfServerClient();
+  const { data: season } = await supabase
+    .from('csf_seasons')
+    .select('id, championship_id, status')
+    .eq('id', input.seasonId)
+    .maybeSingle();
+
+  if (!season) return { ok: false, message: 'Saison introuvable.' };
+  if (!canManageChampionship(session, season.championship_id as string)) {
+    return { ok: false, message: 'Droits insuffisants sur ce championnat.' };
+  }
+
+  const payload: Record<string, number | null> = {};
+  let filled = 0;
+  for (const key of STATS_KEYS) {
+    for (const side of ['home', 'away'] as const) {
+      const field = `${side}${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+      const raw = input.stats[field];
+      const value = typeof raw === 'number' && Number.isFinite(raw) ? Math.trunc(raw) : null;
+      payload[field] = value;
+      if (value !== null) filled += 1;
+    }
+  }
+
+  if (filled === 0) {
+    const { error } = await supabase.rpc('csf_clear_match_stats', { p_match_id: input.matchId });
+    if (error) return { ok: false, message: cleanMessage(error.message, 'Statistiques non retirées.') };
+    return { ok: true, message: 'Statistiques retirées : la note repart du résultat seul.' };
+  }
+
+  const { error } = await supabase.rpc('csf_set_match_stats', {
+    p_match_id: input.matchId,
+    p_payload: payload,
+  });
+  if (error) return { ok: false, message: cleanMessage(error.message, 'Statistiques non enregistrées.') };
+
+  revalidatePath(`/csfmmph/championships/${input.slug}`);
+  revalidatePath(`/csfmmph/seasons/${input.seasonId}`);
+  return { ok: true, message: 'Statistiques enregistrées : les notes en tiennent compte.' };
 }

@@ -10,6 +10,7 @@ import {
   type LineupSlot, type PhaseTableView, type RoundGroup, type ScorerRow, type SeasonSummary, type StandingRowView,
   type StandingZone, type ZoneRule,
 } from '@/lib/csfmmph/championship-view';
+import type { MatchStats } from '@/lib/csfmmph/ratings';
 import { csfPublicClient } from './client';
 import {
   getChampionshipBySlug, getSeasonFinalRanking, getSeasonStandings, listChampionships, listSeasons,
@@ -131,6 +132,25 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
     .eq('is_current', true);
   const resultMap = new Map((results ?? []).map((result) => [result.match_id as string, result]));
 
+  const { data: statsRows } = await db
+    .from('csf_match_stats')
+    .select('*')
+    .in('match_id', ids.length > 0 ? ids : [empty]);
+  const statsMap = new Map((statsRows ?? []).map((row) => [row.match_id as string, row]));
+
+  const toStats = (row: Record<string, unknown> | undefined): MatchStats | null => {
+    if (!row) return null;
+    const side = (prefix: 'home' | 'away') => ({
+      shots: (row[`${prefix}_shots`] as number | null) ?? null,
+      shotsOnTarget: (row[`${prefix}_shots_on_target`] as number | null) ?? null,
+      possession: (row[`${prefix}_possession`] as number | null) ?? null,
+      passAccuracy: (row[`${prefix}_pass_accuracy`] as number | null) ?? null,
+      fouls: (row[`${prefix}_fouls`] as number | null) ?? null,
+      offsides: (row[`${prefix}_offsides`] as number | null) ?? null,
+    });
+    return { home: side('home'), away: side('away') };
+  };
+
   return rows.map((row) => {
     const result = resultMap.get(row.id as string);
     const status = row.status as CsfMatchStatus;
@@ -153,6 +173,7 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
       homePenalties: shown && result ? ((result.home_penalties as number | null) ?? null) : null,
       awayPenalties: shown && result ? ((result.away_penalties as number | null) ?? null) : null,
       counted,
+      stats: toStats(statsMap.get(row.id as string)),
     } satisfies ChampionshipMatch;
   });
 }
