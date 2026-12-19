@@ -201,6 +201,47 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les colonnes du tableau final sont reliées par des équerres dorées
   (`::after` sur les affiches impaires des colonnes 2+).
 
+## Notes de match et onzes
+
+- `csf_match_stats` (une ligne par match) porte six relevés par camp : tirs, tirs cadrés,
+  possession, précision des passes, fautes, hors-jeu. Saisie par `csf_set_match_stats`,
+  retrait par `csf_clear_match_stats` (ADM du championnat), lecture publique, aucune
+  politique d'écriture. La possession doit totaliser 100 % et les tirs cadrés ne peuvent
+  pas dépasser les tirs (contrôles SQL, pas seulement côté formulaire).
+- Le dialogue de résultat expose ces relevés dans un bloc `<details>` « Avancé » : tout est
+  facultatif, un formulaire vidé retire les relevés.
+- `src/lib/csfmmph/ratings.ts` porte le barème : résultat 40 %, tirs/possession/passes/
+  défense/discipline pour le reste. Une statistique absente prend la valeur neutre du
+  championnat, donc un club sans relevés n'est ni récompensé ni puni.
+- `src/lib/csfmmph/lineup.ts` construit le 4-3-3 **sur les notes** : chaque joueur rejoint
+  son meilleur poste, les postes libres acceptent les profils proches, et un onze de la
+  saison ne duplique jamais un joueur (poste vide plutôt que doublon).
+- L'onze de la journée (`LineupBoard`) et l'onglet « Onze de la saison » utilisent les notes ;
+  `/csfmmph/onze-de-la-saison` réunit les cinq ligues dans un seul onze.
+
+## Ballon d'Or
+
+- `csf_ballon_dor_editions` (une édition par saison), `csf_ballon_dor_candidates` (dix nommés
+  figés à l'ouverture) et `csf_ballon_dor_votes` (un bulletin de dix rangs par électeur).
+- Pondérations figées au vote : player 1,00 · ADM 1,40 · ADM principal 1,70
+  (`csf_ballot_weight`). Une promotion ultérieure ne réécrit pas un bulletin passé.
+- Scrutin secret : la RLS ne laisse lire que son propre bulletin ; les agrégats sortent par
+  `csf_ballon_dor_tally`. Auto-vote refusé, chaque nommé une seule fois par bulletin.
+- Cycle : `csf_open_ballon_dor` (principal, 10 nommés, 7 jours) → bulletins →
+  `csf_close_ballon_dor` → `csf_publish_ballon_dor` (trophée `ballon_dor`, événement de
+  carrière, notification, push et intronisation automatique au Hall of Fame).
+- Les nommés sont calculés côté serveur (`loadNominees` dans `src/server/csfmmph/ballon-dor.ts`),
+  jamais reçus du formulaire.
+- Pages : `/csfmmph/ballon-dor` (nommés, bulletin, dépouillement, historique) et
+  `/csfmmph/admin/ballon-dor` (ouverture, clôture, publication).
+
+## Hall of Fame réversible
+
+- `csf_remove_hall_of_fame(id, motif)` retire une plaque ; réservé aux ADM principaux et
+  journalisé avec son motif. Une intronisation erronée n'est plus définitive.
+- La publication d'un Ballon d'Or intronise son lauréat (catégorie `ballon_dor`) : le Hall of
+  Fame ne dépend plus seulement d'une saisie manuelle.
+
 ## Motion des trophées
 
 - Palmarès : cartes du registre qui apparaissent en cascade (`csf-registry-in`), liseré doré au
