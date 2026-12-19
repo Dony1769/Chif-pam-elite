@@ -150,6 +150,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   aucune politique RLS) : la page d'incident n'expose qu'un digest, la table garde le message réel.
 - `loadChampionshipPage` journalise puis relance ; la page de championnat rend `ServiceMoment`
   (« Réessayer ») au lieu de tomber sur la page d'incident.
+- Les pages qui réunissent plusieurs championnats (`/csfmmph/onze-de-la-saison`, nommés du
+  Ballon d'Or) chargent les ligues avec `Promise.all` : en série, cinq chargements d'une vingtaine
+  de requêtes chacun donnaient 8,8 s en production, à deux secondes du temps limite.
+- Vérifier les incidents : `select created_at, scope, message, stack from csf_incidents order by created_at desc;`
+  (service role). La page d'incident n'expose qu'un digest ; le message réel est ici.
 
 ## Codes HTTP et streaming
 
