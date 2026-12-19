@@ -192,3 +192,6 @@ next-env.d.ts
 
 # Modèle CSFMMPH versionnable (les vraies valeurs restent dans .env.local)
 !.env.csfmmph.example
+
+# Captures d'écran collées dans l'espace de travail
+Screenshot_*.jpg
