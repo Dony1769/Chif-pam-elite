@@ -161,15 +161,21 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   );
 
   const matches: ChampionshipMatch[] = [];
-  let anchorSeasonId: string | null = null;
+  let startedSeasonId: string | null = null;
+  let championsSeasonId: string | null = null;
 
   for (const league of leagues) {
     const data = await loadChampionshipPage(league.slug);
     if (!data || !data.season) continue;
     matches.push(...data.matches);
-    if (isChampionsLeague(league)) anchorSeasonId = data.season.id;
-    else if (!anchorSeasonId && data.season.status !== 'registration') anchorSeasonId = data.season.id;
+    const started = data.season.status !== 'registration' && data.season.status !== 'draft';
+    if (!started) continue;
+    // La Ligue des Champions ferme la marche : son édition est la référence.
+    if (isChampionsLeague(league)) championsSeasonId = data.season.id;
+    else if (!startedSeasonId) startedSeasonId = data.season.id;
   }
+
+  const anchorSeasonId = championsSeasonId ?? startedSeasonId;
 
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
   return {
