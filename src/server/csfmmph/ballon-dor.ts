@@ -146,11 +146,14 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
  * Nommés du Ballon d'Or : les dix meilleures notes des cinq championnats
  * principaux et de la Ligue des Champions, saison en cours.
  */
-export const loadNominees = cache(async function loadNominees(): Promise<{
+export type BallonDorNominees = {
   candidates: LineupCandidate[];
   leagues: string[];
   anchorSeasonId: string | null;
-}> {
+};
+
+/** Calcul brut : le cron ne doit pas dépendre du cache de rendu React. */
+export async function computeNominees(): Promise<BallonDorNominees> {
   const championships = await listChampionships();
   const leagues = championships.filter(
     (championship) => championship.category === 'main'
@@ -174,7 +177,9 @@ export const loadNominees = cache(async function loadNominees(): Promise<{
     leagues: leagues.map((league) => league.name),
     anchorSeasonId,
   };
-});
+}
+
+export const loadNominees = cache(computeNominees);
 
 export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promise<BallonDorPage> {
   const db = csfPublicClient();
@@ -224,7 +229,7 @@ export async function runBallonDorAutomation(): Promise<BallonDorAutomationRepor
     return { closed: 0, published: 0, cancelled: 0, opened: null, skipped: 'Service role absent.' };
   }
 
-  const { candidates, anchorSeasonId } = await loadNominees();
+  const { candidates, anchorSeasonId } = await computeNominees();
   const ballotSeed = candidates
     .filter((candidate) => candidate.memberId)
     .slice(0, 10)
