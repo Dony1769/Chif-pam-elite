@@ -233,7 +233,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Les nommés sont calculés côté serveur (`loadNominees` dans `src/server/csfmmph/ballon-dor.ts`),
   jamais reçus du formulaire.
 - Pages : `/csfmmph/ballon-dor` (nommés, bulletin, dépouillement, historique) et
-  `/csfmmph/admin/ballon-dor` (ouverture, clôture, publication).
+  `/csfmmph/admin/ballon-dor` (secours manuel uniquement).
+- **Tout est automatique, seul le vote est manuel.** `csf_auto_ballon_dor` (service role
+  uniquement) clôt les votes échus, dépouille, publie le lauréat puis ouvre l'édition suivante.
+  Elle n'ouvre que si chaque saison de l'édition visée est `completed`/`archived` (la Ligue des
+  Champions ferme la marche), une seule fois par saison d'ancrage, et jamais tant qu'une édition
+  est `voting`/`closed`. Une édition close sans aucun bulletin au bout de sept jours passe en
+  `cancelled` : sans vote, pas de lauréat, et l'édition suivante est libérée.
+- Déclencheurs : `scheduleBallonDorAutomation()` (après `after()`) à la clôture d'une saison, et
+  le cron quotidien `/api/csfmmph/push/dispatch` qui fait aussi avancer le scrutin. Aucune
+  troisième entrée dans `vercel.json` (plafond du plan).
+- Les RPC manuelles (`csf_open_ballon_dor`, `csf_close_ballon_dor`, `csf_publish_ballon_dor`)
+  restent réservées aux ADM principaux comme secours.
 
 ## Hall of Fame réversible
 

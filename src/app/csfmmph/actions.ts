@@ -10,6 +10,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { calendarFeedback, ensureEditionCalendars, ensureKnockoutSeeding, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import { ensureSupercupEdition } from '@/server/csfmmph/specials';
+import { scheduleBallonDorAutomation } from '@/server/csfmmph/ballon-dor-kick';
 import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
 import {
   canManageChampionship,
@@ -57,6 +58,7 @@ async function autoCloseSeason(supabase: Awaited<ReturnType<typeof csfServerClie
   const { data: season } = await supabase.from('csf_seasons').select('edition_no').eq('id', seasonId).maybeSingle();
   await ensureEditionCalendars(supabase, (season?.edition_no as string | null) ?? null);
   await ensureSupercupEdition();
+  scheduleBallonDorAutomation();
   revalidatePath('/csfmmph/records');
   revalidatePath('/csfmmph/hall-of-fame');
 }

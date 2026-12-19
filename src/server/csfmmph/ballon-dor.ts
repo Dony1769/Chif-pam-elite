@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { csfPublicClient } from './client';
+import { csfAdminClient, csfPublicClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
@@ -203,4 +203,54 @@ export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promi
 /** Onze de la saison d'une édition déjà publiée, pour l'afficher sur la page. */
 export function lineupFromNominees(candidates: LineupCandidate[]) {
   return buildXi(candidates);
+}
+
+export type BallonDorAutomationReport = {
+  closed: number;
+  published: number;
+  cancelled: number;
+  opened: string | null;
+  skipped?: string;
+};
+
+/**
+ * Cycle automatique du Ballon d'Or : clôture des votes échus, dépouillement,
+ * publication du lauréat et ouverture de l'édition suivante. Seul le vote
+ * reste manuel. Idempotent : chaque étape ne fait que ce qui est dû.
+ */
+export async function runBallonDorAutomation(): Promise<BallonDorAutomationReport> {
+  const db = csfAdminClient();
+  if (!db) {
+    return { closed: 0, published: 0, cancelled: 0, opened: null, skipped: 'Service role absent.' };
+  }
+
+  const { candidates, anchorSeasonId } = await loadNominees();
+  const ballotSeed = candidates
+    .filter((candidate) => candidate.memberId)
+    .slice(0, 10)
+    .map((candidate, index) => ({
+      memberId: candidate.memberId,
+      rank: index + 1,
+      rating: Number(candidate.summary.average.toFixed(2)),
+      matches: candidate.summary.matches,
+      coverage: Number(candidate.summary.coverage.toFixed(3)),
+    }));
+
+  const { data, error } = await db.rpc('csf_auto_ballon_dor', {
+    p_candidates: ballotSeed,
+    p_label: `Ballon d’Or ${new Date().getFullYear()}`,
+    p_anchor_season_id: anchorSeasonId,
+    p_days: 7,
+  });
+  if (error) {
+    return { closed: 0, published: 0, cancelled: 0, opened: null, skipped: error.message };
+  }
+
+  const report = (data ?? {}) as Record<string, unknown>;
+  return {
+    closed: Number(report.closed ?? 0),
+    published: Number(report.published ?? 0),
+    cancelled: Number(report.cancelled ?? 0),
+    opened: (report.opened as string | null) ?? null,
+  };
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { pushDispatchTokens, pushTokenFromHeader, pushTokenMatches } from '@/lib/csfmmph/push-auth';
+import { runBallonDorAutomation } from '@/server/csfmmph/ballon-dor';
 import { dispatchCsfPush, pushConfigurationProblem } from '@/server/csfmmph/push';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +18,11 @@ async function run(request: Request) {
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 503 });
   }
+  // Le cron quotidien fait aussi avancer le Ballon d'Or : clôture des votes
+  // échus, dépouillement, publication et ouverture de l'édition suivante.
+  const ballonDor = await runBallonDorAutomation().catch((error: Error) => ({ skipped: error.message }));
   const report = await dispatchCsfPush();
-  return NextResponse.json(report);
+  return NextResponse.json({ ...report, ballonDor });
 }
 
 export async function GET(request: Request) {
