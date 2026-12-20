@@ -368,6 +368,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   le serveur, jamais capturée à l'écran.
 - Les données des cartes sont préparées par `src/lib/csfmmph/season-cards.ts` (testé) : jamais de
   mise en forme dans le composant Satori.
+- Satori refuse `justifyContent: 'space-evenly'` et plante sur une propriété de style laissée à
+  `undefined` (« Cannot read properties of undefined (reading 'trim') ») : écrire les clés
+  conditionnelles par étalement, jamais `top: cond ? 1 : undefined`.
+- L'écusson des images passe par `csfEmblemDataUri` (`src/components/csfmmph/emblem-markup.ts`),
+  source unique du SVG partagée avec `CsfEmblem`.
+- La carte du onze est un terrain : gazon rayé, surface, rond central, écussons de club en URL
+  absolue (`csfPublicUrl`) et note en pastille dorée. Les lignes sont posées en pourcentage
+  (`LINE_TOP`) pour ne pas tomber sur le rond central.
 - La carte du top 20 est un classement en trois registres : le n°1 en pleine lumière, « le peloton »
   02 → 10 en barres proportionnelles (`ratingBarPercents`), « la suite » 11 → 20 en deux colonnes,
   puis un cartouche meilleure note / moyenne / écart. Ne pas revenir à vingt lignes identiques.

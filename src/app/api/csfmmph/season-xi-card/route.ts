@@ -13,7 +13,9 @@ export async function GET() {
   }
 
   const season = blocks.find((block) => block.seasonLabel)?.seasonLabel ?? 'Saison en cours';
-  const response = seasonXiCardResponse({ season, rows });
+  // Le préfixe CSFMMPH est déjà porté par l'écusson : on ne garde que le nom du championnat.
+  const leagues = blocks.map((block) => block.name.replace(/^CSFMMPH\s+/i, ''));
+  const response = seasonXiCardResponse({ season, leagues, rows });
   response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');
   response.headers.set('X-Robots-Tag', 'noindex');
   return response;

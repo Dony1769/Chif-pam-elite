@@ -1,6 +1,7 @@
 import type { LineupCandidate } from './lineup';
 import type { LineupSlot } from './championship-view';
 import { preferredRole } from './ratings';
+import { CSF_BUCKETS, csfPublicUrl } from './storage';
 
 /**
  * Données des deux images de la saison : le onze des cinq ligues réunies et le
@@ -18,6 +19,8 @@ export type XiCardRow = {
   name: string | null;
   club: string | null;
   rating: number | null;
+  /** Écusson du club, en URL absolue : l'image est rendue hors du navigateur. */
+  logoUrl: string | null;
 };
 
 export type TopPlayersCardRow = {
@@ -37,6 +40,7 @@ export function xiCardRows(slots: LineupSlot[]): XiCardRow[] {
     name: slot.player?.name ?? null,
     club: slot.player?.clubName ?? null,
     rating: slot.player?.rating ?? null,
+    logoUrl: csfPublicUrl(CSF_BUCKETS.participationLogos, slot.player?.logoPath ?? null),
   }));
 }
 
