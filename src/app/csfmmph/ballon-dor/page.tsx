@@ -189,7 +189,7 @@ export default async function BallonDorPage() {
                   </li>
                 ))}
               </ol>
-              <p className="csf-ch-note csf-ch-note--muted">
+              <p className="csf-note">
                 Score final : 50 % vote · 30 % notes · 20 % performances (points par match, différence de buts,
                 titres de l’édition).
               </p>
@@ -215,7 +215,7 @@ export default async function BallonDorPage() {
                 </li>
               ))}
             </ol>
-            <p className="csf-ch-note csf-ch-note--muted">
+            <p className="csf-note">
               Nommés sur les notes cumulées de {leagues.length > 0 ? leagues.join(', ') : 'la saison'}.
               Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM : conseil 1,40 · principal 1,70.
             </p>

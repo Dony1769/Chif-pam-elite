@@ -32,7 +32,7 @@ export function Ballot({ editionId, candidates, ownBallot, selfId }: {
             <Check size={15} aria-hidden /> {complete ? 'Valider mon top 3' : `Encore ${3 - picks.length}`}
           </button>
         </div>
-        <p className="csf-ch-note csf-ch-note--muted">
+        <p className="csf-note">
           Un bulletin par personne, modifiable tant que le vote est ouvert. Voter pour soi-même est impossible.
           Le vote est facultatif : s’abstenir n’a aucune conséquence.
         </p>

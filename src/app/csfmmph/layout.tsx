@@ -19,6 +19,10 @@ import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
 import './motion.css';
+// Le terrain du onze et le dialogue de partage sont partagés par plusieurs
+// routes CSFMMPH (championnat, onze de la saison, Ballon d'Or) : la feuille vit
+// au niveau du layout pour qu'aucune page n'hérite d'un bloc sans mise en forme.
+import './championships/[slug]/championship.css';
 
 const CSF_DESCRIPTION =
   'CSFMMPH — Communauté Sakalakawèl de FC Mobile des meilleurs players d’Haïti : championnats permanents, classements vérifiés, trophées, records et archives du football compétitif FC Mobile.';
