@@ -368,6 +368,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   le serveur, jamais capturée à l'écran.
 - Les données des cartes sont préparées par `src/lib/csfmmph/season-cards.ts` (testé) : jamais de
   mise en forme dans le composant Satori.
+- La carte du top 20 est un classement en trois registres : le n°1 en pleine lumière, « le peloton »
+  02 → 10 en barres proportionnelles (`ratingBarPercents`), « la suite » 11 → 20 en deux colonnes,
+  puis un cartouche meilleure note / moyenne / écart. Ne pas revenir à vingt lignes identiques.
 - Satori ne comprend pas `repeating-linear-gradient`, ni les couleurs hexadécimales à 8 chiffres :
   rester sur `linear-gradient` / `radial-gradient` et `rgba()`.
 
