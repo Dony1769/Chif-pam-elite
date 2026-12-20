@@ -1,6 +1,9 @@
 import type { ChampionshipMatch } from './championship-view';
 import { lineupCandidates } from './lineup';
 
+/** Taille du classement affiché : au-delà, un mouvement ne se voit plus. */
+const TOP_PLAYERS_LIMIT = 20;
+
 /**
  * Mouvements au classement des notes.
  *
@@ -58,26 +61,44 @@ export type RatingMoves = {
 };
 
 /**
- * Compare le classement actuel à celui d'avant le dernier résultat validé.
- * Le repère est le dernier `validated_at` : tout ce qui a été validé à cet
- * instant est exclu de la référence, donc le mouvement décrit exactement ce que
- * la dernière validation a changé.
+ * Compare le classement actuel à celui d'avant le dernier changement réel.
+ *
+ * La référence n'est pas « le dernier match validé » : un résultat qui ne touche
+ * aucun des vingt premiers remettrait toutes les flèches à zéro. On remonte les
+ * instants de validation du plus récent au plus ancien et on retient le premier
+ * où le top 20 différait : les flèches décrivent donc ce qui a bougé, et elles
+ * restent affichées tant que rien d'autre ne bouge.
  */
-export function computeRatingMoves(matches: ChampionshipMatch[]): RatingMoves {
-  const cutoff = matches
-    .map((match) => match.validatedAt ?? null)
-    .filter((stamp): stamp is string => Boolean(stamp))
-    .sort()
-    .at(-1) ?? null;
-  if (!cutoff) return { ready: false, cutoff: null, moves: new Map() };
+export function computeRatingMoves(
+  matches: ChampionshipMatch[],
+  limit = TOP_PLAYERS_LIMIT,
+  maxSteps = 40,
+): RatingMoves {
+  const stamps = Array.from(new Set(
+    matches
+      .map((match) => match.validatedAt ?? null)
+      .filter((stamp): stamp is string => Boolean(stamp)),
+  )).sort();
+  if (stamps.length === 0) return { ready: false, cutoff: null, moves: new Map() };
 
-  const before = matches.filter((match) => Boolean(match.validatedAt) && (match.validatedAt as string) < cutoff);
-  const previous = lineupCandidates(before).map((candidate) => candidate.participationId);
-  if (!movesReady(previous)) return { ready: false, cutoff, moves: new Map() };
+  const current = lineupCandidates(matches);
+  const currentTop = current.slice(0, limit).map((candidate) => candidate.participationId).join('|');
 
-  return {
-    ready: true,
-    cutoff,
-    moves: rankMoves(lineupCandidates(matches).map((candidate) => candidate.participationId), previous),
-  };
+  for (let step = 1; step <= Math.min(stamps.length, maxSteps); step += 1) {
+    const cutoff = stamps[stamps.length - step];
+    const before = matches.filter((match) => Boolean(match.validatedAt) && (match.validatedAt as string) < cutoff);
+    const previous = lineupCandidates(before);
+    const previousTop = previous.slice(0, limit).map((candidate) => candidate.participationId).join('|');
+    if (previousTop === currentTop) continue;
+    if (!movesReady(previous.map((candidate) => candidate.participationId))) {
+      return { ready: false, cutoff, moves: new Map() };
+    }
+    return {
+      ready: true,
+      cutoff,
+      moves: rankMoves(current.map((candidate) => candidate.participationId), previous.map((candidate) => candidate.participationId)),
+    };
+  }
+
+  return { ready: true, cutoff: stamps[stamps.length - 1], moves: rankMoves(current.map((c) => c.participationId), current.map((c) => c.participationId)) };
 }

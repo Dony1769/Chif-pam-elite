@@ -68,6 +68,20 @@ describe('référence des mouvements', () => {
     expect(moves.has('a')).toBe(true);
   });
 
+  it('remonte au dernier changement réel, pas au dernier match validé', () => {
+    const matches = [
+      match('m1', 'a', 'b', 6, 0, '2026-01-01T10:00:00Z'),
+      match('m2', 'c', 'd', 6, 0, '2026-01-02T10:00:00Z'),
+      match('m3', 'c', 'd', 0, 0, '2026-01-03T10:00:00Z'),
+    ];
+    const { ready, cutoff, moves } = computeRatingMoves(matches, 2);
+    expect(ready).toBe(true);
+    // Le match du 3 n'a pas bougé le top 2 : la référence reste le 2.
+    expect(cutoff).toBe('2026-01-02T10:00:00Z');
+    expect(moves.get('a')?.delta).toBe(0);
+    expect(moves.get('c')?.delta).toBeNull();
+  });
+
   it('ne mesure rien sans résultat validé', () => {
     const { ready, cutoff } = computeRatingMoves([]);
     expect(ready).toBe(false);

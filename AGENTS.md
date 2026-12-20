@@ -378,7 +378,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `[poste] NOM` avec code court (`roleCode`) et note en pastille. Les lignes sont posées en
   pourcentage (`LINE_TOP`) pour ne pas tomber sur le rond central.
 - Mouvements au classement : `src/lib/csfmmph/rating-moves.ts` compare le classement courant à
-  celui d'avant le dernier `csf_match_results.validated_at` — jamais un instantané en base.
+  celui d'avant le **dernier changement réel** du top 20 (on remonte les `csf_match_results.validated_at`
+  jusqu'au premier où l'ordre différait), jamais à un instantané en base. Un match validé qui ne
+  touche aucun des vingt premiers ne doit pas remettre les flèches à zéro.
   `move > 0` → flèche verte, nombre **sous** la flèche ; `move < 0` → rouge, nombre **au-dessus** ;
   `0` → tiret ; `null` (aucune place comparable) → flèche verte seule. Un player sorti du top 20
   n'est plus affiché, son entrée se lit donc comme une flèche verte avec le nombre de places.
