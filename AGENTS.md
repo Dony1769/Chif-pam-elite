@@ -69,7 +69,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `filterMatches`) et les onglets dans `src/lib/csfmmph/championship-tabs.ts` — jamais dans un fichier
   `'use client'` : un helper exporté d'un composant client ne peut pas être appelé côté serveur.
 - Le loader `src/server/csfmmph/championship.ts` est mémoïsé avec `cache()` (métadonnées + page).
-- Styles dédiés dans `championship.css` (`.csf-ch-*`), pas dans `csfmmph.css`.
+- Styles dédiés dans `championship.css` (`.csf-ch-*`, `.csf-cl-*`), pas dans `csfmmph.css`.
+  Ce fichier est importé par le **layout** CSFMMPH, pas par la seule page de championnat :
+  `Lineup` (terrain) et `ShareImage` (bouton + dialogue) sont aussi montés sur
+  `/csfmmph/onze-de-la-saison` et `/csfmmph/ballon-dor`, qui héritaient sinon d'un bloc nu.
 - Les chiffres (scores, points, KPI) utilisent `--csf-body` : le zéro de Hubot Sans se lit comme un 9.
 - Forme affichée en `V/N/D`, comme les colonnes du classement.
 
