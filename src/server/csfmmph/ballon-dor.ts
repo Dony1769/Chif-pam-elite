@@ -2,10 +2,11 @@ import { cache } from 'react';
 import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
+import { rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
-import { isChampionsLeague, isMainChampionship } from '@/lib/csfmmph/cycle';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage } from './championship';
-import { listChampionships } from './data';
+import { listChampionships, listSeasons } from './data';
 
 export type BallonDorCandidate = {
   memberId: string;
@@ -99,6 +100,7 @@ export type BallonDorPage = {
   history: BallonDorEdition[];
   nominees: LineupCandidate[];
   leagues: string[];
+  scopeLabel: string;
 };
 
 type EditionRow = {
@@ -227,6 +229,8 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
 export type BallonDorNominees = {
   candidates: LineupCandidate[];
   leagues: string[];
+  /** Périmètre lisible : « Cinq ligues + Ligue des Champions », etc. */
+  scopeLabel: string;
   anchorSeasonId: string | null;
   /** Mouvements depuis le dernier résultat validé, alignés sur `candidates`. */
   moves: RatingMoves;
@@ -234,11 +238,13 @@ export type BallonDorNominees = {
 
 /** Calcul brut : le cron ne doit pas dépendre du cache de rendu React. */
 export async function computeNominees(): Promise<BallonDorNominees> {
-  const championships = await listChampionships();
-  const leagues = championships.filter(
-    (championship) => championship.category === 'main'
-      && (isMainChampionship(championship) || isChampionsLeague(championship)),
-  );
+  const [championships, seasons] = await Promise.all([listChampionships(), listSeasons()]);
+  // Toutes les compétitions comptent, sauf le barrage : chaque match pèse selon
+  // son championnat (`rankingWeight`). Une compétition sans saison n'est pas chargée.
+  const withSeason = new Set(seasons.map((season) => season.championship_id));
+  const scoped = championships
+    .map((championship) => ({ championship, weight: rankingWeight(championship) }))
+    .filter((entry) => entry.weight > 0 && withSeason.has(entry.championship.id));
 
   const matches: ChampionshipMatch[] = [];
   let startedSeasonId: string | null = null;
@@ -247,15 +253,19 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   // En parallèle : chaque championnat coûte une vingtaine de requêtes, et la
   // page dépassait le temps limite de la fonction quand ils s'enchaînaient.
   const loaded = await Promise.all(
-    leagues.map(async (league) => ({ league, data: await loadChampionshipPage(league.slug) })),
+    scoped.map(async ({ championship, weight }) => ({
+      championship,
+      weight,
+      data: await loadChampionshipPage(championship.slug),
+    })),
   );
-  for (const { league, data } of loaded) {
+  for (const { championship, weight, data } of loaded) {
     if (!data || !data.season) continue;
-    matches.push(...data.matches);
+    matches.push(...data.matches.map((match) => ({ ...match, weight })));
     const started = data.season.status !== 'registration' && data.season.status !== 'draft';
     if (!started) continue;
     // La Ligue des Champions ferme la marche : son édition est la référence.
-    if (isChampionsLeague(league)) championsSeasonId = data.season.id;
+    if (isChampionsLeague(championship)) championsSeasonId = data.season.id;
     else if (!startedSeasonId) startedSeasonId = data.season.id;
   }
 
@@ -264,7 +274,8 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
   return {
     candidates: candidates.slice(0, 20),
-    leagues: leagues.map((league) => league.name),
+    leagues: scoped.map((entry) => entry.championship.name),
+    scopeLabel: rankingScopeLabel(scoped.map((entry) => entry.weight)),
     anchorSeasonId,
     moves: computeRatingMoves(matches),
   };
@@ -274,9 +285,9 @@ export const loadNominees = cache(computeNominees);
 
 export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promise<BallonDorPage> {
   const db = csfPublicClient();
-  const { candidates, leagues } = await loadNominees();
+  const { candidates, leagues, scopeLabel } = await loadNominees();
 
-  if (!db) return { current: null, history: [], nominees: candidates, leagues };
+  if (!db) return { current: null, history: [], nominees: candidates, leagues, scopeLabel };
 
   const { data } = await db
     .from('csf_ballon_dor_editions')
@@ -295,6 +306,7 @@ export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promi
     history: editions.filter((edition) => edition.id !== current?.id),
     nominees: candidates,
     leagues,
+    scopeLabel,
   };
 });
 

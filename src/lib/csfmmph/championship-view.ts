@@ -35,6 +35,8 @@ export type ChampionshipMatch = {
   counted: boolean;
   /** Horodatage de validation du résultat courant : repère des mouvements au classement. */
   validatedAt?: string | null;
+  /** Poids du championnat dans le classement des notes (1 par défaut). */
+  weight?: number;
   /** Relevés avancés facultatifs (tirs, possession, passes, fautes, hors-jeu). */
   stats?: MatchStats | null;
 };

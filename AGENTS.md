@@ -391,6 +391,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Chaque validation ou correction de résultat appelle `revalidateRankings()` (`src/server/csfmmph/revalidate.ts`)
   pour régénérer `/csfmmph/ballon-dor`, `/csfmmph/onze-de-la-saison` et les deux routes de carte.
   La carte du top 20 est en `s-maxage=30` : ses flèches ne doivent pas dater de deux minutes.
+- Périmètre et poids du classement des notes : `src/lib/csfmmph/ranking-scope.ts`. Toutes les
+  compétitions comptent **sauf le barrage** (poids 0). Poids d'un match : 1 pour les cinq ligues,
+  la Ligue des Champions et la Supercoupe ; 0,5 pour les autres coupes ; 0,25 pour les sélections
+  (`category = 'world'`). La note de saison est la moyenne **pondérée** des notes de matchs
+  (`weightedMean` dans `ratings.ts`) : un match de sélection ne pèse qu'un quart. Une compétition
+  sans saison n'est pas chargée (`listSeasons` en pré-contrôle), donc activer une coupe ne coûte
+  rien tant qu'elle n'a pas de matchs.
 - La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
   gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
   moyenne / écart en pied.

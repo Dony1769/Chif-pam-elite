@@ -118,6 +118,8 @@ export type RatedMatch = {
   rating: number;
   hasStats: boolean;
   stats?: MatchStatsSide | null;
+  /** Poids du championnat : 1 par défaut, 0,25 pour une sélection. */
+  weight?: number;
 };
 
 export type PlayerRatingSummary = {
@@ -144,6 +146,19 @@ export type PlayerRatingSummary = {
 function mean(values: number[], fallback: number): number {
   if (values.length === 0) return fallback;
   return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+/** Moyenne où chaque match pèse selon son championnat. */
+function weightedMean(matches: RatedMatch[], fallback: number): number {
+  let total = 0;
+  let weights = 0;
+  for (const match of matches) {
+    const weight = match.weight ?? 1;
+    if (weight <= 0) continue;
+    total += match.rating * weight;
+    weights += weight;
+  }
+  return weights === 0 ? fallback : total / weights;
 }
 
 function clamp01(value: number): number {
@@ -181,7 +196,7 @@ export function summarisePlayer(participationId: string, matches: RatedMatch[]):
     matches: matches.length,
     ratedMatches: rated.length,
     statsMatches: withStats.length,
-    average: round1(mean(rated.map((match) => match.rating), 0)),
+    average: round1(weightedMean(rated, 0)),
     coverage: rated.length === 0 ? 0 : withStats.length / rated.length,
     goalsPerMatch: Math.round(goalsPerMatch * 100) / 100,
     concededPerMatch: Math.round(concededPerMatch * 100) / 100,

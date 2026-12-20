@@ -32,7 +32,7 @@ function dateLabel(value: string | null) {
 }
 
 export default async function BallonDorPage() {
-  const [{ current, history, nominees, leagues }, session, { moves }] = await Promise.all([
+  const [{ current, history, nominees, leagues, scopeLabel }, session, { moves }] = await Promise.all([
     loadBallonDorPage(),
     getCsfSession(),
     loadNominees(),
@@ -211,7 +211,9 @@ export default async function BallonDorPage() {
               ))}
             </ol>
             <p className="csf-note">
-              Nommés sur les notes cumulées de {leagues.length > 0 ? leagues.join(', ') : 'la saison'}.
+              Nommés sur les notes cumulées de {leagues.length > 0 ? scopeLabel.toLowerCase() : 'la saison'}.
+              Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ; 0,5 pour
+              les autres coupes ; 0,25 pour les sélections. Le barrage ne compte pas.
               Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM : conseil 1,40 · principal 1,70.
             </p>
           </section>

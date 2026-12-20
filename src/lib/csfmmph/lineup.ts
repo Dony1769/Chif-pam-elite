@@ -73,6 +73,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       rating: home.total,
       hasStats: home.hasStats,
       stats: homeStats,
+      weight: match.weight ?? 1,
     });
     rows.push({
       participationId: match.away.participationId,
@@ -81,6 +82,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       rating: away.total,
       hasStats: away.hasStats,
       stats: awayStats,
+      weight: match.weight ?? 1,
     });
   }
   return rows;
