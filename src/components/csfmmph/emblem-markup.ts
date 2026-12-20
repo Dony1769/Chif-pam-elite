@@ -3,7 +3,11 @@
  * partagées l'embarquent en data URI (Satori ne sait pas rendre du JSX SVG).
  * Une seule source pour la marque.
  */
-export function csfEmblemMarkup({ width = 100, className = '' }: { width?: number; className?: string } = {}) {
+export function csfEmblemMarkup({
+  width = 100,
+  className = '',
+  withText = true,
+}: { width?: number; className?: string; withText?: boolean } = {}) {
   const height = Math.round(width * 1.12);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 100 112" class="${className}" role="img" aria-label="CSFMMPH">
   <defs>
@@ -25,12 +29,16 @@ export function csfEmblemMarkup({ width = 100, className = '' }: { width?: numbe
   <circle cx="50" cy="43" r="14" fill="#eef3fb"/>
   <path d="M50 34 L58 40 L55 49 L45 49 L42 40 Z" fill="#0a1730"/>
   <path d="M50 29 V34 M58 40 L64 37.5 M55 49 L59 55 M45 49 L41 55 M42 40 L36 37.5" stroke="#0a1730" stroke-width="1.8" stroke-linecap="round"/>
-  <text x="50" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="13" fill="url(#csf-gold)" letter-spacing="1.4">CSF</text>
-  <text x="50" y="87" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="5.6" fill="#cfdcf3" letter-spacing="1.1">MMPH</text>
+  ${withText ? `<text x="50" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="13" fill="url(#csf-gold)" letter-spacing="1.4">CSF</text>
+  <text x="50" y="87" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="5.6" fill="#cfdcf3" letter-spacing="1.1">MMPH</text>` : ''}
 </svg>`;
 }
 
-/** Même écusson, prêt pour une balise `<img>` d'`ImageResponse`. */
+/**
+ * Même écusson, prêt pour une balise `<img>` d'`ImageResponse`.
+ * Satori n'embarque pas de police SVG : les lettrines sortent en carrés, on les
+ * laisse donc au surtitre de la carte.
+ */
 export function csfEmblemDataUri(width = 100) {
-  return `data:image/svg+xml;base64,${Buffer.from(csfEmblemMarkup({ width })).toString('base64')}`;
+  return `data:image/svg+xml;base64,${Buffer.from(csfEmblemMarkup({ width, withText: false })).toString('base64')}`;
 }
