@@ -340,7 +340,11 @@ export async function openSupercupEdition(supabase: SupabaseClient): Promise<str
   return seasonId;
 }
 
-/** Crée l'édition suivante dès que les six champions sont connus. Idempotent. */
+/**
+ * Ouvre la Supercoupe de l'édition qui s'achève : appelée à la création de la
+ * nouvelle édition, pour qu'elle se joue avant la première journée des ligues.
+ * Idempotent.
+ */
 export async function ensureSupercupEdition(): Promise<string | null> {
   const supabase = await csfServerClient();
   const { data: championship } = await supabase

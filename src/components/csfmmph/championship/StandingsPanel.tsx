@@ -17,14 +17,25 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
   const groupPhases = phases.filter((phase) => phase.groups.some((group) => group.name !== null));
   const hasGroups = groupPhases.length > 0;
 
+  if (champions && groupPhases.length > 0) {
+    return (
+      <div className="csf-ch-stack">
+        {canManage && data.season ? (
+          <div className="csf-ch-share-row">
+            <StandingsShare
+              slug={data.championship.slug}
+              seasonId={data.season.id}
+              seasonLabel={data.season.label}
+              championship={data.championship.name}
+            />
+          </div>
+        ) : null}
+        {groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)}
+      </div>
+    );
+  }
+
   if (standings.length === 0) {
-    if (champions && groupPhases.length > 0) {
-      return (
-        <div className="csf-ch-stack">
-          {groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)}
-        </div>
-      );
-    }
     return <Empty title="Aucun classement pour cette saison.">Le classement se construit à partir des résultats validés.</Empty>;
   }
 
@@ -54,11 +65,7 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
 
       <StandingsTable rows={standings} canManage={canManage} manageHref={manageHref} />
 
-      {champions
-        ? groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)
-        : null}
-
-      {hasGroups && !champions ? (
+      {hasGroups ? (
         <section className="csf-ch-block">
           <header className="csf-ch-block__head">
             <h2 className="csf-ch-block__title">Phases et groupes</h2>

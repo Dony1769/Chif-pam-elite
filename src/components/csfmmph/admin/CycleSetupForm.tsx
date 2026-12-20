@@ -28,7 +28,7 @@ export function CycleSetupForm({
   const [label, setLabel] = useState(defaultLabel);
   const [direct, setDirect] = useState(defaultDirect);
   const [playoff, setPlayoff] = useState(String(defaultPlayoff));
-  const [copyPrevious, setCopyPrevious] = useState(hasPrevious);
+  const [copyPrevious] = useState(hasPrevious);
   const format = getCycleFormat(formatId);
 
   return (
@@ -132,17 +132,10 @@ export function CycleSetupForm({
         </div>
       </div>
 
-      <label className="csf-check">
-        <input
-          type="checkbox"
-          name="copyPrevious"
-          checked={copyPrevious}
-          onChange={(event) => setCopyPrevious(event.target.checked)}
-        />
-        Reprendre les players de la saison précédente
-      </label>
       <p className="csf-small csf-muted">
-        Une seule action crée la saison dans tous les championnats principaux. Si les effectifs sont complets, les calendriers sont générés immédiatement.
+        Les championnats principaux gardent leurs équipes : players et clubs sont repris de la saison précédente,
+        sans inscription. Seul un ADM principal peut remplacer quelqu’un en cours de saison.
+        La Supercoupe de l’édition qui s’achève ouvre la nouvelle, avant la première journée.
       </p>
       <button className="csf-btn csf-btn--gold" type="submit">Créer et lancer la saison</button>
     </ActionForm>

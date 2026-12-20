@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { StatusBadge } from '@/components/csfmmph/ui';
-import { CHAMPIONSHIP_TABS as TABS, type TabId } from '@/lib/csfmmph/championship-tabs';
+import { championshipTabs, type TabId } from '@/lib/csfmmph/championship-tabs';
 import { matchdaysOf } from '@/lib/csfmmph/championship-view';
 import { competitionAccent, competitionCrestCode, competitionIdentity } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
@@ -35,6 +35,7 @@ export function ChampionshipExperience({
   const { championship, season, summary } = data;
   const identity = competitionIdentity(championship);
   const accent = competitionAccent(championship);
+  const TABS = useMemo(() => championshipTabs(accent), [accent]);
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const matchdays = useMemo(() => matchdaysOf(data.matches), [data.matches]);
 
@@ -68,7 +69,7 @@ export function ChampionshipExperience({
       selectTab(last.id);
       tabRefs.current[TABS.length - 1]?.focus();
     }
-  }, [tab, selectTab]);
+  }, [TABS, tab, selectTab]);
 
   const manageHref = manageUrl
     ? (participationId: string) => `${manageUrl}#participant-${participationId}`

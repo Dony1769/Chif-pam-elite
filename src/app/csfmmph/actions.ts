@@ -8,9 +8,8 @@ import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixt
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { revalidateRankings } from '@/server/csfmmph/revalidate';
-import { calendarFeedback, ensureEditionCalendars, ensureKnockoutSeeding, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
+import { calendarFeedback, ensureKnockoutSeeding, ensureOpenEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
-import { ensureSupercupEdition } from '@/server/csfmmph/specials';
 import { scheduleBallonDorAutomation } from '@/server/csfmmph/ballon-dor-kick';
 import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
 import {
@@ -56,9 +55,7 @@ async function seasonAccess(seasonId: string) {
 async function autoCloseSeason(supabase: Awaited<ReturnType<typeof csfServerClient>>, seasonId: string) {
   const { data: closed } = await supabase.rpc('csf_auto_close_if_complete', { p_season_id: seasonId });
   if (closed !== true) return;
-  const { data: season } = await supabase.from('csf_seasons').select('edition_no').eq('id', seasonId).maybeSingle();
-  await ensureEditionCalendars(supabase, (season?.edition_no as string | null) ?? null);
-  await ensureSupercupEdition();
+  await ensureOpenEditionCalendars(supabase);
   scheduleBallonDorAutomation();
   revalidatePath('/csfmmph/records');
   revalidatePath('/csfmmph/hall-of-fame');

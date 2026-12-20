@@ -9,6 +9,7 @@ import {
 import { buildPhaseFixtures, initialEntries, qualifiedEntries, type PhaseEntryInput } from '@/lib/csfmmph/engine';
 import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/formats';
 import { ensureEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
+import { ensureSupercupEdition } from '@/server/csfmmph/specials';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { activeEngagement, engagementMessage, principalLeagueConflict } from '@/server/csfmmph/eligibility';
 import { getCsfSession } from '@/server/csfmmph/session';
@@ -191,6 +192,11 @@ async function createCycleSeason(
   return seasonId;
 }
 
+/**
+ * Un championnat principal garde ses équipes d'une saison à l'autre : les
+ * players et leurs clubs sont repris tels quels. Seul un ADM principal peut
+ * ensuite remplacer quelqu'un (`csf_replace_participant`).
+ */
 async function copyPreviousParticipants(
   supabase: Awaited<ReturnType<typeof csfServerClient>>,
   championshipId: string,
@@ -210,13 +216,30 @@ async function copyPreviousParticipants(
   if (!previousId) return;
   const { data: participations } = await supabase
     .from('csf_participations')
-    .select('member_id')
+    .select('member_id, club_id')
     .eq('season_id', previousId)
     .eq('status', 'active');
-  const memberIds = (participations ?? []).map((row) => row.member_id as string).slice(0, capacity);
-  if (memberIds.length === 0) return;
+  const previousRows = (participations ?? []) as Array<{ member_id: string; club_id: string | null }>;
+  if (previousRows.length === 0) return;
+  const memberIds = previousRows.map((row) => row.member_id).slice(0, capacity);
   const { error } = await supabase.rpc('csf_set_participants', { p_season_id: seasonId, p_member_ids: memberIds });
   if (error) throw new Error(message(error, 'Reprise des participants impossible.'));
+
+  const clubByMember = new Map(previousRows.map((row) => [row.member_id, row.club_id]));
+  const { data: created } = await supabase
+    .from('csf_participations')
+    .select('id, member_id')
+    .eq('season_id', seasonId)
+    .eq('status', 'active');
+  for (const row of (created ?? []) as Array<{ id: string; member_id: string }>) {
+    const clubId = clubByMember.get(row.member_id);
+    if (!clubId) continue;
+    await supabase.rpc('csf_set_participation_club', {
+      p_participation_id: row.id,
+      p_club_id: clubId,
+      p_reason: 'Reconduction du club',
+    });
+  }
 }
 
 async function disableCycleRules(
@@ -347,13 +370,15 @@ export async function createSeasonCycleAction(formData: FormData) {
     }
 
     try {
+      // La Supercoupe de l'édition qui s'achève ouvre la nouvelle : elle se joue
+      // avant la première journée des championnats principaux.
+      await ensureSupercupEdition();
+
       const domesticPlan = cyclePlan('league_double');
       const domesticVersion = await cycleFormatVersion(supabase, `Cycle ${label} · Championnat`, domesticPlan);
       for (const championship of main) {
         const seasonId = await createCycleSeason(supabase, championship.id, label, domesticVersion, domesticPlan, capacity);
-        if (formData.get('copyPrevious') !== null) {
-          await copyPreviousParticipants(supabase, championship.id, seasonId, capacity);
-        }
+        await copyPreviousParticipants(supabase, championship.id, seasonId, capacity);
       }
 
       const clPlan = championsLeaguePlan();

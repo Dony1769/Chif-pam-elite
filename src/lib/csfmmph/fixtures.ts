@@ -53,6 +53,21 @@ export function roundRobin(
   return [...fixtures, ...returnLeg];
 }
 
+export type GroupBucket = { code: string; ids: string[] };
+
+/**
+ * Calendrier de groupes à partir d'une composition imposée. L'ordre des `ids`
+ * fixe les têtes de série : le premier de chaque groupe reçoit les matchs dans
+ * l'ordre de la rotation.
+ */
+export function groupStageFromBuckets(buckets: GroupBucket[], doubleRound: boolean): FixtureDraft[] {
+  if (buckets.length < 2) throw new Error('Au moins deux groupes sont requis.');
+  if (buckets.some((bucket) => bucket.ids.length < 2)) {
+    throw new Error('Au moins deux participants par groupe sont requis.');
+  }
+  return buckets.flatMap((bucket) => roundRobin(bucket.ids, doubleRound, 'group', bucket.code));
+}
+
 export function groupStage(ids: string[], groups: number, doubleRound: boolean): FixtureDraft[] {
   if (groups < 2) throw new Error('Au moins deux groupes sont requis.');
   if (ids.length < groups * 2) throw new Error('Au moins deux participants par groupe sont requis.');
@@ -64,8 +79,9 @@ export function groupStage(ids: string[], groups: number, doubleRound: boolean):
     buckets[column].push(id);
   });
 
-  return buckets.flatMap((bucket, index) =>
-    roundRobin(bucket, doubleRound, 'group', `Groupe ${String.fromCharCode(65 + index)}`),
+  return groupStageFromBuckets(
+    buckets.map((ids, index) => ({ code: `Groupe ${String.fromCharCode(65 + index)}`, ids })),
+    doubleRound,
   );
 }
 

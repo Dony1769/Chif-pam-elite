@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { cycleFixtureKind, isRosterComplete, settingsFixtureKind } from '@/lib/csfmmph/cycle';
+import { cycleFixtureKind, isBarrage, isChampionsLeague, isMainChampionship, isRosterComplete, settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
-import { buildFixtures, groupKnockoutFixtures, groupStage, type GroupResultInput } from '@/lib/csfmmph/fixtures';
+import { buildFixtures, groupKnockoutFixtures, groupStageFromBuckets, type GroupBucket, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 
 export type AutoCalendarResult = {
   launched: boolean;
@@ -12,6 +12,9 @@ export type AutoCalendarResult = {
 };
 
 const IDLE: AutoCalendarResult = { launched: false, fixtures: 0, reason: '', rosterComplete: false };
+
+const HOLDING_STATUSES = ['draft', 'registration', 'scheduled', 'running', 'ready_to_close'];
+const DONE_STATUSES = ['completed', 'archived'];
 
 function groupCode(index: number) {
   return `Groupe ${String.fromCharCode(65 + index)}`;
@@ -50,19 +53,17 @@ async function launchGroupPhase(
     .maybeSingle();
   if (!phase?.id) return { launched: false, fixtures: 0, reason: 'Phase de groupes introuvable.', rosterComplete: true };
 
-  const buckets = serpentine(ids, config.groups);
-  const groups = buckets.map((_, index) => ({
-    code: groupCode(index),
-    name: groupCode(index),
-    settings: {},
-  }));
-  const entries = buckets.flatMap((bucket, index) =>
-    bucket.map((id, seed) => ({ participation_id: id, group_code: groupCode(index), seed: seed + 1 })),
+  // Une composition déjà posée (entrées de phase) fait foi : le tirage
+  // automatique ne remplace que l'absence de composition.
+  const buckets = await storedBuckets(supabase, phase.id, ids) ?? serpentineBuckets(ids, config.groups);
+  const groups = buckets.map((bucket) => ({ code: bucket.code, name: bucket.code, settings: {} }));
+  const entries = buckets.flatMap((bucket) =>
+    bucket.ids.map((id, seed) => ({ participation_id: id, group_code: bucket.code, seed: seed + 1 })),
   );
 
   let fixtures;
   try {
-    fixtures = groupStage(ids, config.groups, config.doubleRound);
+    fixtures = groupStageFromBuckets(buckets, config.doubleRound);
   } catch (error) {
     return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.', rosterComplete: true };
   }
@@ -85,6 +86,84 @@ async function launchGroupPhase(
   });
   if (error) return { launched: false, fixtures: 0, reason: error.message, rosterComplete: true };
   return { launched: true, fixtures: fixtures.length, reason: '', rosterComplete: true };
+}
+
+function serpentineBuckets(ids: string[], groups: number): GroupBucket[] {
+  return serpentine(ids, groups).map((bucket, index) => ({ code: groupCode(index), ids: bucket }));
+}
+
+/** Composition enregistrée pour la phase, si elle couvre exactement l'effectif. */
+async function storedBuckets(
+  supabase: SupabaseClient,
+  phaseId: string,
+  ids: string[],
+): Promise<GroupBucket[] | null> {
+  const { data } = await supabase
+    .from('csf_phase_entries')
+    .select('participation_id, group_code, seed')
+    .eq('phase_id', phaseId);
+  const rows = (data ?? []) as Array<{ participation_id: string; group_code: string | null; seed: number | null }>;
+  if (rows.length !== ids.length) return null;
+  const known = new Set(ids);
+  if (!rows.every((row) => row.group_code && known.has(row.participation_id))) return null;
+
+  const byCode = new Map<string, Array<{ id: string; seed: number }>>();
+  for (const row of rows) {
+    const code = row.group_code as string;
+    byCode.set(code, [...(byCode.get(code) ?? []), { id: row.participation_id, seed: row.seed ?? 0 }]);
+  }
+  return [...byCode.entries()]
+    .sort(([left], [right]) => left.localeCompare(right, 'fr'))
+    .map(([code, members]) => ({
+      code,
+      ids: [...members].sort((left, right) => left.seed - right.seed).map((member) => member.id),
+    }));
+}
+
+/**
+ * Ordre imposé par le calendrier de la saison : le barrage attend la fin de la
+ * Ligue des Champions de son édition, les ligues attendent la Supercoupe.
+ */
+async function calendarHold(supabase: SupabaseClient, seasonId: string): Promise<string | null> {
+  const { data: season } = await supabase
+    .from('csf_seasons')
+    .select('id, edition_no, championship_id')
+    .eq('id', seasonId)
+    .maybeSingle();
+  if (!season) return null;
+
+  const { data: rows } = await supabase.from('csf_championships').select('id, name, slug, kind, category');
+  const championships = (rows ?? []) as Array<{ id: string; name: string | null; slug: string | null; kind: string | null; category: string | null }>;
+  const championship = championships.find((row) => row.id === season.championship_id);
+  if (!championship) return null;
+
+  if (isBarrage(championship)) {
+    const league = championships.find((row) => isChampionsLeague(row));
+    if (!league) return null;
+    const { data: edition } = await supabase
+      .from('csf_seasons')
+      .select('status')
+      .eq('championship_id', league.id)
+      .eq('edition_no', season.edition_no)
+      .maybeSingle();
+    if (!edition || !DONE_STATUSES.includes(edition.status as string)) {
+      return 'En attente de la fin de la Ligue des Champions.';
+    }
+    return null;
+  }
+
+  if (isMainChampionship(championship)) {
+    const supercup = championships.find((row) => /supercoupe/i.test(`${row.name ?? ''} ${row.slug ?? ''}`));
+    if (!supercup) return null;
+    const { data: open } = await supabase
+      .from('csf_seasons')
+      .select('id')
+      .eq('championship_id', supercup.id)
+      .in('status', HOLDING_STATUSES)
+      .limit(1);
+    if ((open ?? []).length > 0) return 'En attente de la Supercoupe.';
+  }
+  return null;
 }
 
 /**
@@ -125,6 +204,9 @@ export async function ensureSeasonCalendar(
   const settings = (season.settings_snapshot ?? {}) as Record<string, unknown>;
   const kind = cycleFixtureKind(settings);
   if (!kind) return IDLE;
+
+  const hold = await calendarHold(supabase, seasonId);
+  if (hold) return { ...IDLE, reason: hold };
 
   const [{ data: registration }, { data: participations }] = await Promise.all([
     supabase.from('csf_season_registration_settings').select('max_participants').eq('season_id', seasonId).maybeSingle(),
@@ -225,6 +307,22 @@ export async function ensureKnockoutSeeding(
   });
   if (error) return 0;
   return Number(data ?? fixtures.length);
+}
+
+/**
+ * Relance toutes les éditions encore ouvertes : ce qui attendait une autre
+ * compétition (barrage après la LdC, ligues après la Supercoupe) démarre dès
+ * que la compétition bloquante est terminée.
+ */
+export async function ensureOpenEditionCalendars(supabase: SupabaseClient) {
+  const { data } = await supabase
+    .from('csf_seasons')
+    .select('edition_no')
+    .in('status', ['draft', 'registration']);
+  const editions = [...new Set((data ?? []).map((row) => row.edition_no as string).filter(Boolean))];
+  let launched = 0;
+  for (const edition of editions) launched += await ensureEditionCalendars(supabase, edition);
+  return launched;
 }
 
 /**

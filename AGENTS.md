@@ -222,6 +222,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   rejoignent les huitièmes (16 équipes).
 - Plan : `championsLeaguePlan()` (`src/lib/csfmmph/cycle.ts`), phase de groupes avec
   `qualifiers_per_group: 2` et `best_thirds: 4`, puis phase finale `knockout`.
+- Composition des groupes : les entrées de phase enregistrées (`csf_phase_entries.group_code`,
+  `seed`) font foi. `launchGroupPhase` les relit via `storedBuckets` et construit le calendrier
+  avec `groupStageFromBuckets` (`fixtures.ts`) ; le tirage en serpentin ne sert qu'en l'absence
+  de composition. Une édition peut donc être ouverte « par force » : participants, clubs,
+  groupes puis entrées posés en base, le calendrier se génère sans passer par les inscriptions.
+- Première édition d'une communauté : elle peut être composée à la main (24 players choisis,
+  groupes A–F) au lieu d'attendre les qualifiés. La règle des qualifiés ne reprend qu'à l'édition
+  suivante.
+- Onglet de classement : pour une compétition `champions`, `championshipTabs()` le renomme
+  « Groupes » et `StandingsPanel` affiche les cartes de poule (`ChampionsGroups`) au lieu du
+  tableau cumulé des 24 players.
 - Les groupes se lancent seuls à 24 participants (`launchGroupPhase` dans
   `src/server/csfmmph/auto-season.ts`) via `csf_set_phase_groups`,
   `csf_set_phase_entries`, `csf_generate_phase_fixtures`.
@@ -447,8 +458,18 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Clôture automatique : `csf_auto_close_if_complete` marque une phase terminée dès que tous ses
   matchs sont validés. Une phase déclarée sans aucun match de son étape bloque encore la clôture
   (le tableau généré par `csf_add_knockout_fixtures` n'a pas de `phase_id`).
-- Supercoupe : générée automatiquement après clôture (`ensureSupercupEdition`) quand les six champions
-  sont connus. Si le champion d'Europe est aussi champion de sa ligue, le vice-champion remplace sa place.
+- Supercoupe : ouverte à la création de l'édition suivante (`ensureSupercupEdition` appelée par
+  `createSeasonCycleAction`, avant les ligues) avec les six champions de l'édition qui s'achève.
+  Elle se joue donc en tête de la nouvelle édition. Les ligues attendent sa fin : `calendarHold`
+  (`auto-season.ts`) renvoie « En attente de la Supercoupe » tant qu'une édition de Supercoupe
+  est ouverte. Si le champion d'Europe est aussi champion de sa ligue, le vice-champion remplace sa place.
+- Ordre du cycle : les ligues et la LdC avancent ensemble, le **barrage attend la fin de la LdC**
+  de la même édition (`calendarHold`), la Supercoupe ouvre l'édition suivante.
+  `ensureOpenEditionCalendars` balaie les éditions encore ouvertes après chaque clôture : ce qui
+  attendait une compétition bloquante démarre dès qu'elle est terminée.
+- Championnats principaux : les équipes sont **reconduites** (`copyPreviousParticipants` copie les
+  players et leurs clubs, sans inscription). Aucune case à cocher : un ADM principal remplace
+  quelqu'un avec `csf_replace_participant`.
 - La phase éliminatoire se joue en match unique ; l'aller-retour n'existe qu'en phase de groupes.
 
 ## Identité publique et référencement
