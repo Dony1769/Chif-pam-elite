@@ -238,10 +238,10 @@ function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', padding: '34px 44px 20px' }}>
-        <img src={csfEmblemDataUri(80)} alt="" width={80} height={90} />
+        <img src={csfEmblemDataUri(92)} alt="" width={92} height={103} />
         <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 20 }}>
           <div style={{ display: 'flex', fontSize: 14, letterSpacing: 5, fontWeight: 800, color: palette.accent }}>
-            LES CINQ LIGUES RÉUNIES
+            CSFMMPH · LES CINQ LIGUES RÉUNIES
           </div>
           <div style={{ display: 'flex', marginTop: 6, fontSize: 54, fontWeight: 900, letterSpacing: -1.4 }}>
             Onze de la saison
