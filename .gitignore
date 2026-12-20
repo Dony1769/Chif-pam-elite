@@ -195,3 +195,6 @@ next-env.d.ts
 
 # Captures d'écran collées dans l'espace de travail
 Screenshot_*.jpg
+
+# Fichiers de travail des agents (aperçus, captures)
+.agent_tmp/
