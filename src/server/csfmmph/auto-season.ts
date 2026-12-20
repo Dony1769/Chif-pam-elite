@@ -55,7 +55,8 @@ async function launchGroupPhase(
 
   // Une composition déjà posée (entrées de phase) fait foi : le tirage
   // automatique ne remplace que l'absence de composition.
-  const buckets = await storedBuckets(supabase, phase.id, ids) ?? serpentineBuckets(ids, config.groups);
+  const stored = await storedBuckets(supabase, phase.id, ids);
+  const buckets = stored ?? serpentineBuckets(ids, config.groups);
   const groups = buckets.map((bucket) => ({ code: bucket.code, name: bucket.code, settings: {} }));
   const entries = buckets.flatMap((bucket) =>
     bucket.ids.map((id, seed) => ({ participation_id: id, group_code: bucket.code, seed: seed + 1 })),
@@ -68,17 +69,21 @@ async function launchGroupPhase(
     return { launched: false, fixtures: 0, reason: error instanceof Error ? error.message : 'Format invalide.', rosterComplete: true };
   }
 
-  const { error: groupsError } = await supabase.rpc('csf_set_phase_groups', {
-    p_phase_id: phase.id,
-    p_groups: groups,
-  });
-  if (groupsError) return { launched: false, fixtures: 0, reason: groupsError.message, rosterComplete: true };
+  // Une composition enregistrée est déjà en base : la redéclarer est refusé par
+  // `csf_set_phase_groups` tant que les entrées existent.
+  if (!stored) {
+    const { error: groupsError } = await supabase.rpc('csf_set_phase_groups', {
+      p_phase_id: phase.id,
+      p_groups: groups,
+    });
+    if (groupsError) return { launched: false, fixtures: 0, reason: groupsError.message, rosterComplete: true };
 
-  const { error: entriesError } = await supabase.rpc('csf_set_phase_entries', {
-    p_phase_id: phase.id,
-    p_entries: entries,
-  });
-  if (entriesError) return { launched: false, fixtures: 0, reason: entriesError.message, rosterComplete: true };
+    const { error: entriesError } = await supabase.rpc('csf_set_phase_entries', {
+      p_phase_id: phase.id,
+      p_entries: entries,
+    });
+    if (entriesError) return { launched: false, fixtures: 0, reason: entriesError.message, rosterComplete: true };
+  }
 
   const { error } = await supabase.rpc('csf_generate_phase_fixtures', {
     p_phase_id: phase.id,
