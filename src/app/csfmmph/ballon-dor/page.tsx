@@ -91,6 +91,10 @@ export default async function BallonDorPage() {
                 variant="ballon"
                 limit={20}
               />
+              <p className="csf-note">
+                Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
+                0,5 pour les autres coupes ; 0,25 pour les sélections. Le barrage ne compte pas.
+              </p>
             </>
           ) : null}
         </section>
