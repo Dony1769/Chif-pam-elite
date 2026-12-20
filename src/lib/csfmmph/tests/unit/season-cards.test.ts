@@ -1,4 +1,5 @@
 import {
+  ratingBarPercents,
   seasonXiCardFilename,
   seasonXiCardPath,
   topPlayersCardFilename,
@@ -79,5 +80,34 @@ describe('image des vingt meilleures notes', () => {
   it('déduit le poste de la ligne de statistiques', () => {
     const [row] = topPlayersCardRows([candidate('Gardien', 6.9)]);
     expect(['GK', 'DEF', 'MID', 'ATT']).toContain(row.role);
+  });
+});
+
+describe('échelle des barres du classement', () => {
+  const rows = (ratings: number[]) => ratings.map((rating, index) => ({
+    rank: index + 1,
+    name: `P${index + 1}`,
+    club: null,
+    rating,
+    matches: 3,
+    role: 'MID' as const,
+  }));
+
+  it('donne 100 % à la meilleure note et 26 % à la dernière', () => {
+    expect(ratingBarPercents(rows([7.2, 6.6, 6.0]))).toEqual([100, 63, 26]);
+  });
+
+  it('ne divise pas par zéro quand toutes les notes sont égales', () => {
+    expect(ratingBarPercents(rows([6.5, 6.5]))).toEqual([100, 100]);
+  });
+
+  it('rend une barre par ligne, dans l’ordre du classement', () => {
+    const percents = ratingBarPercents(rows([7.2, 7.1, 7.0, 6.9]));
+    expect(percents).toHaveLength(4);
+    expect([...percents].sort((a, b) => b - a)).toEqual(percents);
+  });
+
+  it('reste vide sans joueur', () => {
+    expect(ratingBarPercents([])).toEqual([]);
   });
 });

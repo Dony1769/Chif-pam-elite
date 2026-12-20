@@ -55,6 +55,22 @@ export function topPlayersCardRows(candidates: LineupCandidate[], limit = TOP_PL
   }));
 }
 
+/**
+ * Longueur relative des barres du classement : la meilleure note touche le bout
+ * de la piste, la dernière garde 26 % pour rester lisible. Sans échelle, deux
+ * notes séparées de 0,05 donneraient des barres indiscernables.
+ */
+export function ratingBarPercents(rows: TopPlayersCardRow[]): number[] {
+  if (rows.length === 0) return [];
+  const values = rows.map((row) => row.rating);
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = max - min;
+  return values.map((value) => (
+    span === 0 ? 100 : Math.round(26 + (74 * (value - min)) / span)
+  ));
+}
+
 export function seasonXiCardPath(version?: number) {
   return version ? `/api/csfmmph/season-xi-card?v=${version}` : '/api/csfmmph/season-xi-card';
 }
