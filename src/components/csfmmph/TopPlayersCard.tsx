@@ -55,7 +55,7 @@ function Row({ row, accent }: { row: TopPlayersCardRow; accent: string }) {
       <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 14, width: 300 }}>
         <div style={{ display: 'flex', fontSize: 25, fontWeight: 800, color: '#f4f7fc' }}>{clamp(row.name, 18)}</div>
         <div style={{ display: 'flex', marginTop: 2, fontSize: 16, color: '#93a3bd' }}>
-          {clamp(row.club ?? 'Sans club', 24)} · {ROLE_LABEL[row.role]}
+          {clamp(row.club ?? 'Sans club', 18)} · {ROLE_LABEL[row.role]}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginLeft: 'auto' }}>
