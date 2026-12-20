@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RatingMoveBadge } from './RatingMoveBadge';
+import { supabaseClient } from '@/lib/supabase-client';
 import type { RatingRow } from '@/lib/csfmmph/rating-list';
 
+/** Sondage de secours : le temps réel fait l'essentiel du travail. */
 const REFRESH_MS = 45_000;
+/** Deux résultats validés coup sur coup ne doivent déclencher qu'un seul calcul. */
+const BURST_MS = 1_200;
 
 export type LiveTopRatingsProps = {
   initial: RatingRow[];
@@ -20,9 +24,11 @@ function subtitle(row: RatingRow, variant: LiveTopRatingsProps['variant']) {
 }
 
 /**
- * Le classement se rafraîchit seul : chaque passage de la page récupère les
- * mouvements du serveur sans recharger l'écran. Les flèches sont remontées par
- * leur clé pour rejouer leur animation quand la place change.
+ * Le classement se rafraîchit au moment où un résultat est saisi : un abonnement
+ * temps réel écoute `csf_match_results` (cinq championnats et Ligue des
+ * Champions), et le sondage ne sert que de secours quand le canal est coupé.
+ * Les flèches sont remontées par leur clé pour rejouer leur animation quand la
+ * place change.
  */
 export function LiveTopRatings({ initial, variant, limit }: LiveTopRatingsProps) {
   const [rows, setRows] = useState(initial);
@@ -46,14 +52,36 @@ export function LiveTopRatings({ initial, variant, limit }: LiveTopRatingsProps)
   }, [limit, variant]);
 
   useEffect(() => {
+    let active = true;
+    let burst: number | null = null;
+
+    const schedule = () => {
+      if (!active) return;
+      if (burst) window.clearTimeout(burst);
+      burst = window.setTimeout(() => {
+        burst = null;
+        void refresh();
+      }, BURST_MS);
+    };
+
+    const channel = supabaseClient
+      .channel('csf-rating-moves')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'csf_match_results' }, schedule)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'csf_matches' }, schedule)
+      .subscribe();
+
     const timer = window.setInterval(refresh, REFRESH_MS);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
+
     return () => {
+      active = false;
+      if (burst) window.clearTimeout(burst);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      void supabaseClient.removeChannel(channel);
     };
   }, [refresh]);
 

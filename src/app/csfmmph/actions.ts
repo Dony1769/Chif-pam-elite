@@ -7,6 +7,7 @@ import { settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
 import { csfServerClient } from '@/server/csfmmph/client';
+import { revalidateRankings } from '@/server/csfmmph/revalidate';
 import { calendarFeedback, ensureEditionCalendars, ensureKnockoutSeeding, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import { ensureSupercupEdition } from '@/server/csfmmph/specials';
@@ -189,6 +190,7 @@ export async function submitResultAction(formData: FormData) {
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    revalidateRankings();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat terminé et classement actualisé.');
   });
 }
@@ -208,6 +210,7 @@ export async function validateResultAction(formData: FormData) {
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
     await autoCloseSeason(supabase, seasonId);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    revalidateRankings();
     scheduleCsfPushDispatch();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat validé et classement actualisé.');
   });
@@ -407,6 +410,7 @@ export async function correctResultAction(formData: FormData) {
     });
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Correction impossible.'));
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
+    revalidateRankings();
     scheduleCsfPushDispatch();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat corrigé et journalisé.');
   });

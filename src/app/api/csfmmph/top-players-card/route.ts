@@ -17,7 +17,8 @@ export async function GET() {
     scope: 'Cinq ligues + Ligue des Champions',
     rows,
   });
-  response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');
+  // Les flèches de la carte suivent les résultats : cache court.
+  response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
   response.headers.set('X-Robots-Tag', 'noindex');
   return response;
 }

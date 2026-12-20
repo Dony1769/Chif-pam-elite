@@ -5,6 +5,7 @@ import { csfServerClient } from '@/server/csfmmph/client';
 import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 import { recordCsfIncident } from '@/server/csfmmph/incidents';
 import { STATS_KEYS } from '@/lib/csfmmph/match-stats';
+import { revalidateRankings } from '@/server/csfmmph/revalidate';
 
 export type MatchResultState = { ok: boolean; message: string };
 
@@ -127,7 +128,7 @@ async function saveMatchResult(input: MatchResultInput): Promise<MatchResultStat
 
   revalidatePath(`/csfmmph/championships/${input.slug}`);
   revalidatePath(`/csfmmph/seasons/${input.seasonId}`);
-  revalidatePath('/csfmmph');
+  revalidateRankings();
 
   const message = correcting
     ? 'Résultat corrigé et classement actualisé.'
@@ -189,5 +190,6 @@ async function saveMatchStats(input: MatchStatsInput): Promise<MatchResultState>
 
   revalidatePath(`/csfmmph/championships/${input.slug}`);
   revalidatePath(`/csfmmph/seasons/${input.seasonId}`);
+  revalidateRankings();
   return { ok: true, message: 'Statistiques enregistrées : les notes en tiennent compte.' };
 }

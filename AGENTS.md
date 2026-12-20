@@ -384,9 +384,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `move > 0` → flèche verte, nombre **sous** la flèche ; `move < 0` → rouge, nombre **au-dessus** ;
   `0` → tiret ; `null` (aucune place comparable) → flèche verte seule. Un player sorti du top 20
   n'est plus affiché, son entrée se lit donc comme une flèche verte avec le nombre de places.
-- Le classement se rafraîchit seul (`LiveTopRatings`, 45 s et au retour d'onglet) via
-  `/api/csfmmph/rating-moves` : pas de rechargement de page, et les flèches rejouent leur animation
-  parce qu'elles sont remontées par une clé qui contient le mouvement.
+- Le classement se rafraîchit **au moment où un résultat est saisi** : `LiveTopRatings` écoute
+  `csf_match_results` (et `csf_matches`) en temps réel et regroupe les rafales (1,2 s) ; le sondage
+  45 s et le retour d'onglet ne sont que des secours. La publication `supabase_realtime` est étendue
+  par `20270106090000_csfmmph_rating_moves_realtime.sql` — sans elle, seul le sondage fonctionne.
+- Chaque validation ou correction de résultat appelle `revalidateRankings()` (`src/server/csfmmph/revalidate.ts`)
+  pour régénérer `/csfmmph/ballon-dor`, `/csfmmph/onze-de-la-saison` et les deux routes de carte.
+  La carte du top 20 est en `s-maxage=30` : ses flèches ne doivent pas dater de deux minutes.
 - La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
   gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
   moyenne / écart en pied.
