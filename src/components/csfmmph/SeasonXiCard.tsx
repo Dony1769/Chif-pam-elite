@@ -11,7 +11,6 @@ const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 
 export type SeasonXiCardProps = {
   season: string;
-  leagues: string[];
   rows: XiCardRow[];
 };
 
@@ -56,7 +55,7 @@ function Player({ row }: { row: XiCardRow }) {
   );
 }
 
-function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
+function SeasonXiCard({ season, rows }: SeasonXiCardProps) {
   const palette = CARD_PALETTE.gold;
   const filled = xiCardFilled(rows);
 
@@ -129,7 +128,7 @@ function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 }}>
         <div style={{ display: 'flex', fontSize: 18, color: '#8496b0' }}>
-          {leagues.length > 0 ? clamp(leagues.join(' · '), 74) : 'Championnats principaux'}
+          Notes des matchs validés · 4-3-3
         </div>
         <div style={{ display: 'flex', fontSize: 18, color: '#8496b0' }}>{SITE_HOST}/csfmmph</div>
       </div>

@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
-import { isChampionsLeague } from '@/lib/csfmmph/cycle';
+import { isChampionsLeague, isMainChampionship } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage } from './championship';
 import { listChampionships } from './data';
 
@@ -234,7 +234,7 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   const championships = await listChampionships();
   const leagues = championships.filter(
     (championship) => championship.category === 'main'
-      && (championship.kind === 'league' || isChampionsLeague(championship)),
+      && (isMainChampionship(championship) || isChampionsLeague(championship)),
   );
 
   const matches: ChampionshipMatch[] = [];

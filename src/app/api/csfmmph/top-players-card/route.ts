@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 
 /** Les vingt meilleures notes de la saison en PNG, prêt à partager. */
 export async function GET() {
-  const { candidates, leagues } = await loadNominees();
+  const { candidates } = await loadNominees();
   const rows = topPlayersCardRows(candidates);
   if (rows.length === 0) {
     return new Response('Aucune note disponible pour l’instant.', { status: 404 });
@@ -14,7 +14,7 @@ export async function GET() {
 
   const response = topPlayersCardResponse({
     season: 'Saison en cours',
-    scope: leagues.length > 0 ? leagues.join(' · ') : 'Championnats principaux',
+    scope: 'Cinq ligues + Ligue des Champions',
     rows,
   });
   response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');

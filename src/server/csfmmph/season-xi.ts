@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch, LineupSlot } from '@/lib/csfmmph/championship-view';
+import { isMainChampionship } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage } from './championship';
 import { listChampionships } from './data';
 
@@ -27,8 +28,10 @@ export type SeasonXiData = {
  */
 export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonXiData> {
   const championships = await listChampionships();
+  // `isMainChampionship` écarte la Ligue des Champions et le barrage : le onze
+  // réunit les cinq ligues, pas les six compétitions `category = 'main'`.
   const leagues = championships.filter(
-    (championship) => championship.kind === 'league' && championship.category === 'main',
+    (championship) => championship.category === 'main' && isMainChampionship(championship),
   );
 
   // En parallèle : cinq championnats chargés en série dépassaient le temps
