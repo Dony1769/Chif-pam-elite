@@ -4,6 +4,7 @@ import { PageHero } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Ballot } from '@/components/csfmmph/ballon-dor/Ballot';
+import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { formatRating } from '@/lib/csfmmph/ratings';
 import { loadBallonDorPage, loadBallotContext } from '@/server/csfmmph/ballon-dor';
@@ -78,7 +79,11 @@ export default async function BallonDorPage() {
           </Empty>
           {nominees.length > 0 ? (
             <>
-              <SectionHead kicker="À suivre" title="Les vingt meilleures notes du moment" />
+              <SectionHead
+                kicker="À suivre"
+                title="Les vingt meilleures notes du moment"
+                action={<TopPlayersShare />}
+              />
               <ol className="csf-bd-list">
                 {nominees.map((candidate, index) => (
                   <li key={candidate.participationId} className="csf-bd-list__row">
@@ -192,7 +197,11 @@ export default async function BallonDorPage() {
           ) : null}
 
           <section className="csf-section">
-            <SectionHead kicker="Nommés" title="Les vingt de l’édition" />
+            <SectionHead
+              kicker="Nommés"
+              title="Les vingt de l’édition"
+              action={<TopPlayersShare />}
+            />
             <ol className="csf-bd-list">
               {current.candidates.map((candidate) => (
                 <li key={candidate.memberId} className="csf-bd-list__row">

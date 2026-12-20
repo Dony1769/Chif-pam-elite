@@ -1,0 +1,57 @@
+import { cache } from 'react';
+import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import type { ChampionshipMatch, LineupSlot } from '@/lib/csfmmph/championship-view';
+import { loadChampionshipPage } from './championship';
+import { listChampionships } from './data';
+
+/** Seuil d'entrée dans le onze des cinq ligues réunies. */
+export const SEASON_XI_MIN_RATING = 6;
+
+export type SeasonXiBlock = {
+  slug: string;
+  name: string;
+  seasonLabel: string | null;
+  matches: ChampionshipMatch[];
+};
+
+export type SeasonXiData = {
+  blocks: SeasonXiBlock[];
+  candidates: LineupCandidate[];
+  slots: LineupSlot[];
+};
+
+/**
+ * Le onze de la saison et les meilleures notes, toutes ligues principales
+ * réunies. Partagé par la page et par l'image de partage : les deux ne peuvent
+ * pas diverger.
+ */
+export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonXiData> {
+  const championships = await listChampionships();
+  const leagues = championships.filter(
+    (championship) => championship.kind === 'league' && championship.category === 'main',
+  );
+
+  // En parallèle : cinq championnats chargés en série dépassaient le temps
+  // limite de la fonction, ce qui servait une page d'incident.
+  const loaded = await Promise.all(
+    leagues.map(async (league) => ({ league, data: await loadChampionshipPage(league.slug) })),
+  );
+
+  const blocks: SeasonXiBlock[] = loaded.flatMap(({ league, data }) => (
+    data && data.season
+      ? [{
+        slug: league.slug,
+        name: league.name,
+        seasonLabel: data.season.label ?? null,
+        matches: data.matches,
+      }]
+      : []
+  ));
+
+  const candidates = lineupCandidates(blocks.flatMap((block) => block.matches));
+  return {
+    blocks,
+    candidates,
+    slots: buildXi(candidates, { minRating: SEASON_XI_MIN_RATING }),
+  };
+});

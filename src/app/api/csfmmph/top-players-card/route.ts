@@ -1,0 +1,23 @@
+import { topPlayersCardResponse } from '@/components/csfmmph/TopPlayersCard';
+import { topPlayersCardRows } from '@/lib/csfmmph/season-cards';
+import { loadNominees } from '@/server/csfmmph/ballon-dor';
+
+export const runtime = 'nodejs';
+
+/** Les vingt meilleures notes de la saison en PNG, prêt à partager. */
+export async function GET() {
+  const { candidates, leagues } = await loadNominees();
+  const rows = topPlayersCardRows(candidates);
+  if (rows.length === 0) {
+    return new Response('Aucune note disponible pour l’instant.', { status: 404 });
+  }
+
+  const response = topPlayersCardResponse({
+    season: 'Saison en cours',
+    scope: leagues.length > 0 ? leagues.join(' · ') : 'Championnats principaux',
+    rows,
+  });
+  response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600');
+  response.headers.set('X-Robots-Tag', 'noindex');
+  return response;
+}

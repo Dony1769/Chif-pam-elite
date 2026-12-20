@@ -354,6 +354,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `src/lib/csfmmph/ballon-dor.ts` et sont testées.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_spotlight.sql`.
 
+## Images de partage de la saison
+
+- `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit les cinq ligues principales : la page
+  `/csfmmph/onze-de-la-saison` et l'image lisent la même donnée, elles ne peuvent pas diverger.
+- Deux cartes PNG via `next/og` : `SeasonXiCard` (le 4-3-3 des cinq ligues, postes libres visibles)
+  et `TopPlayersCard` (les vingt meilleures notes, deux colonnes). Routes `/api/csfmmph/season-xi-card`
+  et `/api/csfmmph/top-players-card`, `noindex`, cache 120 s.
+- Boutons : `SeasonXiShare` et `TopPlayersShare` (client, sur `ShareImage`) — l'image est rendue par
+  le serveur, jamais capturée à l'écran.
+- Les données des cartes sont préparées par `src/lib/csfmmph/season-cards.ts` (testé) : jamais de
+  mise en forme dans le composant Satori.
+- Satori ne comprend pas `repeating-linear-gradient`, ni les couleurs hexadécimales à 8 chiffres :
+  rester sur `linear-gradient` / `radial-gradient` et `rgba()`.
+
 ## Sound design
 
 - Moteur : `src/lib/csfmmph/sfx.ts` (WebAudio, aucun fichier audio). Bus commun →
