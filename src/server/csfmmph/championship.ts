@@ -130,7 +130,7 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
   const empty = '00000000-0000-0000-0000-000000000000';
   const { data: results } = await db
     .from('csf_match_results')
-    .select('match_id, home_score, away_score, home_penalties, away_penalties')
+    .select('match_id, home_score, away_score, home_penalties, away_penalties, validated_at')
     .in('match_id', ids.length > 0 ? ids : [empty])
     .eq('is_current', true);
   const resultMap = new Map((results ?? []).map((result) => [result.match_id as string, result]));
@@ -176,6 +176,7 @@ async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam
       homePenalties: shown && result ? ((result.home_penalties as number | null) ?? null) : null,
       awayPenalties: shown && result ? ((result.away_penalties as number | null) ?? null) : null,
       counted,
+      validatedAt: counted && result ? ((result.validated_at as string | null) ?? null) : null,
       stats: toStats(statsMap.get(row.id as string)),
     } satisfies ChampionshipMatch;
   });

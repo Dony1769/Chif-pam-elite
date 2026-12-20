@@ -6782,3 +6782,64 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-spot__rank,
   .csf-spot__winner { transition: none; }
 }
+
+/* ── Mouvements au classement des notes ────────────────────────────────────
+   La flèche et son chiffre forment une seule colonne : le nombre passe sous la
+   flèche quand on monte, au-dessus quand on descend. */
+.csf-rank-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.csf-rank-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 26px auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 1px solid var(--csf-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 240ms ease, background 240ms ease;
+}
+.csf-rank-row:hover { border-color: rgba(232, 197, 106, 0.35); background: rgba(255, 255, 255, 0.04); }
+.csf-rank-list[data-variant="ballon"] .csf-rank-row:first-child {
+  border-color: rgba(232, 197, 106, 0.55);
+  background: linear-gradient(120deg, rgba(232, 197, 106, 0.16), rgba(232, 197, 106, 0.03));
+  box-shadow: 0 0 0 1px rgba(232, 197, 106, 0.12), 0 18px 40px -30px rgba(232, 197, 106, 0.9);
+}
+.csf-rank-row__rank { font-family: var(--csf-body, inherit); font-size: 12px; font-weight: 800; color: var(--csf-gold); text-align: center; }
+.csf-rank-row__id { display: grid; gap: 2px; min-width: 0; }
+.csf-rank-row__id b { font-size: 14px; color: var(--csf-text); overflow: hidden; text-overflow: ellipsis; }
+.csf-rank-row__id small { font-size: 11px; color: var(--csf-muted); }
+.csf-rank-row__note { font-family: var(--csf-body, inherit); font-size: 15px; font-weight: 800; color: var(--csf-gold); text-align: right; }
+
+.csf-move {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.csf-move { gap: 1px; }
+.csf-move__arrow { font-size: 12px; animation: csf-move-pulse 3.2s ease-in-out infinite; }
+.csf-move__delta { font-family: var(--csf-body, inherit); font-size: 10px; font-weight: 900; letter-spacing: 0; }
+.csf-move.is-up { color: #4cc98a; }
+.csf-move.is-down { color: #e2624f; }
+.csf-move.is-flat { color: var(--csf-muted); font-size: 12px; }
+.csf-move.is-down .csf-move__arrow { animation-name: csf-move-pulse-down; }
+
+@keyframes csf-move-pulse {
+  0%, 100% { transform: translateY(0); opacity: 0.86; }
+  50% { transform: translateY(-1px); opacity: 1; }
+}
+@keyframes csf-move-pulse-down {
+  0%, 100% { transform: translateY(0); opacity: 0.86; }
+  50% { transform: translateY(1px); opacity: 1; }
+}
+
+@media (max-width: 560px) {
+  .csf-rank-row { grid-template-columns: 26px minmax(0, 1fr) 22px auto; gap: 8px; padding: 10px 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf-move__arrow { animation: none; }
+}

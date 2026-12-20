@@ -6,9 +6,11 @@ import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Lineup } from '@/components/csfmmph/championship/Lineup';
 import { SeasonXiShare } from '@/components/csfmmph/SeasonXiShare';
 import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
+import { LiveTopRatings } from '@/components/csfmmph/LiveTopRatings';
+import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { lineupCandidates } from '@/lib/csfmmph/lineup';
-import { coverageLabel, formatRating, preferredRole } from '@/lib/csfmmph/ratings';
+import { formatRating } from '@/lib/csfmmph/ratings';
 import { loadSeasonXi } from '@/server/csfmmph/season-xi';
 
 export const metadata: Metadata = {
@@ -16,15 +18,8 @@ export const metadata: Metadata = {
   description: 'La crème de la crème : le onze type des cinq championnats principaux de la CSFMMPH, établi sur les notes de la saison.',
 };
 
-const ROLE_LABEL: Record<string, string> = {
-  GK: 'Gardien',
-  DEF: 'Défenseur',
-  MID: 'Milieu',
-  ATT: 'Attaquant',
-};
-
 export default async function SeasonXiPage() {
-  const { blocks, candidates, slots } = await loadSeasonXi();
+  const { blocks, candidates, slots, moves } = await loadSeasonXi();
   const top = candidates.slice(0, 10);
   const filled = slots.filter((slot) => slot.player).length;
   const season = blocks.find((block) => block.seasonLabel)?.seasonLabel ?? null;
@@ -67,24 +62,11 @@ export default async function SeasonXiPage() {
 
           <section className="csf-section">
             <SectionHead kicker="Notes" title="Les 10 meilleures notes de la saison" />
-            <ol className="csf-ch-xi-list">
-              {top.map((candidate, index) => (
-                <li key={candidate.participationId} className="csf-ch-xi-row">
-                  <span className="csf-ch-xi-row__rank">{index + 1}</span>
-                  <span className="csf-ch-xi-row__id">
-                    <b>{candidate.name}</b>
-                    <small>
-                      {candidate.clubName ? `${candidate.clubName} · ` : ''}
-                      {ROLE_LABEL[preferredRole(candidate.summary)]} · {candidate.summary.matches} match(s)
-                    </small>
-                  </span>
-                  <span className="csf-ch-xi-row__meta">
-                    <em>{coverageLabel(candidate.summary)}</em>
-                    <span className="csf-ch-xi-row__note">{formatRating(candidate.summary.average)}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <LiveTopRatings
+              initial={ratingRows(top, 10, moves.ready ? moves.moves : undefined)}
+              variant="xi"
+              limit={10}
+            />
           </section>
 
           <section className="csf-section">

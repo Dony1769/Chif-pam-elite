@@ -122,6 +122,34 @@ function Medallion() {
   );
 }
 
+const MOVE_UP = '#4cc98a';
+const MOVE_DOWN = '#e2624f';
+
+/** Flèche et nombre : le chiffre passe sous la flèche en montée, au-dessus en descente. */
+function MoveMark({ row }: { row: TopPlayersCardRow }) {
+  if (!row.moveTracked || row.move === 0) {
+    return <div style={{ display: 'flex', width: 28, justifyContent: 'center', fontSize: 15, color: GOLD_DEEP }}>–</div>;
+  }
+
+  const up = row.move === null || row.move > 0;
+  const arrow = (
+    <div style={{ display: 'flex', fontSize: 15, lineHeight: 1, color: up ? MOVE_UP : MOVE_DOWN }}>
+      {up ? '▲' : '▼'}
+    </div>
+  );
+  const count = row.move === null ? null : (
+    <div style={{ display: 'flex', fontSize: 11, lineHeight: 1, fontWeight: 900, color: up ? MOVE_UP : MOVE_DOWN }}>
+      {Math.abs(row.move)}
+    </div>
+  );
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 28, justifyContent: 'center' }}>
+      {up ? <>{arrow}{count}</> : <>{count}{arrow}</>}
+    </div>
+  );
+}
+
 function Entry({ row }: { row: TopPlayersCardRow }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: 82 }}>
@@ -130,7 +158,10 @@ function Entry({ row }: { row: TopPlayersCardRow }) {
         <div style={{ display: 'flex', fontSize: 25, fontWeight: 900, color: PAPER, letterSpacing: -0.2 }}>
           {clamp(row.name, 15).toUpperCase()}
         </div>
-        <div style={{ display: 'flex', marginLeft: 'auto', fontSize: 19, fontWeight: 900, color: GOLD }}>
+        <div style={{ display: 'flex', marginLeft: 'auto', marginRight: 10 }}>
+          <MoveMark row={row} />
+        </div>
+        <div style={{ display: 'flex', fontSize: 19, fontWeight: 900, color: GOLD }}>
           {row.rating.toFixed(2)}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import type { LineupCandidate } from './lineup';
+import type { RankMove } from './rating-moves';
 import type { LineupSlot } from './championship-view';
 import { preferredRole } from './ratings';
 import { CSF_BUCKETS, csfPublicUrl } from './storage';
@@ -30,6 +31,10 @@ export type TopPlayersCardRow = {
   rating: number;
   matches: number;
   role: 'GK' | 'DEF' | 'MID' | 'ATT';
+  /** Places gagnées (positif) ou perdues depuis le dernier résultat validé. */
+  move: number | null;
+  /** false : aucune référence de classement, la colonne reste vide. */
+  moveTracked: boolean;
 };
 
 export function xiCardRows(slots: LineupSlot[]): XiCardRow[] {
@@ -48,15 +53,24 @@ export function xiCardFilled(rows: XiCardRow[]): number {
   return rows.filter((row) => row.name).length;
 }
 
-export function topPlayersCardRows(candidates: LineupCandidate[], limit = TOP_PLAYERS_LIMIT): TopPlayersCardRow[] {
-  return candidates.slice(0, limit).map((candidate, index) => ({
-    rank: index + 1,
-    name: candidate.name,
-    club: candidate.clubName,
-    rating: Number(candidate.summary.average.toFixed(2)),
-    matches: candidate.summary.matches,
-    role: preferredRole(candidate.summary),
-  }));
+export function topPlayersCardRows(
+  candidates: LineupCandidate[],
+  limit = TOP_PLAYERS_LIMIT,
+  moves?: Map<string, RankMove>,
+): TopPlayersCardRow[] {
+  return candidates.slice(0, limit).map((candidate, index) => {
+    const move = moves?.get(candidate.participationId) ?? null;
+    return {
+      rank: index + 1,
+      name: candidate.name,
+      club: candidate.clubName,
+      rating: Number(candidate.summary.average.toFixed(2)),
+      matches: candidate.summary.matches,
+      role: preferredRole(candidate.summary),
+      move: move?.delta ?? null,
+      moveTracked: Boolean(moves),
+    };
+  });
 }
 
 /** Codes de poste courts, comme sur les composés d'avant-match. */

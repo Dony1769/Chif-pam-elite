@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague, isMainChampionship } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage } from './championship';
@@ -227,6 +228,8 @@ export type BallonDorNominees = {
   candidates: LineupCandidate[];
   leagues: string[];
   anchorSeasonId: string | null;
+  /** Mouvements depuis le dernier résultat validé, alignés sur `candidates`. */
+  moves: RatingMoves;
 };
 
 /** Calcul brut : le cron ne doit pas dépendre du cache de rendu React. */
@@ -263,6 +266,7 @@ export async function computeNominees(): Promise<BallonDorNominees> {
     candidates: candidates.slice(0, 20),
     leagues: leagues.map((league) => league.name),
     anchorSeasonId,
+    moves: computeRatingMoves(matches),
   };
 }
 

@@ -5,9 +5,10 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Ballot } from '@/components/csfmmph/ballon-dor/Ballot';
 import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
+import { LiveTopRatings } from '@/components/csfmmph/LiveTopRatings';
+import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
-import { formatRating } from '@/lib/csfmmph/ratings';
-import { loadBallonDorPage, loadBallotContext } from '@/server/csfmmph/ballon-dor';
+import { loadBallonDorPage, loadBallotContext, loadNominees } from '@/server/csfmmph/ballon-dor';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = {
@@ -31,9 +32,10 @@ function dateLabel(value: string | null) {
 }
 
 export default async function BallonDorPage() {
-  const [{ current, history, nominees, leagues }, session] = await Promise.all([
+  const [{ current, history, nominees, leagues }, session, { moves }] = await Promise.all([
     loadBallonDorPage(),
     getCsfSession(),
+    loadNominees(),
   ]);
 
   const votingPhase = current?.status === 'voting' || current?.status === 'admin_voting';
@@ -84,18 +86,11 @@ export default async function BallonDorPage() {
                 title="Les vingt meilleures notes du moment"
                 action={<TopPlayersShare />}
               />
-              <ol className="csf-bd-list">
-                {nominees.map((candidate, index) => (
-                  <li key={candidate.participationId} className="csf-bd-list__row">
-                    <span className="csf-bd-list__rank">{index + 1}</span>
-                    <span className="csf-bd-list__id">
-                      <b>{candidate.name}</b>
-                      <small>{candidate.clubName ?? 'Sans club'} · {candidate.summary.matches} match(s)</small>
-                    </span>
-                    <span className="csf-bd-list__note">{formatRating(candidate.summary.average)}</span>
-                  </li>
-                ))}
-              </ol>
+              <LiveTopRatings
+                initial={ratingRows(nominees, 20, moves.ready ? moves.moves : undefined)}
+                variant="ballon"
+                limit={20}
+              />
             </>
           ) : null}
         </section>

@@ -377,6 +377,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   terrain en lignes sombres, écussons de club en URL absolue (`csfPublicUrl`), plaque
   `[poste] NOM` avec code court (`roleCode`) et note en pastille. Les lignes sont posées en
   pourcentage (`LINE_TOP`) pour ne pas tomber sur le rond central.
+- Mouvements au classement : `src/lib/csfmmph/rating-moves.ts` compare le classement courant à
+  celui d'avant le dernier `csf_match_results.validated_at` — jamais un instantané en base.
+  `move > 0` → flèche verte, nombre **sous** la flèche ; `move < 0` → rouge, nombre **au-dessus** ;
+  `0` → tiret ; `null` (aucune place comparable) → flèche verte seule. Un player sorti du top 20
+  n'est plus affiché, son entrée se lit donc comme une flèche verte avec le nombre de places.
+- Le classement se rafraîchit seul (`LiveTopRatings`, 45 s et au retour d'onglet) via
+  `/api/csfmmph/rating-moves` : pas de rechargement de page, et les flèches rejouent leur animation
+  parce qu'elles sont remontées par une clé qui contient le mouvement.
 - La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
   gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
   moyenne / écart en pied.

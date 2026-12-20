@@ -33,6 +33,8 @@ export type ChampionshipMatch = {
   homePenalties: number | null;
   awayPenalties: number | null;
   counted: boolean;
+  /** Horodatage de validation du résultat courant : repère des mouvements au classement. */
+  validatedAt?: string | null;
   /** Relevés avancés facultatifs (tirs, possession, passes, fautes, hors-jeu). */
   stats?: MatchStats | null;
 };

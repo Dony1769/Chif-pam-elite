@@ -1,13 +1,13 @@
 import { topPlayersCardResponse } from '@/components/csfmmph/TopPlayersCard';
-import { topPlayersCardRows } from '@/lib/csfmmph/season-cards';
+import { TOP_PLAYERS_LIMIT, topPlayersCardRows } from '@/lib/csfmmph/season-cards';
 import { loadNominees } from '@/server/csfmmph/ballon-dor';
 
 export const runtime = 'nodejs';
 
 /** Les vingt meilleures notes de la saison en PNG, prêt à partager. */
 export async function GET() {
-  const { candidates } = await loadNominees();
-  const rows = topPlayersCardRows(candidates);
+  const { candidates, moves } = await loadNominees();
+  const rows = topPlayersCardRows(candidates, TOP_PLAYERS_LIMIT, moves.ready ? moves.moves : undefined);
   if (rows.length === 0) {
     return new Response('Aucune note disponible pour l’instant.', { status: 404 });
   }
