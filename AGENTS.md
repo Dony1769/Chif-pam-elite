@@ -373,12 +373,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   conditionnelles par étalement, jamais `top: cond ? 1 : undefined`.
 - L'écusson des images passe par `csfEmblemDataUri` (`src/components/csfmmph/emblem-markup.ts`),
   source unique du SVG partagée avec `CsfEmblem`.
-- La carte du onze est un terrain : gazon rayé, surface, rond central, écussons de club en URL
-  absolue (`csfPublicUrl`) et note en pastille dorée. Les lignes sont posées en pourcentage
-  (`LINE_TOP`) pour ne pas tomber sur le rond central.
-- La carte du top 20 est un classement en trois registres : le n°1 en pleine lumière, « le peloton »
-  02 → 10 en barres proportionnelles (`ratingBarPercents`), « la suite » 11 → 20 en deux colonnes,
-  puis un cartouche meilleure note / moyenne / écart. Ne pas revenir à vingt lignes identiques.
+- La carte du onze est un poster doré : texture brossée (rayures obliques posées en `rotate`),
+  terrain en lignes sombres, écussons de club en URL absolue (`csfPublicUrl`), plaque
+  `[poste] NOM` avec code court (`roleCode`) et note en pastille. Les lignes sont posées en
+  pourcentage (`LINE_TOP`) pour ne pas tomber sur le rond central.
+- La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
+  gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
+  moyenne / écart en pied.
+- Les dégradés **radiaux** d'une taille en `circle at …` sont aplatis par Satori (ils voilent toute
+  l'image) : les fonds se composent en `linear-gradient` superposés.
 - Satori ne comprend pas `repeating-linear-gradient`, ni les couleurs hexadécimales à 8 chiffres :
   rester sur `linear-gradient` / `radial-gradient` et `rgba()`.
 

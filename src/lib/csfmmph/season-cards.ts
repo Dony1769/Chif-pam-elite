@@ -59,20 +59,22 @@ export function topPlayersCardRows(candidates: LineupCandidate[], limit = TOP_PL
   }));
 }
 
-/**
- * Longueur relative des barres du classement : la meilleure note touche le bout
- * de la piste, la dernière garde 26 % pour rester lisible. Sans échelle, deux
- * notes séparées de 0,05 donneraient des barres indiscernables.
- */
-export function ratingBarPercents(rows: TopPlayersCardRow[]): number[] {
-  if (rows.length === 0) return [];
-  const values = rows.map((row) => row.rating);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const span = max - min;
-  return values.map((value) => (
-    span === 0 ? 100 : Math.round(26 + (74 * (value - min)) / span)
-  ));
+/** Codes de poste courts, comme sur les composés d'avant-match. */
+const ROLE_CODES: Record<string, string> = {
+  Gardien: 'GB',
+  'Latéral gauche': 'DG',
+  'Défenseur central': 'DC',
+  'Latéral droit': 'DD',
+  'Milieu gauche': 'MG',
+  'Milieu axial': 'MC',
+  'Milieu droit': 'MD',
+  'Ailier gauche': 'AG',
+  'Avant-centre': 'AC',
+  'Ailier droit': 'AD',
+};
+
+export function roleCode(label: string): string {
+  return ROLE_CODES[label] ?? label.slice(0, 2).toUpperCase();
 }
 
 export function seasonXiCardPath(version?: number) {

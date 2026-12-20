@@ -1,10 +1,7 @@
+/* eslint-disable @next/next/no-img-element -- Satori rend son propre arbre : <Image /> n'y existe pas. */
 import { ImageResponse } from 'next/og';
-import { CARD_PALETTE } from '@/lib/csfmmph/matchday-card';
-import {
-  TOP_PLAYERS_CARD_SIZE,
-  ratingBarPercents,
-  type TopPlayersCardRow,
-} from '@/lib/csfmmph/season-cards';
+import { csfEmblemDataUri } from '@/components/csfmmph/emblem-markup';
+import { TOP_PLAYERS_CARD_SIZE, type TopPlayersCardRow } from '@/lib/csfmmph/season-cards';
 import { SITE_URL } from '@/lib/site';
 
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
@@ -15,17 +12,10 @@ export type TopPlayersCardProps = {
   rows: TopPlayersCardRow[];
 };
 
-const ROLE_LABEL: Record<TopPlayersCardRow['role'], string> = {
-  GK: 'Gardien',
-  DEF: 'Défenseur',
-  MID: 'Milieu',
-  ATT: 'Attaquant',
-};
-
-const INK = '#f4f7fc';
-const MUTED = '#93a3bd';
-const FAINT = '#6f7f9b';
-const GOLD = '#e8cf8a';
+const GOLD = '#e3c06a';
+const GOLD_PALE = '#f6e7b8';
+const GOLD_DEEP = '#bd9a48';
+const PAPER = '#f6f2e6';
 
 function clamp(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
@@ -35,249 +25,190 @@ function pad2(rank: number) {
   return rank < 10 ? `0${rank}` : String(rank);
 }
 
-function SectionLabel({ children }: { children: string }) {
+/** Marbre noir et or : veines obliques et nappes chaudes, jamais de dégradé radial. */
+function Marble() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-      <div style={{ display: 'flex', fontSize: 13, letterSpacing: 4, fontWeight: 800, color: GOLD }}>
-        {children}
-      </div>
-      <div style={{ display: 'flex', flex: 1, height: 1, marginLeft: 14, background: 'rgba(216, 180, 90, 0.28)' }} />
-    </div>
-  );
-}
-
-/** Une barre du peloton : la longueur traduit l'écart de note, pas la valeur brute. */
-function Bar({ row, percent }: { row: TopPlayersCardRow; percent: number }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', height: 52 }}>
-      <div style={{ display: 'flex', width: 44, fontSize: 19, fontWeight: 900, color: FAINT }}>{pad2(row.rank)}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', width: 292 }}>
-        <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: INK }}>{clamp(row.name, 18)}</div>
-        <div style={{ display: 'flex', fontSize: 14, color: MUTED, marginTop: 1 }}>
-          {clamp(row.club ?? 'Sans club', 22)} · {ROLE_LABEL[row.role]}
-        </div>
-      </div>
+    <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
       <div
         style={{
           display: 'flex',
-          flex: 1,
-          height: 14,
-          marginLeft: 14,
-          borderRadius: 7,
-          background: 'rgba(255, 255, 255, 0.055)',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(155deg, #0d0a06 0%, #060504 48%, #100b06 100%)',
         }}
-      >
+      />
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(118deg, rgba(180, 138, 46, 0.22) 0%, rgba(180, 138, 46, 0) 34%, rgba(180, 138, 46, 0.12) 62%, rgba(180, 138, 46, 0) 88%)',
+        }}
+      />
+      {Array.from({ length: 14 }, (_, index) => (
         <div
+          key={`vein-${index}`}
           style={{
             display: 'flex',
-            width: `${percent}%`,
-            height: 14,
-            borderRadius: 7,
-            background: `linear-gradient(90deg, rgba(216, 180, 90, 0.30), ${GOLD})`,
+            position: 'absolute',
+            top: -260 + index * 118,
+            left: -220,
+            width: 1700,
+            height: index % 4 === 0 ? 3 : index % 2 === 0 ? 2 : 1,
+            background: 'linear-gradient(90deg, rgba(216, 180, 90, 0) 0%, rgba(226, 194, 116, 0.55) 28%, rgba(216, 180, 90, 0.12) 56%, rgba(216, 180, 90, 0) 100%)',
+            transform: `rotate(${index % 2 === 0 ? -21 : -12}deg)`,
           }}
         />
-      </div>
-      <div style={{ display: 'flex', width: 78, justifyContent: 'flex-end', fontSize: 23, fontWeight: 900, color: GOLD }}>
-        {row.rating.toFixed(2)}
-      </div>
+      ))}
+      {Array.from({ length: 7 }, (_, index) => (
+        <div
+          key={`crack-${index}`}
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            top: 40 + index * 196,
+            left: -260,
+            width: 1500,
+            height: 8,
+            background: 'linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0) 100%)',
+            transform: 'rotate(34deg)',
+          }}
+        />
+      ))}
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 0, 0.62) 100%)',
+        }}
+      />
     </div>
   );
 }
 
-/** Les places 11 à 20 : un registre serré, lisible d'un coup d'œil. */
-function MiniRow({ row }: { row: TopPlayersCardRow }) {
+/** Le trophée : l'écusson posé dans un médaillon d'or. */
+function Medallion() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        height: 46,
-        borderBottom: '1px solid rgba(150, 178, 216, 0.10)',
-      }}
-    >
-      <div style={{ display: 'flex', width: 34, fontSize: 15, fontWeight: 900, color: FAINT }}>{pad2(row.rank)}</div>
-      <div style={{ display: 'flex', width: 236, fontSize: 18, fontWeight: 800, color: INK }}>
-        {clamp(row.name, 16)}
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 300 }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 272,
+          height: 272,
+          borderRadius: 136,
+          border: `3px solid ${GOLD}`,
+          background: 'linear-gradient(150deg, rgba(226, 194, 116, 0.30), rgba(141, 111, 34, 0.16) 55%, rgba(10, 8, 5, 0.10))',
+          boxShadow: '0 0 0 10px rgba(216, 180, 90, 0.10)',
+        }}
+      >
+        <img src={csfEmblemDataUri(150)} alt="" width={150} height={168} />
       </div>
-      <div style={{ display: 'flex', flex: 1, fontSize: 13, color: MUTED }}>{clamp(row.club ?? 'Sans club', 20)}</div>
-      <div style={{ display: 'flex', width: 54, justifyContent: 'flex-end', fontSize: 18, fontWeight: 900, color: '#dbe4f2' }}>
-        {row.rating.toFixed(2)}
+      <div style={{ display: 'flex', marginTop: 18, fontSize: 13, letterSpacing: 4, fontWeight: 900, color: GOLD_DEEP }}>
+        DISTINCTION ANNUELLE
       </div>
     </div>
   );
 }
 
-function Kpi({ label, value }: { label: string; value: string }) {
+function Entry({ row }: { row: TopPlayersCardRow }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: 82 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline' }}>
+        <div style={{ display: 'flex', width: 34, fontSize: 15, fontWeight: 900, color: GOLD_DEEP }}>{pad2(row.rank)}</div>
+        <div style={{ display: 'flex', fontSize: 25, fontWeight: 900, color: PAPER, letterSpacing: -0.2 }}>
+          {clamp(row.name, 15).toUpperCase()}
+        </div>
+        <div style={{ display: 'flex', marginLeft: 'auto', fontSize: 19, fontWeight: 900, color: GOLD }}>
+          {row.rating.toFixed(2)}
+        </div>
+      </div>
+      <div style={{ display: 'flex', marginTop: 1, marginLeft: 34, fontSize: 13, letterSpacing: 1.6, fontWeight: 700, color: GOLD_DEEP }}>
+        {clamp(row.club ?? 'SANS CLUB', 24).toUpperCase()}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-      <div style={{ display: 'flex', fontSize: 12, letterSpacing: 2.6, fontWeight: 800, color: FAINT }}>{label}</div>
-      <div style={{ display: 'flex', marginTop: 4, fontSize: 30, fontWeight: 900, color: INK }}>{value}</div>
+      <div style={{ display: 'flex', fontSize: 11, letterSpacing: 3, fontWeight: 800, color: GOLD_DEEP }}>{label}</div>
+      <div style={{ display: 'flex', marginTop: 3, fontSize: 26, fontWeight: 900, color: GOLD_PALE }}>{value}</div>
     </div>
   );
 }
 
 function TopPlayersCard({ season, scope, rows }: TopPlayersCardProps) {
-  const palette = CARD_PALETTE.gold;
-  const leader = rows[0];
-  const chase = rows.slice(1, 10);
-  const tail = rows.slice(10, 20);
-  const percents = ratingBarPercents(chase);
-  const tailColumns = [tail.slice(0, 5), tail.slice(5, 10)];
+  const half = Math.ceil(rows.length / 2);
+  const columns = [rows.slice(0, half), rows.slice(half)];
   const ratings = rows.map((row) => row.rating);
+  const best = ratings.length > 0 ? Math.max(...ratings) : 0;
   const average = ratings.length > 0 ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : 0;
-  const spread = ratings.length > 0 ? Math.max(...ratings) - Math.min(...ratings) : 0;
+  const spread = ratings.length > 0 ? best - Math.min(...ratings) : 0;
 
   return (
     <div
       style={{
         display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
         width: '100%',
         height: '100%',
-        padding: 22,
-        background: 'linear-gradient(165deg, #071022 0%, #04070f 58%, #0b1626 100%)',
+        padding: '44px 46px 30px',
         fontFamily: 'sans-serif',
+        color: PAPER,
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          flex: 1,
-          border: '1px solid rgba(216, 180, 90, 0.22)',
-          borderRadius: 26,
-          padding: '34px 38px 26px',
-          background: 'linear-gradient(180deg, rgba(216, 180, 90, 0.055), rgba(6, 12, 24, 0) 42%)',
-          color: INK,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', fontSize: 15, letterSpacing: 4, color: palette.accent, fontWeight: 800 }}>
-              {clamp(scope.toUpperCase(), 46)}
-            </div>
-            <div style={{ display: 'flex', marginTop: 10, fontSize: 58, fontWeight: 900, letterSpacing: -1.6 }}>
-              Les vingt meilleures notes
-            </div>
-            <div style={{ display: 'flex', marginTop: 8, fontSize: 19, color: MUTED }}>
-              {clamp(season, 40)} · moyenne des matchs validés
-            </div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                background: palette.accent,
-                color: '#05080f',
-                fontSize: 28,
-                fontWeight: 900,
-              }}
-            >
-              C
-            </div>
-            <div style={{ display: 'flex', marginTop: 7, fontSize: 13, letterSpacing: 3, color: MUTED, fontWeight: 800 }}>
-              CSFMMPH
-            </div>
-          </div>
+      <Marble />
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{ display: 'flex', fontSize: 15, letterSpacing: 7, fontWeight: 800, color: GOLD_DEEP }}>
+          {clamp(scope.toUpperCase(), 44)}
         </div>
-
-        {leader ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              marginTop: 20,
-              padding: '20px 24px',
-              borderRadius: 22,
-              border: '1px solid rgba(216, 180, 90, 0.45)',
-              background: 'linear-gradient(100deg, rgba(216, 180, 90, 0.24), rgba(9, 16, 30, 0.55) 62%)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 112,
-                height: 112,
-                borderRadius: 20,
-                background: palette.accent,
-                color: '#05080f',
-              }}
-            >
-              <div style={{ display: 'flex', fontSize: 13, letterSpacing: 2, fontWeight: 900 }}>N°1</div>
-              <div style={{ display: 'flex', fontSize: 46, fontWeight: 900, lineHeight: 1.05 }}>01</div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, marginLeft: 24 }}>
-              <div style={{ display: 'flex', fontSize: 13, letterSpacing: 3.4, fontWeight: 800, color: GOLD }}>
-                MEILLEURE NOTE DE LA SAISON
-              </div>
-              <div style={{ display: 'flex', marginTop: 6, fontSize: 44, fontWeight: 900, letterSpacing: -1 }}>
-                {clamp(leader.name, 20)}
-              </div>
-              <div style={{ display: 'flex', marginTop: 4, fontSize: 18, color: MUTED }}>
-                {clamp(leader.club ?? 'Sans club', 26)} · {ROLE_LABEL[leader.role]} · {leader.matches} match(s)
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <div style={{ display: 'flex', fontSize: 70, fontWeight: 900, lineHeight: 1, color: '#f8edcd' }}>
-                {leader.rating.toFixed(2)}
-              </div>
-              <div style={{ display: 'flex', marginTop: 4, fontSize: 12, letterSpacing: 3, fontWeight: 800, color: MUTED }}>
-                NOTE MOYENNE
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {chase.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 22 }}>
-            <SectionLabel>LE PELOTON · 02 → 10</SectionLabel>
-            {chase.map((row, index) => (
-              <Bar key={row.rank} row={row} percent={percents[index]} />
-            ))}
-          </div>
-        ) : null}
-
-        {tail.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 18 }}>
-            <SectionLabel>LA SUITE · 11 → 20</SectionLabel>
-            <div style={{ display: 'flex' }}>
-              {tailColumns.map((column, index) => (
-                <div
-                  key={index}
-                  style={{ display: 'flex', flexDirection: 'column', width: '50%', marginLeft: index === 0 ? 0 : 22 }}
-                >
-                  {column.map((row) => <MiniRow key={row.rank} row={row} />)}
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        <div
-          style={{
-            display: 'flex',
-            marginTop: 'auto',
-            paddingTop: 16,
-            borderTop: '1px solid rgba(216, 180, 90, 0.22)',
-          }}
-        >
-          <Kpi label="MEILLEURE NOTE" value={leader ? leader.rating.toFixed(2) : '—'} />
-          <Kpi label="MOYENNE DU TOP 20" value={average.toFixed(2)} />
-          <Kpi label="ÉCART" value={spread.toFixed(2)} />
+        <div style={{ display: 'flex', marginTop: 12, fontSize: 54, fontWeight: 900, letterSpacing: 2, color: GOLD }}>
+          LES VINGT MEILLEURES NOTES
         </div>
+        <div style={{ display: 'flex', marginTop: 6, fontSize: 17, letterSpacing: 6, fontWeight: 700, color: 'rgba(246, 231, 184, 0.62)' }}>
+          {clamp(season, 32).toUpperCase()}
+        </div>
+      </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
-          <div style={{ display: 'flex', fontSize: 15, color: FAINT }}>
-            Résultat, tirs, possession, passes, fautes, hors-jeu
-          </div>
-          <div style={{ display: 'flex', fontSize: 15, color: FAINT }}>{SITE_HOST}/csfmmph</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, marginTop: 10 }}>
+        <Medallion />
+        <div style={{ display: 'flex', flex: 1, marginLeft: 26 }}>
+          {columns.map((column, index) => (
+            <div
+              key={index}
+              style={{ display: 'flex', flexDirection: 'column', width: '50%', marginLeft: index === 0 ? 0 : 26 }}
+            >
+              {column.map((row) => <Entry key={row.rank} row={row} />)}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', borderTop: '1px solid rgba(216, 180, 90, 0.28)', paddingTop: 14 }}>
+        <Stat label="MEILLEURE NOTE" value={best.toFixed(2)} />
+        <Stat label="MOYENNE DU TOP 20" value={average.toFixed(2)} />
+        <Stat label="ÉCART" value={spread.toFixed(2)} />
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
+        <div style={{ display: 'flex', fontSize: 14, letterSpacing: 3, fontWeight: 800, color: GOLD_DEEP }}>CSFMMPH</div>
+        <div style={{ display: 'flex', fontSize: 14, letterSpacing: 2, fontWeight: 700, color: 'rgba(246, 231, 184, 0.55)' }}>
+          {SITE_HOST}/csfmmph
         </div>
       </div>
     </div>

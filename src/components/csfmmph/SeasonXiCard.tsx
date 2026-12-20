@@ -1,9 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- Satori rend son propre arbre : <Image /> n'y existe pas. */
 import { ImageResponse } from 'next/og';
-import { CARD_PALETTE } from '@/lib/csfmmph/matchday-card';
 import { csfEmblemDataUri } from '@/components/csfmmph/emblem-markup';
 import {
   SEASON_XI_CARD_SIZE,
+  roleCode,
   xiCardFilled,
   type XiCardRow,
 } from '@/lib/csfmmph/season-cards';
@@ -13,23 +13,23 @@ const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 
 export type SeasonXiCardProps = {
   season: string;
-  leagues: string[];
   rows: XiCardRow[];
-};
-
-/** Hauteur de chaque ligne, en pourcentage de la hauteur du terrain. */
-const LINE_TOP: Record<XiCardRow['role'], string> = {
-  ATT: '6%',
-  MID: '27%',
-  DEF: '58%',
-  GK: '81%',
 };
 
 const LINES: Array<XiCardRow['role']> = ['ATT', 'MID', 'DEF', 'GK'];
 
-const LINE_WHITE = 'rgba(255, 255, 255, 0.52)';
-const GRASS_DARK = '#0b3d22';
-const GRASS_LIGHT = '#0d4826';
+/** Hauteur de chaque ligne, en pourcentage de la hauteur du terrain. */
+const LINE_TOP: Record<XiCardRow['role'], string> = {
+  ATT: '7%',
+  MID: '28%',
+  DEF: '59%',
+  GK: '82%',
+};
+
+const INK = '#1d1303';
+const GOLD_LIGHT = '#f8ecc4';
+const GOLD = '#e0bf63';
+const LINE = 'rgba(48, 32, 4, 0.58)';
 
 function clamp(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
@@ -40,28 +40,110 @@ function initials(name: string) {
   return (parts[0]?.[0] ?? '?').toUpperCase() + (parts[1]?.[0] ?? '').toUpperCase();
 }
 
+/** La matière d'abord : rayures obliques et veinures, posées au-dessus du fond. */
+function Texture() {
+  return (
+    <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(150deg, #fae487 0%, #f2d463 38%, #e3c148 70%, #d2ab33 100%)',
+        }}
+      />
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.16) 26%, rgba(255, 255, 255, 0) 52%)',
+        }}
+      />
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(315deg, rgba(112, 78, 12, 0.40) 0%, rgba(112, 78, 12, 0.10) 32%, rgba(112, 78, 12, 0) 60%)',
+        }}
+      />
+      {Array.from({ length: 26 }, (_, index) => (
+        <div
+          key={`light-${index}`}
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            top: -240 + index * 62,
+            left: -200,
+            width: 1600,
+            height: index % 4 === 0 ? 7 : index % 2 === 0 ? 4 : 2,
+            background: index % 2 === 0 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.07)',
+            transform: 'rotate(-15deg)',
+          }}
+        />
+      ))}
+      {Array.from({ length: 13 }, (_, index) => (
+        <div
+          key={`dark-${index}`}
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            top: -160 + index * 124,
+            left: -200,
+            width: 1600,
+            height: index % 3 === 0 ? 5 : 2,
+            background: 'rgba(96, 66, 10, 0.16)',
+            transform: 'rotate(-15deg)',
+          }}
+        />
+      ))}
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'linear-gradient(180deg, rgba(86, 58, 8, 0) 62%, rgba(86, 58, 8, 0.26) 100%)',
+        }}
+      />
+    </div>
+  );
+}
+
 function Player({ row }: { row: XiCardRow }) {
   const empty = !row.name;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 196 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 200 }}>
       <div style={{ display: 'flex', position: 'relative' }}>
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: 88,
-            height: 88,
-            borderRadius: 44,
-            border: empty ? '2px dashed rgba(255, 255, 255, 0.45)' : '2px solid rgba(255, 255, 255, 0.82)',
-            background: 'rgba(3, 9, 18, 0.66)',
-            boxShadow: '0 10px 22px rgba(0, 0, 0, 0.45)',
+            width: 96,
+            height: 96,
+            borderRadius: 48,
+            border: empty ? `3px dashed rgba(58, 40, 6, 0.45)` : `3px solid ${INK}`,
+            background: empty ? 'rgba(255, 255, 255, 0.18)' : GOLD_LIGHT,
+            boxShadow: '0 10px 18px rgba(52, 34, 4, 0.35)',
           }}
         >
           {row.logoUrl ? (
-            <img src={row.logoUrl} alt="" width={62} height={62} style={{ objectFit: 'contain' }} />
+            <img src={row.logoUrl} alt="" width={66} height={66} style={{ objectFit: 'contain' }} />
           ) : (
-            <div style={{ display: 'flex', fontSize: empty ? 30 : 26, fontWeight: 900, color: empty ? 'rgba(255,255,255,0.55)' : '#f4f7fc' }}>
+            <div style={{ display: 'flex', fontSize: empty ? 34 : 28, fontWeight: 900, color: 'rgba(29, 19, 3, 0.55)' }}>
               {empty ? '—' : initials(row.name as string)}
             </div>
           )}
@@ -73,13 +155,13 @@ function Player({ row }: { row: XiCardRow }) {
               alignItems: 'center',
               justifyContent: 'center',
               position: 'absolute',
-              top: -8,
-              right: -8,
-              width: 46,
-              height: 32,
-              borderRadius: 9,
-              background: CARD_PALETTE.gold.accent,
-              color: '#05080f',
+              top: -6,
+              right: -12,
+              width: 50,
+              height: 30,
+              borderRadius: 6,
+              background: INK,
+              color: GOLD,
               fontSize: 17,
               fontWeight: 900,
             }}
@@ -88,73 +170,76 @@ function Player({ row }: { row: XiCardRow }) {
           </div>
         ) : null}
       </div>
+
       <div
         style={{
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
-          marginTop: 9,
-          padding: '5px 12px',
-          borderRadius: 8,
-          background: 'rgba(4, 10, 20, 0.88)',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
+          marginTop: 8,
+          height: 36,
+          padding: '0 10px 0 0',
+          borderRadius: 5,
+          background: 'rgba(24, 16, 3, 0.94)',
+          border: '1px solid rgba(29, 19, 3, 0.6)',
         }}
       >
-        <div style={{ display: 'flex', fontSize: 19, fontWeight: 800, color: empty ? 'rgba(255,255,255,0.6)' : '#f7f9fd' }}>
-          {empty ? 'Poste libre' : clamp(row.name as string, 16)}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: 36,
+            padding: '0 9px',
+            background: GOLD_LIGHT,
+            color: INK,
+            fontSize: 14,
+            fontWeight: 900,
+            letterSpacing: 1,
+          }}
+        >
+          {empty ? '—' : roleCode(row.label)}
         </div>
-        <div style={{ display: 'flex', fontSize: 12, color: '#9fb0c9', marginTop: 1 }}>
-          {empty ? row.label : clamp(row.club ?? 'Sans club', 20)}
+        <div
+          style={{
+            display: 'flex',
+            marginLeft: 9,
+            fontSize: 19,
+            fontWeight: 900,
+            color: empty ? 'rgba(248, 236, 196, 0.6)' : '#ffffff',
+            letterSpacing: 0.4,
+          }}
+        >
+          {empty ? 'Libre' : clamp(row.name as string, 14).toUpperCase()}
         </div>
+      </div>
+      <div style={{ display: 'flex', marginTop: 4, fontSize: 12, color: 'rgba(40, 27, 4, 0.72)', fontWeight: 700 }}>
+        {empty ? row.label : clamp(row.club ?? 'Sans club', 22)}
       </div>
     </div>
   );
 }
 
-/** Les lignes blanches du terrain, posées au-dessus du gazon. */
 function PitchLines() {
-  const box = (top: number | string, height: number, width: number, side: 'top' | 'bottom') => (
+  const box = (height: number, width: number, side: 'top' | 'bottom') => (
     <div
-      key={`${side}-box-${width}`}
+      key={`${side}-${width}`}
       style={{
         display: 'flex',
         position: 'absolute',
-        // Satori casse sur une propriété de style laissée à `undefined` :
-        // la clé doit exister ou ne pas être écrite du tout.
-        ...(side === 'top' ? { top } : { bottom: top }),
+        ...(side === 'top' ? { top: 22 } : { bottom: 22 }),
         left: '50%',
         marginLeft: -width / 2,
         width,
         height,
-        border: `3px solid ${LINE_WHITE}`,
+        border: `3px solid ${LINE}`,
       }}
     />
   );
 
   return (
     <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: 20,
-          left: 20,
-          right: 20,
-          bottom: 20,
-          border: `3px solid ${LINE_WHITE}`,
-        }}
-      />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: '50%',
-          left: 20,
-          right: 20,
-          height: 3,
-          background: LINE_WHITE,
-        }}
-      />
+      <div style={{ display: 'flex', position: 'absolute', top: 22, left: 22, right: 22, bottom: 22, border: `3px solid ${LINE}` }} />
+      <div style={{ display: 'flex', position: 'absolute', top: '50%', left: 22, right: 22, height: 3, background: LINE }} />
       <div
         style={{
           display: 'flex',
@@ -166,95 +251,45 @@ function PitchLines() {
           marginLeft: -84,
           marginTop: -84,
           borderRadius: 84,
-          border: `3px solid ${LINE_WHITE}`,
+          border: `3px solid ${LINE}`,
         }}
       />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          width: 10,
-          height: 10,
-          marginLeft: -5,
-          marginTop: -5,
-          borderRadius: 5,
-          background: LINE_WHITE,
-        }}
-      />
-      {box(20, 132, 520, 'top')}
-      {box(20, 54, 240, 'top')}
-      {box(20, 132, 520, 'bottom')}
-      {box(20, 54, 240, 'bottom')}
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: 118,
-          left: '50%',
-          width: 9,
-          height: 9,
-          marginLeft: -4,
-          borderRadius: 5,
-          background: LINE_WHITE,
-        }}
-      />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          bottom: 118,
-          left: '50%',
-          width: 9,
-          height: 9,
-          marginLeft: -4,
-          borderRadius: 5,
-          background: LINE_WHITE,
-        }}
-      />
+      {box(130, 520, 'top')}
+      {box(54, 240, 'top')}
+      {box(130, 520, 'bottom')}
+      {box(54, 240, 'bottom')}
     </div>
   );
 }
 
-function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
-  const palette = CARD_PALETTE.gold;
+function SeasonXiCard({ season, rows }: SeasonXiCardProps) {
   const filled = xiCardFilled(rows);
-  const best = rows.reduce<number | null>(
-    (top, row) => (row.rating !== null && (top === null || row.rating > top) ? row.rating : top),
-    null,
-  );
 
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
+        position: 'relative',
         width: '100%',
         height: '100%',
-        background: 'linear-gradient(180deg, #040a15 0%, #071223 55%, #04080f 100%)',
-        color: '#f4f7fc',
+        padding: '34px 36px 26px',
         fontFamily: 'sans-serif',
+        color: INK,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', padding: '34px 44px 20px' }}>
-        <img src={csfEmblemDataUri(92)} alt="" width={92} height={103} />
-        <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 20 }}>
-          <div style={{ display: 'flex', fontSize: 14, letterSpacing: 5, fontWeight: 800, color: palette.accent }}>
-            CSFMMPH · LES CINQ LIGUES RÉUNIES
-          </div>
-          <div style={{ display: 'flex', marginTop: 6, fontSize: 54, fontWeight: 900, letterSpacing: -1.4 }}>
-            Onze de la saison
-          </div>
-          <div style={{ display: 'flex', marginTop: 6, fontSize: 18, color: '#9fb0c9' }}>
-            {clamp(season, 34)} · {filled}/{rows.length} joueurs
-          </div>
+      <Texture />
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{ display: 'flex', fontSize: 15, letterSpacing: 6, fontWeight: 900, color: 'rgba(29, 19, 3, 0.72)' }}>
+          CSFMMPH · LES CINQ LIGUES RÉUNIES
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginLeft: 'auto' }}>
-          <div style={{ display: 'flex', fontSize: 40, fontWeight: 900, color: palette.accent, lineHeight: 1 }}>4-3-3</div>
-          <div style={{ display: 'flex', marginTop: 6, fontSize: 12, letterSpacing: 3, fontWeight: 800, color: '#8496b0' }}>
-            FORMATION
-          </div>
+        <div style={{ display: 'flex', marginTop: 8, fontSize: 86, fontWeight: 900, letterSpacing: -2.5, lineHeight: 1 }}>
+          ONZE DE LA SAISON
+        </div>
+        <div style={{ display: 'flex', marginTop: 12, width: 820, height: 12, background: INK }} />
+        <div style={{ display: 'flex', marginTop: 10, fontSize: 17, fontWeight: 800, letterSpacing: 3, color: 'rgba(29, 19, 3, 0.78)' }}>
+          {clamp(season, 34).toUpperCase().replace(/^CSFMMPH\s+/, '')} · {filled}/{rows.length} · 4-3-3
         </div>
       </div>
 
@@ -263,31 +298,18 @@ function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
           display: 'flex',
           position: 'relative',
           flex: 1,
-          margin: '0 34px',
-          borderRadius: 16,
-          border: '1px solid rgba(255, 255, 255, 0.12)',
+          marginTop: 20,
+          borderRadius: 14,
+          border: `2px solid rgba(58, 40, 6, 0.35)`,
+          background: 'rgba(96, 66, 10, 0.13)',
           overflow: 'hidden',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {Array.from({ length: 9 }, (_, index) => (
-            <div
-              key={index}
-              style={{ display: 'flex', flex: 1, background: index % 2 === 0 ? GRASS_DARK : GRASS_LIGHT }}
-            />
+            <div key={index} style={{ display: 'flex', flex: 1, background: index % 2 === 0 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(60, 40, 6, 0.05)' }} />
           ))}
         </div>
-        <div
-          style={{
-            display: 'flex',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 34%, rgba(0, 0, 0, 0.34) 100%)',
-          }}
-        />
         <PitchLines />
 
         {LINES.map((role) => {
@@ -298,38 +320,31 @@ function SeasonXiCard({ season, leagues, rows }: SeasonXiCardProps) {
               key={role}
               style={{
                 display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
                 position: 'absolute',
                 top: LINE_TOP[role],
-                left: 34,
-                right: 34,
+                left: 26,
+                right: 26,
+                justifyContent: 'space-around',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%' }}>
-                {line.map((row) => <Player key={row.slotId} row={row} />)}
-              </div>
+              {line.map((row) => <Player key={row.slotId} row={row} />)}
             </div>
           );
         })}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', padding: '18px 44px 24px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <div style={{ display: 'flex', fontSize: 13, letterSpacing: 2, color: '#8fa0ba' }}>
-            {clamp(leagues.join(' · '), 96)}
-          </div>
-          {best !== null ? (
-            <div style={{ display: 'flex', marginLeft: 'auto', fontSize: 13, letterSpacing: 2, color: '#8fa0ba' }}>
-              MEILLEURE NOTE {best.toFixed(1)}
+          <img src={csfEmblemDataUri(40)} alt="" width={40} height={45} />
+          <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 10 }}>
+            <div style={{ display: 'flex', fontSize: 20, fontWeight: 900, letterSpacing: 3 }}>CSFMMPH</div>
+            <div style={{ display: 'flex', fontSize: 11, letterSpacing: 2, fontWeight: 700, color: 'rgba(29, 19, 3, 0.7)' }}>
+              COMMUNAUTÉ SAKALAKAWÈL
             </div>
-          ) : null}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-          <div style={{ display: 'flex', fontSize: 15, color: '#8496b0' }}>
-            Notes des matchs validés · onze type des cinq championnats
           </div>
-          <div style={{ display: 'flex', fontSize: 15, color: '#8496b0' }}>{SITE_HOST}/csfmmph</div>
+        </div>
+        <div style={{ display: 'flex', fontSize: 15, fontWeight: 800, color: 'rgba(29, 19, 3, 0.8)' }}>
+          {SITE_HOST}/csfmmph
         </div>
       </div>
     </div>
