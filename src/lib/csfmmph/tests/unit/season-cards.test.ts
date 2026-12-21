@@ -89,6 +89,9 @@ describe('codes de poste des composés', () => {
     expect(roleCode('Défenseur central')).toBe('DC');
     expect(roleCode('Milieu axial')).toBe('MC');
     expect(roleCode('Ailier droit')).toBe('AD');
+    expect(roleCode('Défenseur')).toBe('DC');
+    expect(roleCode('Milieu')).toBe('MC');
+    expect(roleCode('Attaquant')).toBe('AC');
   });
 
   it('retombe sur les deux premières lettres d’un libellé inconnu', () => {

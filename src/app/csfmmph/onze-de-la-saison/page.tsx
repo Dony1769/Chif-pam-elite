@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
+import { Bench } from '@/components/csfmmph/championship/Bench';
 import { Lineup } from '@/components/csfmmph/championship/Lineup';
 import { SeasonXiShare } from '@/components/csfmmph/SeasonXiShare';
 import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SeasonXiPage() {
-  const { blocks, candidates, slots, moves } = await loadSeasonXi();
+  const { blocks, candidates, slots, bench, moves } = await loadSeasonXi();
   const top = candidates.slice(0, 10);
   const filled = slots.filter((slot) => slot.player).length;
   const season = blocks.find((block) => block.seasonLabel)?.seasonLabel ?? null;
@@ -54,6 +55,7 @@ export default async function SeasonXiPage() {
           <section className="csf-section" data-csf-tour="season-xi">
             <SectionHead kicker={`4-3-3 · ${filled}/11`} title="Le onze des cinq ligues" />
             <Lineup slots={slots} />
+            <Bench slots={bench} />
             <p className="csf-ch-note csf-ch-note--muted">
               Seuls les players à 6 de moyenne ou plus y entrent, et chacun n’occupe qu’un poste :
               aucune ligue n’a de quota, une même ligue peut donc en placer trois ou quatre.

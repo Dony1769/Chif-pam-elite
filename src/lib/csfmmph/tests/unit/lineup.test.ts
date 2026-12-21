@@ -1,4 +1,4 @@
-import { buildXi, buildXiFromMatches, lineupCandidates, ratedMatchesOf } from '@/lib/csfmmph/lineup';
+import { buildBench, buildXi, buildXiFromMatches, lineupCandidates, ratedMatchesOf } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 
 function match(overrides: Partial<ChampionshipMatch> = {}): ChampionshipMatch {
@@ -164,5 +164,60 @@ describe('buildXi — duplication et seuil', () => {
     const candidates = lineupCandidates(dominant());
     const atSix = candidates.map((candidate) => ({ ...candidate, summary: { ...candidate.summary, average: 6 } }));
     expect(buildXi(atSix, { minRating: 6 }).some((slot) => slot.player !== null)).toBe(true);
+  });
+});
+
+describe('buildBench', () => {
+  /** Seize joueurs qui gagnent par des écarts différents, plus un faire-valoir. */
+  function wideRoster(): ChampionshipMatch[] {
+    return Array.from({ length: 16 }, (_, index) => match({
+      id: `w-${index}`,
+      home: { participationId: `p${index}`, name: `p${index}`, nickname: `P${index}`, code: `P${index}`, clubName: null, logoPath: null },
+      away: { participationId: 'z', name: 'z', nickname: 'Z', code: 'z', clubName: null, logoPath: null },
+      homeScore: 1 + index,
+      awayScore: 0,
+    }));
+  }
+
+  const xiIds = (slots: ReturnType<typeof buildXi>) =>
+    slots.flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
+
+  it('propose cinq places : un gardien, un défenseur, un milieu, deux attaquants', () => {
+    const bench = buildBench(lineupCandidates(wideRoster()), { minRating: 6 });
+    expect(bench).toHaveLength(5);
+    expect(bench.map((slot) => slot.role)).toEqual(['GK', 'DEF', 'MID', 'ATT', 'ATT']);
+  });
+
+  it('remplit le banc quand l’effectif le permet', () => {
+    const candidates = lineupCandidates(wideRoster());
+    const xi = buildXi(candidates, { minRating: 6 });
+    const bench = buildBench(candidates, { minRating: 6, used: xiIds(xi) });
+    expect(bench.filter((slot) => slot.player)).toHaveLength(5);
+  });
+
+  it('ne met jamais un titulaire sur le banc', () => {
+    const candidates = lineupCandidates(wideRoster());
+    const xi = buildXi(candidates, { minRating: 6 });
+    const bench = buildBench(candidates, { minRating: 6, used: xiIds(xi) });
+    const onPitch = new Set(xiIds(xi));
+    expect(bench.every((slot) => !slot.player || !onPitch.has(slot.player.participationId))).toBe(true);
+  });
+
+  it('ne duplique pas un remplaçant', () => {
+    const bench = buildBench(lineupCandidates(wideRoster()), { minRating: 6 });
+    const ids = xiIds(bench);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('applique le seuil de 6 de moyenne', () => {
+    const low = lineupCandidates(wideRoster())
+      .map((candidate) => ({ ...candidate, summary: { ...candidate.summary, average: 5.2 } }));
+    expect(buildBench(low, { minRating: 6 }).every((slot) => slot.player === null)).toBe(true);
+  });
+
+  it('laisse des places vides plutôt que d’inventer un joueur', () => {
+    const bench = buildBench(lineupCandidates([match()]), { minRating: 6 });
+    expect(bench).toHaveLength(5);
+    expect(bench.filter((slot) => slot.player).length).toBeLessThan(5);
   });
 });

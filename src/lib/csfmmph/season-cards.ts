@@ -76,6 +76,9 @@ export function topPlayersCardRows(
 /** Codes de poste courts, comme sur les composés d'avant-match. */
 const ROLE_CODES: Record<string, string> = {
   Gardien: 'GB',
+  Défenseur: 'DC',
+  Milieu: 'MC',
+  Attaquant: 'AC',
   'Latéral gauche': 'DG',
   'Défenseur central': 'DC',
   'Latéral droit': 'DD',

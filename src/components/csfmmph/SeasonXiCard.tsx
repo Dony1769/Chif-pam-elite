@@ -14,6 +14,7 @@ const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 export type SeasonXiCardProps = {
   season: string;
   rows: XiCardRow[];
+  bench: XiCardRow[];
 };
 
 const LINES: Array<XiCardRow['role']> = ['ATT', 'MID', 'DEF', 'GK'];
@@ -122,10 +123,18 @@ function Texture() {
   );
 }
 
-function Player({ row }: { row: XiCardRow }) {
+function Player({ row, drop = 0 }: { row: XiCardRow; drop?: number }) {
   const empty = !row.name;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 200 }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        width: 200,
+        ...(drop ? { marginTop: drop } : {}),
+      }}
+    >
       <div style={{ display: 'flex', position: 'relative' }}>
         <div
           style={{
@@ -262,7 +271,80 @@ function PitchLines() {
   );
 }
 
-function SeasonXiCard({ season, rows }: SeasonXiCardProps) {
+
+/** Pastille du banc : code de poste, nom, club et note, sur une seule ligne. */
+function BenchCell({ row, first }: { row: XiCardRow; first: boolean }) {
+  const empty = !row.name;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        flex: 1,
+        height: 54,
+        borderRadius: 8,
+        border: empty ? '1px dashed rgba(58, 40, 6, 0.45)' : '1px solid rgba(29, 19, 3, 0.6)',
+        background: empty ? 'rgba(255, 255, 255, 0.16)' : 'rgba(24, 16, 3, 0.94)',
+        overflow: 'hidden',
+        ...(first ? {} : { marginLeft: 8 }),
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 34,
+          height: 54,
+          background: empty ? 'rgba(248, 236, 196, 0.42)' : GOLD_LIGHT,
+          color: INK,
+          fontSize: 13,
+          fontWeight: 900,
+          letterSpacing: 1,
+        }}
+      >
+        {roleCode(row.label)}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, marginLeft: 8, marginRight: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            fontSize: 16,
+            fontWeight: 900,
+            letterSpacing: 0.3,
+            color: empty ? 'rgba(248, 236, 196, 0.55)' : '#ffffff',
+          }}
+        >
+          {empty ? 'LIBRE' : clamp(row.name as string, 11).toUpperCase()}
+        </div>
+        <div style={{ display: 'flex', fontSize: 11, fontWeight: 700, color: 'rgba(248, 236, 196, 0.62)' }}>
+          {empty ? row.label : clamp(row.club ?? 'Sans club', 15)}
+        </div>
+      </div>
+      {row.rating !== null ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 32,
+            height: 24,
+            marginRight: 8,
+            borderRadius: 5,
+            background: 'rgba(248, 236, 196, 0.16)',
+            color: GOLD,
+            fontSize: 13,
+            fontWeight: 900,
+          }}
+        >
+          {row.rating.toFixed(1)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SeasonXiCard({ season, rows, bench }: SeasonXiCardProps) {
   const filled = xiCardFilled(rows);
 
   return (
@@ -289,7 +371,7 @@ function SeasonXiCard({ season, rows }: SeasonXiCardProps) {
         </div>
         <div style={{ display: 'flex', marginTop: 12, width: 820, height: 12, background: INK }} />
         <div style={{ display: 'flex', marginTop: 10, fontSize: 17, fontWeight: 800, letterSpacing: 3, color: 'rgba(29, 19, 3, 0.78)' }}>
-          {clamp(season, 34).toUpperCase().replace(/^CSFMMPH\s+/, '')} · {filled}/{rows.length} · 4-3-3
+          {clamp(season, 34).toUpperCase().replace(/^CSFMMPH\s+/, '')} · {filled}/{rows.length} · 4-3-3 · +{bench.filter((row) => row.name).length} remplaçants
         </div>
       </div>
 
@@ -327,10 +409,28 @@ function SeasonXiCard({ season, rows }: SeasonXiCardProps) {
                 justifyContent: 'space-around',
               }}
             >
-              {line.map((row) => <Player key={row.slotId} row={row} />)}
+              {line.map((row) => (
+                <Player key={row.slotId} row={row} drop={row.label === 'Milieu axial' ? 26 : 0} />
+              ))}
             </div>
           );
         })}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', marginTop: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', fontSize: 12, letterSpacing: 4, fontWeight: 900, color: 'rgba(29, 19, 3, 0.82)' }}>
+            LE BANC
+          </div>
+          <div style={{ display: 'flex', fontSize: 10, letterSpacing: 2, fontWeight: 800, color: 'rgba(29, 19, 3, 0.6)' }}>
+            6 DE MOYENNE MINIMUM
+          </div>
+        </div>
+        <div style={{ display: 'flex', marginTop: 6 }}>
+          {bench.map((row, index) => (
+            <BenchCell key={row.slotId} row={row} first={index === 0} />
+          ))}
+        </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>

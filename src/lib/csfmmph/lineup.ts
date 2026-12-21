@@ -3,6 +3,7 @@ import {
   matchRating,
   roleScores,
   summarisePlayer,
+  type LineupRoleScore,
   type PlayerRatingSummary,
   type RatedMatch,
 } from './ratings';
@@ -158,28 +159,84 @@ export function buildXi(
   options?: { maxPerPlayer?: number; minRating?: number },
 ): LineupSlot[] {
   const maxPerPlayer = options?.maxPerPlayer ?? 1;
-  const minRating = options?.minRating ?? 0;
   const slots = emptySlots();
-  const eligible = candidates.filter(
-    (candidate) => candidate.summary.ratedMatches > 0 && candidate.summary.average >= minRating,
-  );
-  if (eligible.length === 0) return slots;
+  const scored = scoredCandidates(candidates, options?.minRating ?? 0);
+  if (scored.length === 0) return slots;
 
-  const scored = eligible.map((candidate) => {
-    const scores = roleScores(candidate.summary);
-    const best = scores.reduce((top, current) => (current.score > top.score ? current : top), scores[0]);
-    return { candidate, scores, bestRole: best.role, bestScore: best.score };
-  });
-
-  const leaderId = eligible.reduce(
-    (best, candidate) => (candidate.summary.average > best.summary.average ? candidate : best),
-    eligible[0],
-  ).participationId;
+  const leaderId = scored.reduce(
+    (best, entry) => (entry.candidate.summary.average > best.candidate.summary.average ? entry : best),
+    scored[0],
+  ).candidate.participationId;
   const limitFor = (participationId: string) =>
     (participationId === leaderId ? Math.max(1, maxPerPlayer) : 1);
 
+  fillSlots(slots, scored, new Map(), limitFor);
+  return slots;
+}
+
+/** Le banc : un remplaçant par ligne, deux devant — cinq places au total. */
+export const BENCH_SHAPE: LineupRole[] = ['GK', 'DEF', 'MID', 'ATT', 'ATT'];
+
+const BENCH_LABEL: Record<LineupRole, string> = {
+  GK: 'Gardien',
+  DEF: 'Défenseur',
+  MID: 'Milieu',
+  ATT: 'Attaquant',
+};
+
+/**
+ * Remplaçants, choisis après le onze avec les mêmes notes de poste.
+ *
+ * `used` porte les joueurs déjà titulaires : un remplaçant ne peut pas être sur
+ * le terrain, même s'il vaut mieux que le dernier retenu. Une place sans
+ * candidat éligible reste vide.
+ */
+export function buildBench(
+  candidates: LineupCandidate[],
+  options?: { minRating?: number; used?: Iterable<string> },
+): LineupSlot[] {
+  const slots: LineupSlot[] = BENCH_SHAPE.map((role, index) => ({
+    id: `bench-${role.toLowerCase()}-${index}`,
+    role,
+    label: BENCH_LABEL[role],
+    player: null,
+  }));
+
+  const scored = scoredCandidates(candidates, options?.minRating ?? 0);
+  if (scored.length === 0) return slots;
+
   const used = new Map<string, number>();
-  const scoreFor = (entry: typeof scored[number], role: LineupRole) =>
+  for (const participationId of options?.used ?? []) {
+    used.set(participationId, (used.get(participationId) ?? 0) + 1);
+  }
+  fillSlots(slots, scored, used, () => 1);
+  return slots;
+}
+
+type ScoredCandidate = {
+  candidate: LineupCandidate;
+  scores: LineupRoleScore[];
+  bestRole: LineupRole;
+  bestScore: number;
+};
+
+function scoredCandidates(candidates: LineupCandidate[], minRating: number): ScoredCandidate[] {
+  return candidates
+    .filter((candidate) => candidate.summary.ratedMatches > 0 && candidate.summary.average >= minRating)
+    .map((candidate) => {
+      const scores = roleScores(candidate.summary);
+      const best = scores.reduce((top, current) => (current.score > top.score ? current : top), scores[0]);
+      return { candidate, scores, bestRole: best.role, bestScore: best.score };
+    });
+}
+
+function fillSlots(
+  slots: LineupSlot[],
+  scored: ScoredCandidate[],
+  used: Map<string, number>,
+  limitFor: (participationId: string) => number,
+): void {
+  const scoreFor = (entry: ScoredCandidate, role: LineupRole) =>
     entry.scores.find((score) => score.role === role)?.score ?? 0;
 
   const take = (role: LineupRole, strict: boolean): void => {
@@ -197,8 +254,6 @@ export function buildXi(
 
   for (const role of PICK_ORDER) take(role, true);
   for (const role of PICK_ORDER) take(role, false);
-
-  return slots;
 }
 
 /** Onze d'une journée (ou de toute la saison quand `matchday` est absent). */

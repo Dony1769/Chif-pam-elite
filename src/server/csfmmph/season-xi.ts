@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import { buildBench, buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch, LineupSlot } from '@/lib/csfmmph/championship-view';
 import { isMainChampionship } from '@/lib/csfmmph/cycle';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
@@ -20,6 +20,8 @@ export type SeasonXiData = {
   blocks: SeasonXiBlock[];
   candidates: LineupCandidate[];
   slots: LineupSlot[];
+  /** Les cinq remplaçants, choisis après le onze. */
+  bench: LineupSlot[];
   /** Mouvements depuis le dernier résultat validé, alignés sur `candidates`. */
   moves: RatingMoves;
 };
@@ -56,10 +58,15 @@ export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonX
 
   const matches = blocks.flatMap((block) => block.matches);
   const candidates = lineupCandidates(matches);
+  const slots = buildXi(candidates, { minRating: SEASON_XI_MIN_RATING });
   return {
     blocks,
     candidates,
-    slots: buildXi(candidates, { minRating: SEASON_XI_MIN_RATING }),
+    slots,
+    bench: buildBench(candidates, {
+      minRating: SEASON_XI_MIN_RATING,
+      used: slots.flatMap((slot) => (slot.player ? [slot.player.participationId] : [])),
+    }),
     moves: computeRatingMoves(matches),
   };
 });
