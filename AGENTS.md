@@ -124,6 +124,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   distante injoignable fait échouer tout le rendu Satori, pas seulement l'écusson.
 - La carte de classement grandit avec l'effectif (`standingsCardHeight`) : un championnat à 24
   joueurs tient sans coupe, et la légende des zones raccourcit « Qualification · … ».
+- La carte de journée, elle, garde le format story 1080×1350 : c'est la **densité** qui change
+  (`matchdayCardDensity`). Une journée de Ligue des Champions compte douze matchs ; au-delà de six,
+  les tailles descendent par palier (titre, écussons, textes, interlignes). Le pied de carte est en
+  `flexShrink: 0` et la liste remplit l'espace : le lien et le logo ne recouvrent jamais une
+  rencontre. `matchdayCardListHeight` / `matchdayCardListBudget` bornent le calcul, testé jusqu'à
+  16 lignes.
 - `ShareLinks` (partage de lien) rend son panneau dans un portail, positionné en `fixed` par
   `sharePanelBox` (`share.ts`) : dans le flux, les héros `.csf-cinema` et `.csf-ch-hero` en
   `overflow: hidden` le rognaient. Sous 640 px, il devient une feuille collée en bas.
