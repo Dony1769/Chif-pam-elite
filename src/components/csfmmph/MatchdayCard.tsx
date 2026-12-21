@@ -127,7 +127,9 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          justifyContent: 'flex-start',
+          // Les rencontres remplissent la carte ; au-delà de douze, la liste est
+          // déjà dense et reste tassée en haut.
+          justifyContent: rows.length > 12 ? 'flex-start' : 'space-between',
           marginTop: 34,
           marginBottom: 28,
           gap: density.listGap,
