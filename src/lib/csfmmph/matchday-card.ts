@@ -92,6 +92,51 @@ export function matchdayCardRows(matches: ChampionshipMatch[]): MatchdayCardRow[
   });
 }
 
+/**
+ * Densité d'une carte de journée. Une journée de Ligue des Champions compte
+ * douze matchs : les tailles descendent par palier pour que tout tienne au-dessus
+ * du pied de carte, sans jamais rogner une rencontre.
+ */
+export type MatchdayCardDensity = {
+  title: number;
+  pad: number;
+  crest: number;
+  name: number;
+  club: number;
+  score: number;
+  listGap: number;
+  status: number;
+  vs: number;
+  radius: number;
+};
+
+export const MATCHDAY_CARD_DENSITIES: MatchdayCardDensity[] = [
+  { title: 92, pad: 16, crest: 46, name: 26, club: 15, score: 33, listGap: 18, status: 14, vs: 19, radius: 22 },
+  { title: 80, pad: 12, crest: 38, name: 22, club: 13, score: 28, listGap: 12, status: 13, vs: 17, radius: 18 },
+  { title: 70, pad: 10, crest: 34, name: 20, club: 12, score: 24, listGap: 8, status: 12, vs: 16, radius: 16 },
+  { title: 58, pad: 6, crest: 26, name: 16, club: 11, score: 22, listGap: 5, status: 11, vs: 14, radius: 14 },
+];
+
+export function matchdayCardDensity(count: number): MatchdayCardDensity {
+  if (count > 12) return MATCHDAY_CARD_DENSITIES[3];
+  if (count > 8) return MATCHDAY_CARD_DENSITIES[2];
+  if (count > 6) return MATCHDAY_CARD_DENSITIES[1];
+  return MATCHDAY_CARD_DENSITIES[0];
+}
+
+/** Hauteur d'une ligne, marges comprises. */
+export function matchdayCardListHeight(count: number, density: MatchdayCardDensity) {
+  if (count < 1) return 0;
+  const line = Math.max(density.crest, density.name + density.club + 3) + density.pad * 2;
+  return count * line + (count - 1) * density.listGap;
+}
+
+/** Place laissée à la liste entre l'en-tête, le titre et le pied de carte. */
+export function matchdayCardListBudget(density: MatchdayCardDensity) {
+  const chrome = 62 + 54 + 56 + (42 + Math.round(density.title * 1.02) + 14 + 23) + 34 + 28 + 88;
+  return MATCHDAY_CARD_SIZE.height - chrome;
+}
+
 export function matchdayCardTitle(matchday: number, label?: string | null) {
   const value = label?.trim();
   return value && value.length > 0 ? value : `Journée ${matchday}`;

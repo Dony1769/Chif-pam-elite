@@ -1,5 +1,11 @@
 import { ImageResponse } from 'next/og';
-import { CARD_PALETTE, MATCHDAY_CARD_SIZE, matchdayCardSummary, type MatchdayCardRow } from '@/lib/csfmmph/matchday-card';
+import {
+  CARD_PALETTE,
+  MATCHDAY_CARD_SIZE,
+  matchdayCardDensity,
+  matchdayCardSummary,
+  type MatchdayCardRow,
+} from '@/lib/csfmmph/matchday-card';
 import type { CompetitionAccent } from '@/lib/csfmmph/identity';
 import { SITE_URL } from '@/lib/site';
 
@@ -29,7 +35,7 @@ function summaryLine(rows: MatchdayCardRow[]) {
 }
 
 /** Écusson du participant ; les initiales remplacent un logo absent. */
-function Crest({ src, name }: { src: string | null; name: string }) {
+function Crest({ src, name, size }: { src: string | null; name: string; size: number }) {
   if (!src) {
     return (
       <div
@@ -37,12 +43,12 @@ function Crest({ src, name }: { src: string | null; name: string }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: 46,
-          height: 46,
+          width: size,
+          height: size,
           borderRadius: 999,
           border: '1px solid rgba(255, 255, 255, 0.14)',
           color: '#7f90ae',
-          fontSize: 15,
+          fontSize: Math.round(size / 3),
           fontWeight: 800,
         }}
       >
@@ -55,9 +61,15 @@ function Crest({ src, name }: { src: string | null; name: string }) {
     <img
       src={src}
       alt=""
-      width={46}
-      height={46}
-      style={{ width: 46, height: 46, borderRadius: 999, objectFit: 'contain', background: 'rgba(255, 255, 255, 0.05)' }}
+      width={size}
+      height={size}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 999,
+        objectFit: 'contain',
+        background: 'rgba(255, 255, 255, 0.05)',
+      }}
     />
   );
 }
@@ -70,6 +82,7 @@ function toneColor(tone: MatchdayCardRow['tone'], accent: string) {
 
 export function MatchdayCard({ championship, season, title, accent, rows }: MatchdayCardProps) {
   const palette = CARD_PALETTE[accent];
+  const density = matchdayCardDensity(rows.length);
 
   return (
     <div
@@ -105,61 +118,72 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', marginTop: 42 }}>
-        <span style={{ fontSize: 92, fontWeight: 900, lineHeight: 1.02, color: '#ffffff' }}>{clamp(title, 22)}</span>
+        <span style={{ fontSize: density.title, fontWeight: 900, lineHeight: 1.02, color: '#ffffff' }}>{clamp(title, 22)}</span>
         <span style={{ fontSize: 23, color: '#93a4c4', marginTop: 14 }}>{summaryLine(rows)}</span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', marginTop: 34, marginBottom: 28, gap: 18 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          justifyContent: 'flex-start',
+          marginTop: 34,
+          marginBottom: 28,
+          gap: density.listGap,
+        }}
+      >
         {rows.map((row) => (
           <div
             key={row.id}
             style={{
               display: 'flex',
               alignItems: 'center',
-              padding: '16px 22px',
-              borderRadius: 22,
+              flexShrink: 0,
+              padding: `${density.pad}px 22px`,
+              borderRadius: density.radius,
               background: 'rgba(255, 255, 255, 0.045)',
               border: '1px solid rgba(255, 255, 255, 0.085)',
             }}
           >
             <div style={{ display: 'flex', marginRight: 14 }}>
-              <Crest src={row.homeLogo} name={row.home} />
+              <Crest src={row.homeLogo} name={row.home} size={density.crest} />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'flex-end', textAlign: 'right' }}>
-              <span style={{ fontSize: 26, fontWeight: 700, color: row.homeWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.home, 16)}</span>
+              <span style={{ fontSize: density.name, fontWeight: 700, color: row.homeWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.home, 16)}</span>
               {row.homeClub ? (
-                <span style={{ fontSize: 15, color: '#7f90ae', marginTop: 5 }}>{clamp(row.homeClub, 21)}</span>
+                <span style={{ fontSize: density.club, color: '#7f90ae', marginTop: 3 }}>{clamp(row.homeClub, 21)}</span>
               ) : null}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 152 }}>
               {row.homeScore === '–' && row.awayScore === '–' ? (
-                <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: 2.4, color: '#5f6f8d' }}>VS</span>
+                <span style={{ fontSize: density.vs, fontWeight: 800, letterSpacing: 2.4, color: '#5f6f8d' }}>VS</span>
               ) : (
                 <>
-                  <span style={{ fontSize: 33, fontWeight: 800, color: '#ffffff', width: 46, textAlign: 'right' }}>{row.homeScore}</span>
-                  <span style={{ fontSize: 22, color: '#5f6f8d', margin: '0 12px' }}>—</span>
-                  <span style={{ fontSize: 33, fontWeight: 800, color: '#ffffff', width: 46, textAlign: 'left' }}>{row.awayScore}</span>
+                  <span style={{ fontSize: density.score, fontWeight: 800, color: '#ffffff', width: 46, textAlign: 'right' }}>{row.homeScore}</span>
+                  <span style={{ fontSize: Math.round(density.score * 0.67), color: '#5f6f8d', margin: '0 12px' }}>—</span>
+                  <span style={{ fontSize: density.score, fontWeight: 800, color: '#ffffff', width: 46, textAlign: 'left' }}>{row.awayScore}</span>
                 </>
               )}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: 26, fontWeight: 700, color: row.awayWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.away, 16)}</span>
+              <span style={{ fontSize: density.name, fontWeight: 700, color: row.awayWon ? '#ffffff' : '#d6e0f3' }}>{clamp(row.away, 16)}</span>
               {row.awayClub ? (
-                <span style={{ fontSize: 15, color: '#7f90ae', marginTop: 5 }}>{clamp(row.awayClub, 21)}</span>
+                <span style={{ fontSize: density.club, color: '#7f90ae', marginTop: 3 }}>{clamp(row.awayClub, 21)}</span>
               ) : null}
             </div>
 
             <div style={{ display: 'flex', marginLeft: 14 }}>
-              <Crest src={row.awayLogo} name={row.away} />
+              <Crest src={row.awayLogo} name={row.away} size={density.crest} />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', width: 146 }}>
               <span
                 style={{
-                  fontSize: 14,
+                  fontSize: density.status,
                   fontWeight: 700,
                   letterSpacing: 1.2,
                   textTransform: 'uppercase',
@@ -170,7 +194,7 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
                 {row.status}
               </span>
               {row.tone === 'pending' && row.kickoff ? (
-                <span style={{ fontSize: 14, color: '#6d7d9b', marginTop: 6, whiteSpace: 'nowrap' }}>{row.kickoff}</span>
+                <span style={{ fontSize: density.status, color: '#6d7d9b', marginTop: 4, whiteSpace: 'nowrap' }}>{row.kickoff}</span>
               ) : null}
             </div>
           </div>
@@ -182,6 +206,7 @@ export function MatchdayCard({ championship, season, title, accent, rows }: Matc
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'space-between',
+          flexShrink: 0,
           marginTop: 'auto',
           paddingTop: 30,
           borderTop: '1px solid rgba(255, 255, 255, 0.1)',
