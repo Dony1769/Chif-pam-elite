@@ -288,7 +288,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   son meilleur poste, les postes libres acceptent les profils proches, et un onze de la
   saison ne duplique jamais un joueur (poste vide plutôt que doublon).
 - L'onze de la journée (`LineupBoard`) et l'onglet « Onze de la saison » utilisent les notes ;
-  `/csfmmph/onze-de-la-saison` réunit les cinq ligues dans un seul onze.
+  `/csfmmph/onze-de-la-saison` réunit tout championnat lancé dans un seul onze.
 
 ## Ballon d'Or
 
@@ -428,7 +428,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `bestRole` (l'argmax, gardien d'abord), donc le onze ne bouge pas. Conséquence assumée : le onze
   remplit ses lignes au poste strict, un joueur classé gardien n'entre pas dans le tour défenseur
   même si son score défensif dépasse celui d'un titulaire (cas RMD, 6,6 sur le banc).
-- Deux cartes PNG via `next/og` : `SeasonXiCard` (le 4-3-3 des cinq ligues, postes libres visibles)
+- Deux cartes PNG via `next/og` : `SeasonXiCard` (le 4-3-3 de la saison, postes libres visibles)
   et `TopPlayersCard` (les vingt meilleures notes, deux colonnes). Routes `/api/csfmmph/season-xi-card`
   et `/api/csfmmph/top-players-card`, `noindex`, cache 120 s.
 - Boutons : `SeasonXiShare` et `TopPlayersShare` (client, sur `ShareImage`) — l'image est rendue par
@@ -635,12 +635,14 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - L'onze type attribue les postes par performance. Dans un championnat (journée et saison),
   `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste. Il ne compte que
   la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
-- Le onze des cinq ligues réunies (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
-  (`buildCombinedXi`) : chaque ligue construit son onze (`buildXi`, sans duplication, seuil 6,0),
-  puis les lignes se comparent entre ligues — gardien contre gardiens, défenseurs contre défenseurs,
-  milieux contre milieux, attaquants contre attaquants. Un joueur absent du onze de sa ligue n'entre
-  pas dans le onze commun, même si sa note dépasse un titulaire d'une autre ligue. Aucun quota par
-  ligue : une ligue qui domine une ligne y place deux ou trois players.
+- L'onze de la saison (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
+  (`buildCombinedXi`) : chaque championnat construit son onze (`buildXi`, sans duplication, seuil
+  6,0), puis les lignes se comparent entre championnats — gardien contre gardiens, défenseurs contre
+  défenseurs, milieux contre milieux, attaquants contre attaquants. Un joueur absent du onze de son
+  championnat n'entre pas dans le onze commun, même si sa note dépasse un titulaire d'un autre
+  championnat. Aucun quota par championnat : un championnat qui domine une ligne y place deux ou
+  trois players. Les fiches sont fusionnées par membre : un joueur engagé en ligue et en Ligue des
+  Champions ne peut pas y figurer deux fois.
 - Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
   bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
   une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon
