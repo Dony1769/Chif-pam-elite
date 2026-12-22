@@ -180,9 +180,15 @@ export function buildXi(
  * lignes se comparent entre ligues — gardien contre gardiens, défenseurs contre
  * défenseurs, milieux contre milieux, attaquants contre attaquants.
  *
- * Un joueur n'entre que s'il est retenu dans le onze de sa ligue ; `buildXi`
- * étant appelé sans duplication, personne n'occupe deux places. Aucun quota par
- * ligue : une ligue qui domine une ligne y place deux ou trois joueurs.
+ * Le onze d'une ligue n'a pas de banc : son meilleur player y comble la place
+ * restée vide et apparaît donc deux fois. Ce doublon est un bouche-trou, pas un
+ * second poste — ici chaque joueur n'est retenu qu'une fois, au poste qu'il
+ * occupe vraiment, et les autres joueurs partent au banc (`buildBench`). Sans
+ * cela, l'attaquant déplacé en défense par le doublon perdrait sa place dans la
+ * comparaison des attaquants.
+ *
+ * Aucun quota par ligue : une ligue qui domine une ligne y place deux ou trois
+ * joueurs.
  */
 export function buildCombinedXi(
   pools: LineupCandidate[][],
@@ -192,15 +198,18 @@ export function buildCombinedXi(
   const slots = emptySlots();
   const scoredById = new Map<string, ScoredCandidate>();
   const placedByRole = new Map<LineupRole, string[]>();
+  const placedIds = new Set<string>();
 
   for (const pool of pools) {
     for (const entry of scoredCandidates(pool, minRating)) {
       scoredById.set(entry.candidate.participationId, entry);
     }
     for (const slot of buildXi(pool, { minRating })) {
-      if (!slot.player) continue;
+      const participationId = slot.player?.participationId;
+      if (!participationId || placedIds.has(participationId)) continue;
+      placedIds.add(participationId);
       const placed = placedByRole.get(slot.role) ?? [];
-      placed.push(slot.player.participationId);
+      placed.push(participationId);
       placedByRole.set(slot.role, placed);
     }
   }

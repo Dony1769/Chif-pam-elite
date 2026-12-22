@@ -271,6 +271,29 @@ describe('buildCombinedXi', () => {
     expect(new Set(filled).size).toBe(filled.length);
   });
 
+  it('ne laisse pas le doublon d’une ligue déplacer un spécialiste', () => {
+    // Dix joueurs : le onze de la ligue comble sa place vide avec son meilleur
+    // player, qui apparaît deux fois. Le onze commun, lui, garde chacun à son
+    // poste et laisse la place libre — les autres joueurs vont au banc.
+    const a = [
+      ...line('a', 'GK', 1, 7),
+      ...line('a', 'DEF', 4, 7),
+      ...line('a', 'MID', 3, 7),
+      ...line('a', 'ATT', 2, 7),
+    ];
+    const leagueIds = buildXi(a, { maxPerPlayer: 2, minRating: 6 })
+      .flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
+    expect(leagueIds).toHaveLength(11);
+    expect(new Set(leagueIds).size).toBe(10);
+
+    const slots = buildCombinedXi([a], { minRating: 6 });
+    const filled = placed(slots);
+    expect(new Set(filled).size).toBe(filled.length);
+    expect(slots.find((slot) => slot.role === 'GK')?.player?.name).toBe('A-GK0');
+    expect(slots.filter((slot) => slot.role === 'ATT' && slot.player)).toHaveLength(2);
+    expect(filled).toHaveLength(10);
+  });
+
   it('complète une ligne laissée vide par une autre ligue', () => {
     const partial = [...line('a', 'GK', 1, 6.4), ...line('a', 'ATT', 2, 6.4)];
     const slots = buildCombinedXi([partial, league('b', 6.8)], { minRating: 6 });

@@ -614,6 +614,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   milieux contre milieux, attaquants contre attaquants. Un joueur absent du onze de sa ligue n'entre
   pas dans le onze commun, même si sa note dépasse un titulaire d'une autre ligue. Aucun quota par
   ligue : une ligue qui domine une ligne y place deux ou trois players.
+- Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
+  bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
+  une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon
+  l'attaquant que le doublon repousse en défense sortirait de la comparaison des attaquants
+  (cas Derby03 en Premier League : Herby708 se retrouverait défenseur).
 - Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
   sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
   Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).
