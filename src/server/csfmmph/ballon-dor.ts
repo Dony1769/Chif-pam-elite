@@ -406,7 +406,11 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
       label: String(payload.label ?? 'Ballon d’Or'),
       closesAt: (payload.closesAt as string | null) ?? null,
       selfId: String(payload.selfId ?? memberId),
-      nominees: rows.map((row) => ({ ...row, stats: stats.get(row.memberId) ?? null })),
+      nominees: rows.map((row) => {
+        const own = stats.get(row.memberId) ?? null;
+        // `matches` compte la saison entière, pas la photo de l'ouverture.
+        return { ...row, matches: own?.matches ?? row.matches, stats: own };
+      }),
     };
   }
 
@@ -431,13 +435,15 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
         ballots: 0,
       };
     });
+    const stats = await loadNomineeSeasonStats(mapped.map((row) => row.memberId));
+    const live = mapped.map((row) => ({ ...row, matches: stats.get(row.memberId)?.matches ?? row.matches }));
     return {
       kind: 'reveal',
       editionId: String(payload.editionId ?? ''),
       label: String(payload.label ?? 'Ballon d’Or'),
       publishedAt: (payload.publishedAt as string | null) ?? null,
-      top: mapped,
-      winner: mapped[0] ?? null,
+      top: live,
+      winner: live[0] ?? null,
     };
   }
 

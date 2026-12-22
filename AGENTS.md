@@ -403,8 +403,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Images de partage de la saison
 
-- `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit les cinq ligues principales : la page
-  `/csfmmph/onze-de-la-saison` et l'image lisent la même donnée, elles ne peuvent pas diverger.
+- `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit **tout championnat dont la saison est
+  lancée** — les cinq ligues, la Ligue des Champions, les coupes et les sélections —, chacun avec son
+  poids (`rankingWeight`). Le barrage reste exclu (poids 0). La page `/csfmmph/onze-de-la-saison`
+  (« Onze de la saison (Officiel) ») et l'image lisent la même donnée, elles ne peuvent pas diverger.
+- Un membre porte **une participation par compétition** : le même joueur existe en ligue et en Ligue
+  des Champions. `lineupCandidates` fusionne donc les fiches par membre (`playerKey`, `memberId` en
+  repli sur `participationId`) : ses matchs s'additionnent (3 de ligue + 1 de LdC = 4) et sa note est
+  la moyenne pondérée des deux. La fiche retenue est la participation où il a le plus joué — c'est son
+  club de la saison. `buildCombinedXi` et `buildBench` dédoublonnent par membre, pas par
+  participation : sans cela, un joueur pouvait occuper deux places ou revenir sur le banc.
 - Le banc : `buildBench` (`src/lib/csfmmph/lineup.ts`) choisit **cinq** remplaçants après le onze,
   avec le seuil de 6,0 et l'interdiction de reprendre un titulaire (`used`). C'est un **classement,
   pas une seconde composition** : les quatre places de champ vont aux meilleures notes restantes et
@@ -453,10 +461,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Périmètre et poids du classement des notes : `src/lib/csfmmph/ranking-scope.ts`. Toutes les
   compétitions comptent **sauf le barrage** (poids 0). Poids d'un match : 1 pour les cinq ligues,
   la Ligue des Champions et la Supercoupe ; 0,5 pour les autres coupes ; 0,25 pour les sélections
-  (`category = 'world'`). La note de saison est la moyenne **pondérée** des notes de matchs
-  (`weightedMean` dans `ratings.ts`) : un match de sélection ne pèse qu'un quart. Une compétition
-  sans saison n'est pas chargée (`listSeasons` en pré-contrôle), donc activer une coupe ne coûte
-  rien tant qu'elle n'a pas de matchs.
+  (`category = 'world'`) ; 0,1 pour le Week-end Challenge, qui change de formule à chaque édition.
+  La note de saison est la moyenne **pondérée** des notes de matchs (`weightedMean` dans
+  `ratings.ts`). Une compétition sans saison n'est pas chargée (`listSeasons` en pré-contrôle), donc
+  activer une coupe ne coûte rien tant qu'elle n'a pas de matchs.
+- `seed_matches` (Ballon d'Or) est figé à l'ouverture de l'édition : la liste et la superposition
+  affichent donc le total **vivant** de `csf_ballon_dor_candidate_stats` (toutes compétitions
+  pesées) quand il existe, et retombent sur la graine sinon.
 - La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
   gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
   moyenne / écart en pied.

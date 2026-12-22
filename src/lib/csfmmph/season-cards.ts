@@ -1,12 +1,12 @@
-import type { LineupCandidate } from './lineup';
+import { playerKey, type LineupCandidate } from './lineup';
 import type { RankMove } from './rating-moves';
 import type { LineupSlot } from './championship-view';
 import { preferredRole } from './ratings';
 import { CSF_BUCKETS, csfPublicUrl } from './storage';
 
 /**
- * Données des deux images de la saison : le onze des cinq ligues réunies et le
- * classement des vingt meilleures notes. Rendues en PNG par `next/og`.
+ * Données des deux images de la saison : l'onze officiel (tous les championnats
+ * réunis) et le classement des vingt meilleures notes. Rendues par `next/og`.
  */
 export const SEASON_XI_CARD_SIZE = { width: 1080, height: 1350 };
 export const TOP_PLAYERS_CARD_SIZE = { width: 1080, height: 1350 };
@@ -59,7 +59,7 @@ export function topPlayersCardRows(
   moves?: Map<string, RankMove>,
 ): TopPlayersCardRow[] {
   return candidates.slice(0, limit).map((candidate, index) => {
-    const move = moves?.get(candidate.participationId) ?? null;
+    const move = moves?.get(playerKey(candidate)) ?? null;
     return {
       rank: index + 1,
       name: candidate.name,

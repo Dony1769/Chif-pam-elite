@@ -15,8 +15,8 @@ import { formatRating } from '@/lib/csfmmph/ratings';
 import { loadSeasonXi } from '@/server/csfmmph/season-xi';
 
 export const metadata: Metadata = {
-  title: 'Onze de la saison',
-  description: 'La crème de la crème : le onze type des cinq championnats principaux de la CSFMMPH, établi sur les notes de la saison.',
+  title: 'Onze de la saison (Officiel)',
+  description: 'Le onze officiel de la CSFMMPH : tous les matchs officiels de la saison comptés, des cinq ligues à la Ligue des Champions, établis sur les notes.',
 };
 
 export default async function SeasonXiPage() {
@@ -28,9 +28,9 @@ export default async function SeasonXiPage() {
   return (
     <>
       <PageHero
-        eyebrow="La crème de la crème"
+        eyebrow="Officiel"
         title="Onze de la saison."
-        description="Les cinq championnats principaux réunis : un seul 4-3-3, établi sur les notes de la saison. Chaque note vient du résultat et, quand ils sont relevés, des tirs, de la possession, des passes, des fautes et des hors-jeu."
+        description="Tous les matchs officiels de la saison comptent : les cinq ligues et la Ligue des Champions pèsent plein, les coupes la moitié, les sélections un quart, le Week-end Challenge un dixième. Chaque championnat compose son onze, puis les lignes se comparent entre championnats."
         breadcrumbs={[{ label: 'Onze de la saison' }]}
         actions={(
           <>
@@ -40,7 +40,7 @@ export default async function SeasonXiPage() {
             <ShareLinks
               url={csfAbsoluteUrl('/csfmmph/onze-de-la-saison')}
               title="CSFMMPH — Onze de la saison"
-              text="La crème de la crème des cinq championnats CSFMMPH."
+              text="L’onze officiel de la saison CSFMMPH."
               label="Partager"
             />
           </>
@@ -53,14 +53,17 @@ export default async function SeasonXiPage() {
       ) : (
         <>
           <section className="csf-section" data-csf-tour="season-xi">
-            <SectionHead kicker={`4-3-3 · ${filled}/11`} title="Le onze des cinq ligues" />
+            <SectionHead kicker={`4-3-3 · ${filled}/11`} title="L’onze de la saison (Officiel)" />
             <Lineup slots={slots} />
             <Bench slots={bench} />
             <p className="csf-ch-note csf-ch-note--muted">
-              Seuls les players à 6 de moyenne ou plus y entrent. Chaque ligue compose d’abord son
-              onze, puis les lignes se comparent entre ligues : gardien contre gardiens, défenseurs
-              contre défenseurs, milieux contre milieux, attaquants contre attaquants. Aucune ligue
-              n’a de quota, une même ligue peut donc en placer trois ou quatre.
+              Seuls les players à 6 de moyenne ou plus y entrent. Chaque championnat compose d’abord
+              son onze — les cinq ligues, la Ligue des Champions, les coupes et les sélections —,
+              puis les lignes se comparent entre championnats : gardien contre gardiens, défenseurs
+              contre défenseurs, milieux contre milieux, attaquants contre attaquants. Aucun
+              championnat n’a de quota, un même championnat peut donc en placer trois ou quatre.
+              Un player n’y figure qu’une fois, même s’il joue la Ligue des Champions en plus de sa
+              ligue ; ses matchs des deux compétitions comptent dans sa note.
             </p>
           </section>
 
@@ -74,7 +77,7 @@ export default async function SeasonXiPage() {
           </section>
 
           <section className="csf-section">
-            <SectionHead kicker="Par championnat" title="Les ligues réunies" />
+            <SectionHead kicker="Par championnat" title="Les championnats réunis" />
             <div className="csf-grid">
               {blocks.map((block) => {
                 const leagueCandidates = lineupCandidates(block.matches);

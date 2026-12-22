@@ -1,5 +1,5 @@
 import type { ChampionshipMatch } from './championship-view';
-import { lineupCandidates } from './lineup';
+import { lineupCandidates, playerKey } from './lineup';
 
 /** Taille du classement affiché : au-delà, un mouvement ne se voit plus. */
 const TOP_PLAYERS_LIMIT = 20;
@@ -82,23 +82,23 @@ export function computeRatingMoves(
   if (stamps.length === 0) return { ready: false, cutoff: null, moves: new Map() };
 
   const current = lineupCandidates(matches);
-  const currentTop = current.slice(0, limit).map((candidate) => candidate.participationId).join('|');
+  const currentTop = current.slice(0, limit).map((candidate) => playerKey(candidate)).join('|');
 
   for (let step = 1; step <= Math.min(stamps.length, maxSteps); step += 1) {
     const cutoff = stamps[stamps.length - step];
     const before = matches.filter((match) => Boolean(match.validatedAt) && (match.validatedAt as string) < cutoff);
     const previous = lineupCandidates(before);
-    const previousTop = previous.slice(0, limit).map((candidate) => candidate.participationId).join('|');
+    const previousTop = previous.slice(0, limit).map((candidate) => playerKey(candidate)).join('|');
     if (previousTop === currentTop) continue;
-    if (!movesReady(previous.map((candidate) => candidate.participationId))) {
+    if (!movesReady(previous.map((candidate) => playerKey(candidate)))) {
       return { ready: false, cutoff, moves: new Map() };
     }
     return {
       ready: true,
       cutoff,
-      moves: rankMoves(current.map((candidate) => candidate.participationId), previous.map((candidate) => candidate.participationId)),
+      moves: rankMoves(current.map((candidate) => playerKey(candidate)), previous.map((candidate) => playerKey(candidate))),
     };
   }
 
-  return { ready: true, cutoff: stamps[stamps.length - 1], moves: rankMoves(current.map((c) => c.participationId), current.map((c) => c.participationId)) };
+  return { ready: true, cutoff: stamps[stamps.length - 1], moves: rankMoves(current.map(playerKey), current.map(playerKey)) };
 }

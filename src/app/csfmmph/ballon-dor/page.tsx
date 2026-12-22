@@ -52,16 +52,21 @@ export default async function BallonDorPage() {
     if (candidate.memberId) clubByMember.set(candidate.memberId, candidate.clubName);
   }
   const nomineesView = current
-    ? current.candidates.map((candidate) => ({
+    ? current.candidates.map((candidate) => {
+      const stats = nomineeStats.get(candidate.memberId) ?? null;
+      return {
         memberId: candidate.memberId,
         nickname: candidate.nickname,
         code: candidate.communityCode,
         club: clubByMember.get(candidate.memberId) ?? '—',
         rating: candidate.seedRating,
-        matches: candidate.seedMatches,
+        // Le nombre de matchs est celui de la saison entière : ligue, Ligue des
+        // Champions et coupes réunies. `seedMatches` est la photo de l'ouverture.
+        matches: stats?.matches ?? candidate.seedMatches,
         rank: candidate.seedRank,
-        stats: nomineeStats.get(candidate.memberId) ?? null,
-      }))
+        stats,
+      };
+    })
     : [];
 
   return (

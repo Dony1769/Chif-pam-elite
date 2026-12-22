@@ -584,6 +584,8 @@ export type LineupRole = 'GK' | 'DEF' | 'MID' | 'ATT';
 
 export type LineupPlayer = {
   participationId: string;
+  /** Membre du player : un membre peut avoir plusieurs participations (ligue, LdC). */
+  memberId?: string | null;
   name: string;
   code: string;
   clubName: string | null;

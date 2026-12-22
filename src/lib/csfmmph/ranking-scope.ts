@@ -8,22 +8,29 @@ type ChampionshipLike = {
 };
 
 /**
- * Poids d'un championnat dans le classement des vingt meilleures notes.
+ * Poids d'un championnat dans le classement des notes.
  *
  * Une note de saison est la moyenne pondérée des notes de matchs : un match de
- * Supercoupe compte autant qu'un match de ligue, un match de sélection ne pèse
- * qu'un quart. Le barrage est exclu (poids 0) — il ne sert qu'à désigner les
- * qualifiés de la Ligue des Champions.
+ * Supercoupe compte autant qu'un match de ligue, une coupe la moitié, un match
+ * de sélection un quart, et le Week-end Challenge un dixième. Le barrage est
+ * exclu (poids 0) — il ne sert qu'à désigner les qualifiés de la Ligue des
+ * Champions.
  */
 export const RANKING_WEIGHT = {
   core: 1,
   cup: 0.5,
   world: 0.25,
+  /** Le Week-end Challenge change de formule à chaque édition : il pèse peu. */
+  light: 0.1,
   excluded: 0,
 } as const;
 
 function isSupercup(championship: ChampionshipLike): boolean {
   return `${championship.name ?? ''} ${championship.slug ?? ''}`.toLowerCase().includes('supercoupe');
+}
+
+function isWeekendChallenge(championship: ChampionshipLike): boolean {
+  return `${championship.name ?? ''} ${championship.slug ?? ''}`.toLowerCase().includes('week-end');
 }
 
 export function rankingWeight(championship: ChampionshipLike): number {
@@ -32,6 +39,7 @@ export function rankingWeight(championship: ChampionshipLike): number {
   if (isMainChampionship(championship)) return RANKING_WEIGHT.core;
   if (championship.category === 'world') return RANKING_WEIGHT.world;
   if (isSupercup(championship)) return RANKING_WEIGHT.core;
+  if (isWeekendChallenge(championship)) return RANKING_WEIGHT.light;
   if (championship.category === 'special') return RANKING_WEIGHT.cup;
   return RANKING_WEIGHT.excluded;
 }

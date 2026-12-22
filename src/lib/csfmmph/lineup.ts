@@ -1,4 +1,10 @@
-import type { ChampionshipMatch, LineupPlayer, LineupRole, LineupSlot } from './championship-view';
+import type {
+  ChampionshipMatch,
+  ChampionshipSide,
+  LineupPlayer,
+  LineupRole,
+  LineupSlot,
+} from './championship-view';
 import {
   matchRating,
   preferredRole,
@@ -90,35 +96,62 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
   return rows;
 }
 
+/**
+ * Identité d'un player. Un membre peut porter plusieurs participations dans la
+ * même saison — la sienne et celle de la Ligue des Champions : les notes, les
+ * matchs et le banc se comptent donc par membre, jamais par participation.
+ */
+export function playerKey(player: { memberId?: string | null; participationId: string }): string {
+  return player.memberId ?? player.participationId;
+}
+
 /** Agrège les notes d'un ensemble de matchs en candidats au onze. */
 export function lineupCandidates(matches: ChampionshipMatch[], matchday?: number | null): LineupCandidate[] {
   const rows = ratedMatchesOf(matches, matchday);
-  const byPlayer = new Map<string, { rows: RatedMatch[]; identity: ChampionshipMatch['home'] }>();
+  const byPlayer = new Map<string, { rows: RatedMatch[]; sides: Map<string, ChampionshipSide> }>();
+  const keyOf = new Map<string, string>();
 
   for (const match of matches) {
     if (matchday !== undefined && matchday !== null && match.matchday !== matchday) continue;
     for (const side of [match.home, match.away]) {
       if (!side) continue;
-      const entry = byPlayer.get(side.participationId) ?? { rows: [], identity: side };
-      byPlayer.set(side.participationId, entry);
+      const key = playerKey(side);
+      keyOf.set(side.participationId, key);
+      const entry = byPlayer.get(key) ?? { rows: [], sides: new Map() };
+      entry.sides.set(side.participationId, side);
+      byPlayer.set(key, entry);
     }
   }
 
   for (const row of rows) {
-    const entry = byPlayer.get(row.participationId);
+    const entry = byPlayer.get(keyOf.get(row.participationId) ?? row.participationId);
     if (entry) entry.rows.push(row);
   }
 
   const candidates: LineupCandidate[] = [];
-  for (const [participationId, entry] of byPlayer) {
+  for (const entry of byPlayer.values()) {
     if (entry.rows.length === 0) continue;
+    // La fiche retenue est la participation où le player a joué le plus de
+    // matchs : c'est son club de la saison, pas celui d'une coupe.
+    const played = new Map<string, number>();
+    for (const row of entry.rows) played.set(row.participationId, (played.get(row.participationId) ?? 0) + 1);
+    let identity: ChampionshipSide | null = null;
+    let best = -1;
+    for (const [participationId, side] of entry.sides) {
+      const count = played.get(participationId) ?? 0;
+      if (count > best) {
+        best = count;
+        identity = side;
+      }
+    }
+    const participationId = identity?.participationId ?? entry.rows[0].participationId;
     candidates.push({
       participationId,
-      memberId: entry.identity?.memberId ?? null,
-      name: entry.identity?.nickname ?? participationId,
-      code: entry.identity?.code ?? '',
-      clubName: entry.identity?.clubName ?? null,
-      logoPath: entry.identity?.logoPath ?? null,
+      memberId: identity?.memberId ?? null,
+      name: identity?.nickname ?? participationId,
+      code: identity?.code ?? '',
+      clubName: identity?.clubName ?? null,
+      logoPath: identity?.logoPath ?? null,
       goals: entry.rows.reduce((total, row) => total + row.goalsFor, 0),
       conceded: entry.rows.reduce((total, row) => total + row.goalsAgainst, 0),
       cleanSheets: entry.rows.filter((row) => row.goalsAgainst === 0).length,
@@ -131,6 +164,7 @@ export function lineupCandidates(matches: ChampionshipMatch[], matchday?: number
 function toPlayer(candidate: LineupCandidate): LineupPlayer {
   return {
     participationId: candidate.participationId,
+    memberId: candidate.memberId,
     name: candidate.name,
     code: candidate.code,
     clubName: candidate.clubName,
@@ -164,31 +198,30 @@ export function buildXi(
   const scored = scoredCandidates(candidates, options?.minRating ?? 0);
   if (scored.length === 0) return slots;
 
-  const leaderId = scored.reduce(
+  const leaderId = playerKey(scored.reduce(
     (best, entry) => (entry.candidate.summary.average > best.candidate.summary.average ? entry : best),
     scored[0],
-  ).candidate.participationId;
-  const limitFor = (participationId: string) =>
-    (participationId === leaderId ? Math.max(1, maxPerPlayer) : 1);
+  ).candidate);
+  const limitFor = (key: string) => (key === leaderId ? Math.max(1, maxPerPlayer) : 1);
 
   fillSlots(slots, scored, new Map(), limitFor);
   return slots;
 }
 
 /**
- * Onze des ligues réunies : chaque ligue compose d'abord son onze, puis les
- * lignes se comparent entre ligues — gardien contre gardiens, défenseurs contre
- * défenseurs, milieux contre milieux, attaquants contre attaquants.
+ * Onze de la saison : chaque championnat compose d'abord son onze, puis les
+ * lignes se comparent entre championnats — gardien contre gardiens, défenseurs
+ * contre défenseurs, milieux contre milieux, attaquants contre attaquants.
  *
- * Le onze d'une ligue n'a pas de banc : son meilleur player y comble la place
- * restée vide et apparaît donc deux fois. Ce doublon est un bouche-trou, pas un
- * second poste — ici chaque joueur n'est retenu qu'une fois, au poste qu'il
- * occupe vraiment, et les autres joueurs partent au banc (`buildBench`). Sans
- * cela, l'attaquant déplacé en défense par le doublon perdrait sa place dans la
- * comparaison des attaquants.
+ * Le onze d'un championnat n'a pas de banc : son meilleur player y comble la
+ * place restée vide et apparaît donc deux fois. Ce doublon est un bouche-trou,
+ * pas un second poste — ici chaque player n'est retenu qu'une fois, au poste
+ * qu'il occupe vraiment, et les autres partent au banc (`buildBench`).
  *
- * Aucun quota par ligue : une ligue qui domine une ligne y place deux ou trois
- * joueurs.
+ * Un membre porte une participation par compétition : la Ligue des Champions
+ * ajoute donc une fiche au même joueur. Les fiches sont fusionnées par membre,
+ * et la meilleure des deux sert à la comparaison. Aucun quota par championnat :
+ * un championnat qui domine une ligne y place deux ou trois joueurs.
  */
 export function buildCombinedXi(
   pools: LineupCandidate[][],
@@ -198,25 +231,30 @@ export function buildCombinedXi(
   const slots = emptySlots();
   const scoredById = new Map<string, ScoredCandidate>();
   const placedByRole = new Map<LineupRole, string[]>();
-  const placedIds = new Set<string>();
 
   for (const pool of pools) {
     for (const entry of scoredCandidates(pool, minRating)) {
-      scoredById.set(entry.candidate.participationId, entry);
+      const key = playerKey(entry.candidate);
+      const current = scoredById.get(key);
+      if (!current || entry.candidate.summary.average > current.candidate.summary.average) {
+        scoredById.set(key, entry);
+      }
     }
     for (const slot of buildXi(pool, { minRating })) {
-      const participationId = slot.player?.participationId;
-      if (!participationId || placedIds.has(participationId)) continue;
-      placedIds.add(participationId);
+      const key = slot.player ? playerKey(slot.player) : null;
+      if (!key) continue;
       const placed = placedByRole.get(slot.role) ?? [];
-      placed.push(participationId);
+      if (!placed.includes(key)) placed.push(key);
       placedByRole.set(slot.role, placed);
     }
   }
 
+  // Une seule place par player, même s'il figure dans plusieurs onzes.
+  const chosen = new Set<string>();
   for (const role of PICK_ORDER) {
     const line = (placedByRole.get(role) ?? [])
-      .map((participationId) => scoredById.get(participationId))
+      .filter((key) => !chosen.has(key))
+      .map((key) => scoredById.get(key))
       .filter((entry): entry is ScoredCandidate => Boolean(entry))
       .sort((left, right) =>
         roleScoreOf(right, role) - roleScoreOf(left, role)
@@ -225,6 +263,7 @@ export function buildCombinedXi(
     const targets = slots.filter((slot) => slot.role === role);
     line.slice(0, targets.length).forEach((entry, index) => {
       targets[index].player = toPlayer(entry.candidate);
+      chosen.add(playerKey(entry.candidate));
     });
   }
 
@@ -270,7 +309,7 @@ export function buildBench(
 
   const taken = new Set(options?.used ?? []);
   const available = scoredCandidates(candidates, options?.minRating ?? 0)
-    .filter((entry) => !taken.has(entry.candidate.participationId));
+    .filter((entry) => !taken.has(playerKey(entry.candidate)));
   if (available.length === 0) return slots;
 
   const byStrength = (left: ScoredCandidate, right: ScoredCandidate) =>
@@ -328,18 +367,18 @@ function fillSlots(
   slots: LineupSlot[],
   scored: ScoredCandidate[],
   used: Map<string, number>,
-  limitFor: (participationId: string) => number,
+  limitFor: (key: string) => number,
 ): void {
   const take = (role: LineupRole, strict: boolean): void => {
     for (const slot of slots.filter((candidate) => candidate.role === role && !candidate.player)) {
       const pool = scored
-        .filter((entry) => (used.get(entry.candidate.participationId) ?? 0) < limitFor(entry.candidate.participationId))
+        .filter((entry) => (used.get(playerKey(entry.candidate)) ?? 0) < limitFor(playerKey(entry.candidate)))
         .filter((entry) => (strict ? entry.bestRole === role : true))
         .sort((left, right) => roleScoreOf(right, role) - roleScoreOf(left, role));
       const pick = pool[0];
       if (!pick) return;
       slot.player = toPlayer(pick.candidate);
-      used.set(pick.candidate.participationId, (used.get(pick.candidate.participationId) ?? 0) + 1);
+      used.set(playerKey(pick.candidate), (used.get(playerKey(pick.candidate)) ?? 0) + 1);
     }
   };
 

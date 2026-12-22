@@ -364,7 +364,7 @@ function SeasonXiCard({ season, rows, bench }: SeasonXiCardProps) {
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <div style={{ display: 'flex', fontSize: 15, letterSpacing: 6, fontWeight: 900, color: 'rgba(29, 19, 3, 0.72)' }}>
-          CSFMMPH · LES CINQ LIGUES RÉUNIES
+          CSFMMPH · SAISON OFFICIELLE
         </div>
         <div style={{ display: 'flex', marginTop: 8, fontSize: 86, fontWeight: 900, letterSpacing: -2.5, lineHeight: 1 }}>
           ONZE DE LA SAISON

@@ -5,6 +5,7 @@ import {
   buildXi,
   buildXiFromMatches,
   lineupCandidates,
+  playerKey,
   ratedMatchesOf,
   type LineupCandidate,
 } from '@/lib/csfmmph/lineup';
@@ -115,6 +116,83 @@ describe('ratedMatchesOf', () => {
     })]);
     expect(withStats[0].rating).toBeGreaterThan(bare[0].rating);
     expect(withStats[0].hasStats).toBe(true);
+  });
+});
+
+describe('un membre, plusieurs participations', () => {
+  const side = (participationId: string, memberId: string, nickname: string) => ({
+    participationId,
+    memberId,
+    name: nickname,
+    nickname,
+    code: `CSF-${memberId}`,
+    clubName: null,
+    logoPath: null,
+  });
+
+  const leagueMatch = (id: string, homeScore: number, awayScore: number): ChampionshipMatch => match({
+    id,
+    home: side('p-league', 'M1', 'RMD'),
+    away: side('p-rival', 'M2', 'Rival'),
+    homeScore,
+    awayScore,
+  });
+
+  const cupMatch = (id: string, homeScore: number, awayScore: number): ChampionshipMatch => match({
+    id,
+    home: side('p-cup', 'M1', 'RMD'),
+    away: side('p-cup-rival', 'M3', 'Rival'),
+    homeScore,
+    awayScore,
+  });
+
+  it('additionne les matchs de la ligue et de la Ligue des Champions', () => {
+    const candidates = lineupCandidates([
+      leagueMatch('l1', 2, 0),
+      leagueMatch('l2', 1, 0),
+      leagueMatch('l3', 3, 1),
+      cupMatch('c1', 0, 1),
+    ]);
+    const rmd = candidates.filter((candidate) => candidate.memberId === 'M1');
+    expect(rmd).toHaveLength(1);
+    expect(rmd[0].summary.matches).toBe(4);
+    // La fiche retenue est celle où il a joué le plus de matchs.
+    expect(rmd[0].participationId).toBe('p-league');
+    expect(rmd[0].summary.ratedMatches).toBe(4);
+  });
+
+  it('pondère chaque match selon son championnat', () => {
+    const weighted = lineupCandidates([
+      leagueMatch('l1', 2, 0),
+      leagueMatch('l2', 1, 0),
+      leagueMatch('l3', 3, 1),
+      { ...cupMatch('w1', 0, 4), weight: 0.1 },
+    ]).find((candidate) => candidate.memberId === 'M1');
+    const plain = lineupCandidates([
+      leagueMatch('l1', 2, 0),
+      leagueMatch('l2', 1, 0),
+      leagueMatch('l3', 3, 1),
+      cupMatch('w1', 0, 4),
+    ]).find((candidate) => candidate.memberId === 'M1');
+    expect(weighted && plain).toBeTruthy();
+    expect(weighted!.summary.average).toBeGreaterThan(plain!.summary.average);
+  });
+
+  it('donne la même clé au joueur quelle que soit sa participation', () => {
+    expect(playerKey({ memberId: 'M1', participationId: 'p-league' }))
+      .toBe(playerKey({ memberId: 'M1', participationId: 'p-cup' }));
+    expect(playerKey({ memberId: null, participationId: 'p1' })).toBe('p1');
+  });
+
+  it('ne met pas au banc un titulaire qui porte une autre participation', () => {
+    const bench = buildBench([
+      { ...profile('p-cup', { average: 7.4, ...LINE_PROFILE.ATT }), memberId: 'M1' },
+      { ...profile('p2', { average: 7.1, ...LINE_PROFILE.MID }), memberId: 'M2' },
+      { ...profile('p3', { average: 6.9, ...LINE_PROFILE.DEF }), memberId: 'M3' },
+    ], { minRating: 6, used: ['M1'] });
+    const placed = bench.flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
+    expect(placed).not.toContain('p-cup');
+    expect(placed).toEqual(expect.arrayContaining(['p2', 'p3']));
   });
 });
 
@@ -269,6 +347,22 @@ describe('buildCombinedXi', () => {
     const slots = buildCombinedXi([league('a', 7), league('b', 6.5)], { minRating: 6 });
     const filled = placed(slots);
     expect(new Set(filled).size).toBe(filled.length);
+  });
+
+  it('ne place qu’une fois un player engagé dans deux compétitions', () => {
+    // Le même membre porte une participation en ligue et une en Ligue des
+    // Champions : son nom ne doit apparaître qu'une fois dans l'onze.
+    const withMember = (pool: LineupCandidate[], memberId: string) => pool.map((candidate) => (
+      candidate.participationId.endsWith('GK0') ? { ...candidate, memberId } : candidate
+    ));
+    const slots = buildCombinedXi([
+      withMember(league('a', 6.6), 'M-GK'),
+      withMember(league('ldc', 7.4), 'M-GK'),
+    ], { minRating: 6 });
+    const keepers = slots.filter((slot) => slot.role === 'GK' && slot.player);
+    expect(keepers).toHaveLength(1);
+    // La meilleure fiche des deux sert à la comparaison.
+    expect(keepers[0].player?.participationId).toBe('ldc-GK0');
   });
 
   it('ne laisse pas le doublon d’une ligue déplacer un spécialiste', () => {

@@ -9,7 +9,7 @@ export function SeasonXiShare({ season }: { season?: string | null }) {
     <ShareImage
       buttonLabel="Partager le onze en image"
       dialogTitle="Partager le onze de la saison"
-      subtitle="Les cinq ligues réunies · image prête à envoyer"
+      subtitle="Tous les matchs officiels · image prête à envoyer"
       hint="Un seul 4-3-3, établi sur les notes des matchs validés. Les postes non pourvus restent visibles."
       filename={seasonXiCardFilename(season)}
       srcFor={(version) => seasonXiCardPath(version)}

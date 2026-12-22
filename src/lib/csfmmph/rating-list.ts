@@ -1,4 +1,4 @@
-import type { LineupCandidate } from './lineup';
+import { playerKey, type LineupCandidate } from './lineup';
 import { coverageLabel, preferredRole } from './ratings';
 import type { RankMove } from './rating-moves';
 
@@ -38,7 +38,7 @@ export function ratingRows(
     matches: candidate.summary.matches,
     rating: Number(candidate.summary.average.toFixed(2)),
     coverage: coverageLabel(candidate.summary),
-    move: moves?.get(candidate.participationId)?.delta ?? null,
+    move: moves?.get(playerKey(candidate))?.delta ?? null,
     moveTracked: Boolean(moves),
   }));
 }

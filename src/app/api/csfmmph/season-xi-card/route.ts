@@ -4,7 +4,7 @@ import { loadSeasonXi } from '@/server/csfmmph/season-xi';
 
 export const runtime = 'nodejs';
 
-/** Onze de la saison (cinq ligues réunies) en PNG, prêt à partager. */
+/** Onze officiel de la saison en PNG, prêt à partager. */
 export async function GET() {
   const { blocks, slots, bench } = await loadSeasonXi();
   const rows = xiCardRows(slots);
