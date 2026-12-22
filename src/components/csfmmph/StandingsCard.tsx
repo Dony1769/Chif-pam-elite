@@ -438,9 +438,9 @@ function GroupRow({ row }: { row: StandingsCardGroup['rows'][number] }) {
       <Crest src={row.logo} name={row.name} size={26} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, marginLeft: 9 }}>
         <span style={{ fontSize: 19, fontWeight: 800, color: row.status === 'qualified' ? '#ffe9b0' : '#e7eefb' }}>
-          {clamp(row.name, 14)}
+          {clamp(row.name, 17)}
         </span>
-        {row.club ? <span style={{ fontSize: 12, color: MUTED, marginTop: 1 }}>{clamp(row.club, 18)}</span> : null}
+        {row.club ? <span style={{ fontSize: 12, color: MUTED, marginTop: 1 }}>{clamp(row.club, 24)}</span> : null}
       </div>
       {GROUP_COLUMNS.map((column) => (
         <span

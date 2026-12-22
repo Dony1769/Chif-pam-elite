@@ -71,6 +71,9 @@ export async function GET(request: Request) {
     };
   } else if (variant === 'bracket') {
     const rounds = standingsCardBracket(data.matches);
+    if (rounds.length === 0) {
+      return new Response('Aucun tableau final pour cette saison.', { status: 404 });
+    }
     const logos = await inlineImageUrls(
       rounds.flatMap((round) => round.ties.flatMap((tie) => [tie.home.logo, tie.away.logo]))
         .filter((logo): logo is string => Boolean(logo)),
