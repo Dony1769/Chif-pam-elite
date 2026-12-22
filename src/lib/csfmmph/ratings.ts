@@ -220,11 +220,16 @@ export type LineupRoleScore = { role: 'GK' | 'DEF' | 'MID' | 'ATT'; score: numbe
 export function roleScores(summary: PlayerRatingSummary): LineupRoleScore[] {
   if (summary.ratedMatches === 0) return [];
   const rating = summary.average;
+  // Le même poids de note dans chaque poste : le classement des postes ne
+  // change pas, seule la comparaison entre joueurs d'un même poste en dépend.
+  // À 1,2, la note passe devant le profil — un 6,6 équilibré devance un 6,0
+  // taillé pour le poste — sans que le profil devienne décoratif.
+  const note = rating * 1.2;
   return [
-    { role: 'GK', score: summary.defence * 1.8 + rating * 0.4 },
-    { role: 'DEF', score: summary.defence * 1.6 + summary.control * 0.3 + rating * 0.4 },
-    { role: 'MID', score: summary.control * 1.6 + summary.attack * 0.3 + rating * 0.4 },
-    { role: 'ATT', score: summary.attack * 2.0 + rating * 0.4 },
+    { role: 'GK', score: summary.defence * 1.8 + note },
+    { role: 'DEF', score: summary.defence * 1.6 + summary.control * 0.3 + note },
+    { role: 'MID', score: summary.control * 1.6 + summary.attack * 0.3 + note },
+    { role: 'ATT', score: summary.attack * 2.0 + note },
   ];
 }
 

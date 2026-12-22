@@ -284,6 +284,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/lib/csfmmph/ratings.ts` porte le barème : résultat 40 %, tirs/possession/passes/
   défense/discipline pour le reste. Une statistique absente prend la valeur neutre du
   championnat, donc un club sans relevés n'est ni récompensé ni puni.
+- Score de poste (`roleScores`) : `axe du poste + note × 1,2`. La note pèse devant le profil —
+  un 6,6 équilibré devance un 6,0 taillé pour le poste — et le profil départage à note proche.
+  Le poids de la note est le même dans les quatre postes : le poste naturel d'un joueur ne
+  change pas quand on retouche ce coefficient.
 - `src/lib/csfmmph/lineup.ts` construit le 4-3-3 **sur les notes** : chaque joueur rejoint
   son meilleur poste, les postes libres acceptent les profils proches, et un onze de la
   saison ne duplique jamais un joueur (poste vide plutôt que doublon).

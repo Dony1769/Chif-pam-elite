@@ -363,6 +363,26 @@ describe('poste de repli', () => {
   });
 });
 
+describe('barème des postes', () => {
+  it('fait passer la note avant la spécialité du poste', () => {
+    // 6,0 taillé pour le milieu contre 6,6 plus équilibré : le second joue.
+    const specialist = profile('specialist', { average: 6, attack: 0.1, control: 0.99, defence: 0.3 });
+    const allround = profile('allround', { average: 6.6, attack: 0.5, control: 0.6, defence: 0.5 });
+    const slots = buildXi([specialist, allround], { minRating: 6 });
+    const mids = slots.filter((slot) => slot.role === 'MID' && slot.player).map((slot) => slot.player?.participationId);
+    // Le premier poste de milieu est celui du passage « poste strict ».
+    expect(mids[0]).toBe('allround');
+  });
+
+  it('garde le profil décisif à note égale', () => {
+    const specialist = profile('specialist', { average: 6.5, attack: 0.2, control: 0.9, defence: 0.4 });
+    const allround = profile('allround', { average: 6.5, attack: 0.4, control: 0.65, defence: 0.4 });
+    const slots = buildXi([specialist, allround], { minRating: 6 });
+    const mids = slots.filter((slot) => slot.role === 'MID' && slot.player).map((slot) => slot.player?.participationId);
+    expect(mids[0]).toBe('specialist');
+  });
+});
+
 describe('buildCombinedXi', () => {
   const league = (prefix: string, average: number): LineupCandidate[] => [
     ...line(prefix, 'GK', 1, average),
