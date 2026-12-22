@@ -1,4 +1,13 @@
-import { buildBench, buildXi, buildXiFromMatches, lineupCandidates, ratedMatchesOf } from '@/lib/csfmmph/lineup';
+import {
+  BENCH_SIZE,
+  buildBench,
+  buildCombinedXi,
+  buildXi,
+  buildXiFromMatches,
+  lineupCandidates,
+  ratedMatchesOf,
+  type LineupCandidate,
+} from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 
 function match(overrides: Partial<ChampionshipMatch> = {}): ChampionshipMatch {
@@ -26,6 +35,58 @@ function match(overrides: Partial<ChampionshipMatch> = {}): ChampionshipMatch {
 
 const ids = (slots: ReturnType<typeof buildXi>) =>
   slots.map((slot) => slot.player?.participationId ?? null);
+
+/** Profil brut : seuls la note et les trois axes décident du poste. */
+function profile(
+  id: string,
+  summary: Pick<LineupCandidate['summary'], 'average' | 'attack' | 'control' | 'defence'>,
+): LineupCandidate {
+  return {
+    participationId: id,
+    memberId: null,
+    name: id.toUpperCase(),
+    code: `CSF-${id}`,
+    clubName: null,
+    logoPath: null,
+    goals: 0,
+    conceded: 0,
+    cleanSheets: 0,
+    summary: {
+      participationId: id,
+      matches: 3,
+      ratedMatches: 3,
+      statsMatches: 3,
+      coverage: 1,
+      goalsPerMatch: 1,
+      concededPerMatch: 1,
+      cleanSheetRate: 0.33,
+      shotsOnTargetPerMatch: 4,
+      possession: 50,
+      passAccuracy: 75,
+      ...summary,
+    },
+  };
+}
+
+/** Profil type d'une ligne, pour qu'un joueur rejoigne bien le poste voulu. */
+const LINE_PROFILE = {
+  GK: { attack: 0.1, control: 0.2, defence: 0.95 },
+  DEF: { attack: 0.3, control: 0.8, defence: 0.95 },
+  MID: { attack: 0.3, control: 0.95, defence: 0.3 },
+  ATT: { attack: 0.95, control: 0.3, defence: 0.3 },
+} as const;
+
+function line(
+  prefix: string,
+  role: keyof typeof LINE_PROFILE,
+  count: number,
+  average: number,
+): LineupCandidate[] {
+  return Array.from({ length: count }, (_, index) => profile(`${prefix}-${role}${index}`, {
+    average: average - index * 0.05,
+    ...LINE_PROFILE[role],
+  }));
+}
 
 describe('ratedMatchesOf', () => {
   it('note les deux camps d’un match validé', () => {
@@ -167,6 +228,68 @@ describe('buildXi — duplication et seuil', () => {
   });
 });
 
+describe('buildCombinedXi', () => {
+  const league = (prefix: string, average: number): LineupCandidate[] => [
+    ...line(prefix, 'GK', 1, average),
+    ...line(prefix, 'DEF', 4, average - 0.1),
+    ...line(prefix, 'MID', 3, average - 0.2),
+    ...line(prefix, 'ATT', 3, average - 0.3),
+  ];
+
+  const placed = (slots: ReturnType<typeof buildCombinedXi>) =>
+    slots.flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
+
+  it('compare chaque ligne entre les ligues', () => {
+    const slots = buildCombinedXi([league('a', 6.2), league('b', 7)], { minRating: 6 });
+    const names = slots.flatMap((slot) => (slot.player ? [slot.player.name] : []));
+    expect(names).toHaveLength(11);
+    expect(names.every((name) => name.startsWith('B-'))).toBe(true);
+  });
+
+  it('laisse une ligue occuper toute une ligne quand elle la domine', () => {
+    const a = [
+      ...line('a', 'GK', 1, 6.2),
+      ...line('a', 'DEF', 4, 6.2),
+      ...line('a', 'MID', 3, 6.2),
+      ...line('a', 'ATT', 3, 6.9),
+    ];
+    const b = [
+      ...line('b', 'GK', 1, 6.8),
+      ...line('b', 'DEF', 4, 6.8),
+      ...line('b', 'MID', 3, 6.8),
+      ...line('b', 'ATT', 3, 6.2),
+    ];
+    const slots = buildCombinedXi([a, b], { minRating: 6 });
+    const attackers = slots.filter((slot) => slot.role === 'ATT').map((slot) => slot.player?.name);
+    expect(attackers).toEqual(['A-ATT0', 'A-ATT1', 'A-ATT2']);
+    expect(slots.find((slot) => slot.role === 'GK')?.player?.name).toBe('B-GK0');
+  });
+
+  it('ne donne jamais deux places au même joueur', () => {
+    const slots = buildCombinedXi([league('a', 7), league('b', 6.5)], { minRating: 6 });
+    const filled = placed(slots);
+    expect(new Set(filled).size).toBe(filled.length);
+  });
+
+  it('complète une ligne laissée vide par une autre ligue', () => {
+    const partial = [...line('a', 'GK', 1, 6.4), ...line('a', 'ATT', 2, 6.4)];
+    const slots = buildCombinedXi([partial, league('b', 6.8)], { minRating: 6 });
+    expect(placed(slots)).toHaveLength(11);
+    expect(slots.find((slot) => slot.role === 'GK')?.player?.name).toBe('B-GK0');
+  });
+
+  it('laisse les places libres quand aucune ligue ne fournit la ligne', () => {
+    const slots = buildCombinedXi([line('a', 'ATT', 3, 7)], { minRating: 6 });
+    expect(slots.filter((slot) => slot.player)).toHaveLength(3);
+    expect(slots.filter((slot) => slot.role === 'DEF' && slot.player)).toHaveLength(0);
+  });
+
+  it('applique le seuil de 6 de moyenne', () => {
+    const slots = buildCombinedXi([league('a', 5.5)], { minRating: 6 });
+    expect(slots.every((slot) => slot.player === null)).toBe(true);
+  });
+});
+
 describe('buildBench', () => {
   /** Seize joueurs qui gagnent par des écarts différents, plus un faire-valoir. */
   function wideRoster(): ChampionshipMatch[] {
@@ -182,10 +305,9 @@ describe('buildBench', () => {
   const xiIds = (slots: ReturnType<typeof buildXi>) =>
     slots.flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
 
-  it('propose cinq places : un gardien, un défenseur, un milieu, deux attaquants', () => {
-    const bench = buildBench(lineupCandidates(wideRoster()), { minRating: 6 });
-    expect(bench).toHaveLength(5);
-    expect(bench.map((slot) => slot.role)).toEqual(['GK', 'DEF', 'MID', 'ATT', 'ATT']);
+  it('propose toujours cinq places', () => {
+    expect(buildBench(lineupCandidates(wideRoster()), { minRating: 6 })).toHaveLength(BENCH_SIZE);
+    expect(buildBench([], { minRating: 6 })).toHaveLength(BENCH_SIZE);
   });
 
   it('remplit le banc quand l’effectif le permet', () => {
@@ -193,6 +315,43 @@ describe('buildBench', () => {
     const xi = buildXi(candidates, { minRating: 6 });
     const bench = buildBench(candidates, { minRating: 6, used: xiIds(xi) });
     expect(bench.filter((slot) => slot.player)).toHaveLength(5);
+  });
+
+  it('classe les remplaçants par note, la meilleure d’abord', () => {
+    const candidates = lineupCandidates(wideRoster());
+    const xi = buildXi(candidates, { minRating: 6 });
+    const bench = buildBench(candidates, { minRating: 6, used: xiIds(xi) });
+    const notes = bench.flatMap((slot) => (slot.player ? [slot.player.rating] : []));
+    expect(notes).toEqual([...notes].sort((left, right) => right - left));
+  });
+
+  it('ne réserve qu’une place de gardien, au meilleur gardien restant', () => {
+    const bench = buildBench([
+      profile('keeper-a', { average: 6.2, attack: 0.1, control: 0.2, defence: 0.95 }),
+      profile('keeper-b', { average: 6.4, attack: 0.1, control: 0.2, defence: 0.8 }),
+      profile('defender', { average: 6.1, attack: 0.5, control: 0.5, defence: 0.5 }),
+    ], { minRating: 6 });
+
+    const keepers = bench.filter((slot) => slot.role === 'GK' && slot.player);
+    expect(keepers).toHaveLength(1);
+    expect(keepers[0].player?.participationId).toBe('keeper-a');
+    // Mieux noté, mais second gardien : il ne prend pas une place de champ.
+    expect(bench.some((slot) => slot.player?.participationId === 'keeper-b')).toBe(false);
+  });
+
+  it('fait passer la note avant la place de gardien', () => {
+    // Profil réel (RMD) : un club qui encaisse peu sans produire de jeu, gardien
+    // et défenseur à égalité de score, face à un gardien de couverture.
+    const bench = buildBench([
+      profile('keeper', { average: 6, attack: 0.1, control: 0.2, defence: 0.95 }),
+      profile('rmd', { average: 6.6, attack: 0.538, control: 0.5333333333333333, defence: 0.8 }),
+      profile('mid', { average: 6.1, attack: 0.3, control: 0.9, defence: 0.3 }),
+    ], { minRating: 6 });
+
+    expect(bench[0].player?.participationId).toBe('rmd');
+    expect(bench[0].role).toBe('DEF');
+    expect(bench[0].label).toBe('Défenseur');
+    expect(bench.findIndex((slot) => slot.role === 'GK')).toBeGreaterThan(0);
   });
 
   it('ne met jamais un titulaire sur le banc', () => {
@@ -217,7 +376,7 @@ describe('buildBench', () => {
 
   it('laisse des places vides plutôt que d’inventer un joueur', () => {
     const bench = buildBench(lineupCandidates([match()]), { minRating: 6 });
-    expect(bench).toHaveLength(5);
+    expect(bench).toHaveLength(BENCH_SIZE);
     expect(bench.filter((slot) => slot.player).length).toBeLessThan(5);
   });
 });

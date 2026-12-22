@@ -389,11 +389,21 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit les cinq ligues principales : la page
   `/csfmmph/onze-de-la-saison` et l'image lisent la même donnée, elles ne peuvent pas diverger.
-- Le banc : `buildBench` (`src/lib/csfmmph/lineup.ts`) choisit **cinq** remplaçants après le onze
-  (1 gardien, 1 défenseur, 1 milieu, 2 attaquants), avec les mêmes notes de poste, le seuil de 6,0
-  et l'interdiction de reprendre un titulaire (`used`). Une place sans candidat reste vide.
-  Affiché par `Bench.tsx` sous le terrain, et en pastilles sur `SeasonXiCard` (libellés `Défenseur`
-  / `Milieu` / `Attaquant` mappés par `roleCode`).
+- Le banc : `buildBench` (`src/lib/csfmmph/lineup.ts`) choisit **cinq** remplaçants après le onze,
+  avec le seuil de 6,0 et l'interdiction de reprendre un titulaire (`used`). C'est un **classement,
+  pas une seconde composition** : les quatre places de champ vont aux meilleures notes restantes et
+  le rail s'affiche par note décroissante. Un gardien occupe **au plus une** place, celle du meilleur
+  gardien restant (score de gardien) ; les autres gardiens n'y figurent pas, sinon les profils
+  défensifs — majoritaires — évinceraient tout le monde de champ. Chaque carte porte le poste réel du
+  joueur (`preferredRole`), jamais celui de la place. Une place sans candidat reste vide.
+  Affiché par `Bench.tsx` sous le terrain, et en pastilles sur `SeasonXiCard` (libellés `Gardien` /
+  `Défenseur` / `Milieu` / `Attaquant` mappés par `roleCode`).
+- `preferredRole` tranche l'égalité exacte gardien/défenseur en faveur du champ : un club qui encaisse
+  peu sans produire de jeu obtient les deux mêmes scores, et le gardien ne doit pas monopoliser
+  l'unique place. C'est une décision d'**affichage et de banc** : `buildXi` garde son propre
+  `bestRole` (l'argmax, gardien d'abord), donc le onze ne bouge pas. Conséquence assumée : le onze
+  remplit ses lignes au poste strict, un joueur classé gardien n'entre pas dans le tour défenseur
+  même si son score défensif dépasse celui d'un titulaire (cas RMD, 6,6 sur le banc).
 - Deux cartes PNG via `next/og` : `SeasonXiCard` (le 4-3-3 des cinq ligues, postes libres visibles)
   et `TopPlayersCard` (les vingt meilleures notes, deux colonnes). Routes `/api/csfmmph/season-xi-card`
   et `/api/csfmmph/top-players-card`, `noindex`, cache 120 s.
@@ -598,9 +608,12 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - L'onze type attribue les postes par performance. Dans un championnat (journée et saison),
   `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste. Il ne compte que
   la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
-- Le onze des cinq ligues réunies (`/csfmmph/onze-de-la-saison`) exige `minRating: 6` et ne
-  duplique personne (`maxPerPlayer` par défaut). Aucun quota par ligue : une même ligue peut y
-  placer trois ou quatre players quand elle domine les notes.
+- Le onze des cinq ligues réunies (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
+  (`buildCombinedXi`) : chaque ligue construit son onze (`buildXi`, sans duplication, seuil 6,0),
+  puis les lignes se comparent entre ligues — gardien contre gardiens, défenseurs contre défenseurs,
+  milieux contre milieux, attaquants contre attaquants. Un joueur absent du onze de sa ligue n'entre
+  pas dans le onze commun, même si sa note dépasse un titulaire d'une autre ligue. Aucun quota par
+  ligue : une ligue qui domine une ligne y place deux ou trois players.
 - Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
   sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
   Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).

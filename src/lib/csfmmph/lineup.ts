@@ -1,6 +1,7 @@
 import type { ChampionshipMatch, LineupPlayer, LineupRole, LineupSlot } from './championship-view';
 import {
   matchRating,
+  preferredRole,
   roleScores,
   summarisePlayer,
   type LineupRoleScore,
@@ -174,8 +175,58 @@ export function buildXi(
   return slots;
 }
 
-/** Le banc : un remplaçant par ligne, deux devant — cinq places au total. */
-export const BENCH_SHAPE: LineupRole[] = ['GK', 'DEF', 'MID', 'ATT', 'ATT'];
+/**
+ * Onze des ligues réunies : chaque ligue compose d'abord son onze, puis les
+ * lignes se comparent entre ligues — gardien contre gardiens, défenseurs contre
+ * défenseurs, milieux contre milieux, attaquants contre attaquants.
+ *
+ * Un joueur n'entre que s'il est retenu dans le onze de sa ligue ; `buildXi`
+ * étant appelé sans duplication, personne n'occupe deux places. Aucun quota par
+ * ligue : une ligue qui domine une ligne y place deux ou trois joueurs.
+ */
+export function buildCombinedXi(
+  pools: LineupCandidate[][],
+  options?: { minRating?: number },
+): LineupSlot[] {
+  const minRating = options?.minRating ?? 0;
+  const slots = emptySlots();
+  const scoredById = new Map<string, ScoredCandidate>();
+  const placedByRole = new Map<LineupRole, string[]>();
+
+  for (const pool of pools) {
+    for (const entry of scoredCandidates(pool, minRating)) {
+      scoredById.set(entry.candidate.participationId, entry);
+    }
+    for (const slot of buildXi(pool, { minRating })) {
+      if (!slot.player) continue;
+      const placed = placedByRole.get(slot.role) ?? [];
+      placed.push(slot.player.participationId);
+      placedByRole.set(slot.role, placed);
+    }
+  }
+
+  for (const role of PICK_ORDER) {
+    const line = (placedByRole.get(role) ?? [])
+      .map((participationId) => scoredById.get(participationId))
+      .filter((entry): entry is ScoredCandidate => Boolean(entry))
+      .sort((left, right) =>
+        roleScoreOf(right, role) - roleScoreOf(left, role)
+        || right.candidate.summary.average - left.candidate.summary.average
+        || left.candidate.code.localeCompare(right.candidate.code));
+    const targets = slots.filter((slot) => slot.role === role);
+    line.slice(0, targets.length).forEach((entry, index) => {
+      targets[index].player = toPlayer(entry.candidate);
+    });
+  }
+
+  return slots;
+}
+
+/** Le banc : cinq places, dont au plus une de gardien. */
+export const BENCH_SIZE = 5;
+
+/** Forme des places laissées vides : le rail garde une lecture par ligne. */
+const EMPTY_BENCH_SHAPE: LineupRole[] = ['GK', 'DEF', 'MID', 'ATT', 'ATT'];
 
 const BENCH_LABEL: Record<LineupRole, string> = {
   GK: 'Gardien',
@@ -185,7 +236,13 @@ const BENCH_LABEL: Record<LineupRole, string> = {
 };
 
 /**
- * Remplaçants, choisis après le onze avec les mêmes notes de poste.
+ * Remplaçants, choisis après le onze.
+ *
+ * Le banc est un classement, pas une seconde composition : les places de champ
+ * reviennent aux meilleures notes encore disponibles, et chaque carte porte le
+ * poste du joueur (`preferredRole`), jamais celui de la place. Un gardien
+ * occupe au plus une place — celle du meilleur gardien restant —, sinon les
+ * profils défensifs, nombreux, évinceraient tout le monde de champ.
  *
  * `used` porte les joueurs déjà titulaires : un remplaçant ne peut pas être sur
  * le terrain, même s'il vaut mieux que le dernier retenu. Une place sans
@@ -195,21 +252,45 @@ export function buildBench(
   candidates: LineupCandidate[],
   options?: { minRating?: number; used?: Iterable<string> },
 ): LineupSlot[] {
-  const slots: LineupSlot[] = BENCH_SHAPE.map((role, index) => ({
-    id: `bench-${role.toLowerCase()}-${index}`,
+  const slots: LineupSlot[] = EMPTY_BENCH_SHAPE.map((role, index) => ({
+    id: `bench-${index}`,
     role,
     label: BENCH_LABEL[role],
     player: null,
   }));
 
-  const scored = scoredCandidates(candidates, options?.minRating ?? 0);
-  if (scored.length === 0) return slots;
+  const taken = new Set(options?.used ?? []);
+  const available = scoredCandidates(candidates, options?.minRating ?? 0)
+    .filter((entry) => !taken.has(entry.candidate.participationId));
+  if (available.length === 0) return slots;
 
-  const used = new Map<string, number>();
-  for (const participationId of options?.used ?? []) {
-    used.set(participationId, (used.get(participationId) ?? 0) + 1);
-  }
-  fillSlots(slots, scored, used, () => 1);
+  const byStrength = (left: ScoredCandidate, right: ScoredCandidate) =>
+    right.candidate.summary.average - left.candidate.summary.average
+    || right.bestScore - left.bestScore
+    || left.candidate.code.localeCompare(right.candidate.code);
+
+  const isKeeper = (entry: ScoredCandidate) => preferredRole(entry.candidate.summary) === 'GK';
+  const keepers = available
+    .filter(isKeeper)
+    .sort((left, right) => roleScoreOf(right, 'GK') - roleScoreOf(left, 'GK') || byStrength(left, right));
+  const keeper = keepers.length > 0 ? keepers[0] : null;
+
+  const picked = available
+    .filter((entry) => !isKeeper(entry))
+    .sort(byStrength)
+    .slice(0, keeper ? BENCH_SIZE - 1 : BENCH_SIZE);
+  if (keeper) picked.push(keeper);
+  picked.sort(byStrength);
+
+  picked.forEach((entry, index) => {
+    const role = preferredRole(entry.candidate.summary);
+    slots[index] = {
+      id: `bench-${index}`,
+      role,
+      label: BENCH_LABEL[role],
+      player: toPlayer(entry.candidate),
+    };
+  });
   return slots;
 }
 
@@ -230,21 +311,22 @@ function scoredCandidates(candidates: LineupCandidate[], minRating: number): Sco
     });
 }
 
+function roleScoreOf(entry: ScoredCandidate, role: LineupRole): number {
+  return entry.scores.find((score) => score.role === role)?.score ?? 0;
+}
+
 function fillSlots(
   slots: LineupSlot[],
   scored: ScoredCandidate[],
   used: Map<string, number>,
   limitFor: (participationId: string) => number,
 ): void {
-  const scoreFor = (entry: ScoredCandidate, role: LineupRole) =>
-    entry.scores.find((score) => score.role === role)?.score ?? 0;
-
   const take = (role: LineupRole, strict: boolean): void => {
     for (const slot of slots.filter((candidate) => candidate.role === role && !candidate.player)) {
       const pool = scored
         .filter((entry) => (used.get(entry.candidate.participationId) ?? 0) < limitFor(entry.candidate.participationId))
         .filter((entry) => (strict ? entry.bestRole === role : true))
-        .sort((left, right) => scoreFor(right, role) - scoreFor(left, role));
+        .sort((left, right) => roleScoreOf(right, role) - roleScoreOf(left, role));
       const pick = pool[0];
       if (!pick) return;
       slot.player = toPlayer(pick.candidate);

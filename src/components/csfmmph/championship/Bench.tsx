@@ -11,7 +11,7 @@ const ROLE_CODE: Record<LineupSlot['role'], string> = {
   ATT: 'AC',
 };
 
-/** Les remplaçants du onze : un par ligne, deux devant. */
+/** Les remplaçants du onze : les meilleures notes restantes, un gardien au plus. */
 export function Bench({ slots }: { slots: LineupSlot[] }) {
   const filled = slots.filter((slot) => slot.player).length;
 

@@ -57,8 +57,10 @@ export default async function SeasonXiPage() {
             <Lineup slots={slots} />
             <Bench slots={bench} />
             <p className="csf-ch-note csf-ch-note--muted">
-              Seuls les players à 6 de moyenne ou plus y entrent, et chacun n’occupe qu’un poste :
-              aucune ligue n’a de quota, une même ligue peut donc en placer trois ou quatre.
+              Seuls les players à 6 de moyenne ou plus y entrent. Chaque ligue compose d’abord son
+              onze, puis les lignes se comparent entre ligues : gardien contre gardiens, défenseurs
+              contre défenseurs, milieux contre milieux, attaquants contre attaquants. Aucune ligue
+              n’a de quota, une même ligue peut donc en placer trois ou quatre.
             </p>
           </section>
 

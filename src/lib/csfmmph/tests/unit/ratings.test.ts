@@ -127,6 +127,22 @@ describe('summarisePlayer', () => {
     expect(preferredRole(keeper)).toBe('GK');
   });
 
+  it('range un gardien à égalité avec la défense dans le champ', () => {
+    // Profil réel : un club qui encaisse peu sans produire de jeu obtient le
+    // même score en gardien et en défenseur central.
+    const summary = {
+      ...summarisePlayer('p1', [rated({ goalsFor: 2, goalsAgainst: 0, rating: 6.6 })]),
+      average: 6.6,
+      attack: 0.538,
+      control: 0.5333333333333333,
+      defence: 0.8,
+    };
+    const scores = roleScores(summary);
+    expect(scores.find((score) => score.role === 'GK')?.score)
+      .toBe(scores.find((score) => score.role === 'DEF')?.score);
+    expect(preferredRole(summary)).toBe('DEF');
+  });
+
   it('compte les clean sheets', () => {
     const summary = summarisePlayer('p1', [
       rated({ goalsAgainst: 0 }),

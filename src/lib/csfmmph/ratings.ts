@@ -228,11 +228,22 @@ export function roleScores(summary: PlayerRatingSummary): LineupRoleScore[] {
   ];
 }
 
-/** Poste le plus naturel d'un player, pour l'affichage et le tri. */
+/**
+ * Poste le plus naturel d'un player, pour l'affichage et le tri.
+ *
+ * À égalité exacte entre gardien et poste de champ (un club qui encaisse peu
+ * sans produire de jeu obtient les deux mêmes scores), le poste de champ est
+ * retenu : il n'occupe pas l'unique place de gardien du onze.
+ */
 export function preferredRole(summary: PlayerRatingSummary): 'GK' | 'DEF' | 'MID' | 'ATT' {
   const scores = roleScores(summary);
   if (scores.length === 0) return 'MID';
-  return scores.reduce((best, current) => (current.score > best.score ? current : best)).role;
+  const best = scores.reduce((top, current) => (current.score > top.score ? current : top));
+  if (best.role !== 'GK') return best.role;
+  const outfield = scores
+    .filter((score) => score.role !== 'GK')
+    .reduce((top, current) => (current.score > top.score ? current : top));
+  return outfield.score >= best.score ? outfield.role : 'GK';
 }
 
 /** Note affichable : « 7,4 » plutôt que « 7.4 ». */

@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { buildBench, buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import { buildBench, buildCombinedXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import type { ChampionshipMatch, LineupSlot } from '@/lib/csfmmph/championship-view';
 import { isMainChampionship } from '@/lib/csfmmph/cycle';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
@@ -58,7 +58,13 @@ export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonX
 
   const matches = blocks.flatMap((block) => block.matches);
   const candidates = lineupCandidates(matches);
-  const slots = buildXi(candidates, { minRating: SEASON_XI_MIN_RATING });
+  // Deux temps : le onze de chaque ligue, puis la comparaison ligne par ligne
+  // entre ligues. Un joueur absent du onze de sa ligue n'entre pas dans le onze
+  // des cinq ligues, même si sa note dépasse un titulaire d'une autre ligue.
+  const slots = buildCombinedXi(
+    blocks.map((block) => lineupCandidates(block.matches)),
+    { minRating: SEASON_XI_MIN_RATING },
+  );
   return {
     blocks,
     candidates,
