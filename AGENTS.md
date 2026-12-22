@@ -643,6 +643,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   championnat. Aucun quota par championnat : un championnat qui domine une ligne y place deux ou
   trois players. Les fiches sont fusionnées par membre : un joueur engagé en ligue et en Ligue des
   Champions ne peut pas y figurer deux fois.
+- La note qui départage est celle de la **saison entière** (`overall` de `buildCombinedXi`) : le
+  onze d'un championnat sert de porte d'entrée, pas de barème. Un joueur à 6,6 en ligue et 7,6 en
+  Ligue des Champions est jugé sur (6,6 × 3 + 7,6) / 4, jamais sur son meilleur match ou sa
+  meilleure compétition. Le onze, le banc et la carte affichent donc tous la même note de saison.
 - Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
   bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
   une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon

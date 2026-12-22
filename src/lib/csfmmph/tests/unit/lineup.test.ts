@@ -349,6 +349,48 @@ describe('buildCombinedXi', () => {
     expect(new Set(filled).size).toBe(filled.length);
   });
 
+  it('juge un player sur sa note de saison, pas sur sa meilleure compétition', () => {
+    // M0 : 6,6 en ligue (3 matchs) et 7,6 en Ligue des Champions (1 match).
+    // Sa note de saison vaut (6,6 × 3 + 7,6) / 4 = 6,85 — pas 7,6.
+    const leagueA = [
+      { ...profile('a-DEF0', { average: 6.6, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+      ...line('a', 'DEF', 3, 6.6),
+    ];
+    // 7,2 → 7,05 : tous devant la note de saison 6,85.
+    const leagueB = line('b', 'DEF', 4, 7.2);
+    const champions = [
+      { ...profile('c-DEF0', { average: 7.6, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+      ...line('c', 'DEF', 3, 6.1),
+    ];
+    const overall = [
+      { ...profile('a-DEF0', { average: 6.85, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+    ];
+
+    const slots = buildCombinedXi([leagueA, leagueB, champions], { minRating: 6, overall });
+    const defenders = slots.filter((slot) => slot.role === 'DEF' && slot.player);
+    expect(defenders).toHaveLength(4);
+    // Les quatre défenseurs de la ligue B (7,0) passent devant la note de saison 6,85.
+    expect(defenders.every((slot) => slot.player?.name.startsWith('B-'))).toBe(true);
+  });
+
+  it('affiche la note de saison, jamais celle d’une seule compétition', () => {
+    const leagueA = [
+      { ...profile('a-DEF0', { average: 6.6, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+      ...line('a', 'DEF', 3, 6.1),
+    ];
+    const leagueB = line('b', 'DEF', 4, 6.5);
+    const champions = [
+      { ...profile('c-DEF0', { average: 7.6, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+    ];
+    const overall = [
+      { ...profile('a-DEF0', { average: 6.85, ...LINE_PROFILE.DEF }), memberId: 'M0' },
+    ];
+
+    const slots = buildCombinedXi([leagueA, leagueB, champions], { minRating: 6, overall });
+    const first = slots.find((slot) => slot.role === 'DEF' && slot.player?.memberId === 'M0');
+    expect(first?.player?.rating).toBe(6.85);
+  });
+
   it('ne place qu’une fois un player engagé dans deux compétitions', () => {
     // Le même membre porte une participation en ligue et une en Ligue des
     // Champions : son nom ne doit apparaître qu'une fois dans l'onze.

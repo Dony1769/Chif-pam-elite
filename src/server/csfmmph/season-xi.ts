@@ -86,9 +86,12 @@ export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonX
   // Deux temps : le onze de chaque championnat, puis la comparaison ligne par
   // ligne. Un player absent de l'onze de son championnat n'entre pas dans
   // l'onze de la saison, même si sa note dépasse un titulaire d'un autre.
+  // La note de saison fait foi : `candidates` porte la fiche fusionnée de chaque
+  // membre, tous championnats confondus. Le onze de chaque championnat sert de
+  // porte d'entrée, pas de barème.
   const slots = buildCombinedXi(
     blocks.map((block) => lineupCandidates(block.matches)),
-    { minRating: SEASON_XI_MIN_RATING },
+    { minRating: SEASON_XI_MIN_RATING, overall: candidates },
   );
   return {
     blocks,

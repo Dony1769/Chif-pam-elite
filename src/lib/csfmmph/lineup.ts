@@ -213,34 +213,47 @@ export function buildXi(
  * lignes se comparent entre championnats — gardien contre gardiens, défenseurs
  * contre défenseurs, milieux contre milieux, attaquants contre attaquants.
  *
+ * La note qui compte est celle de la **saison entière** : `overall` porte la
+ * fiche fusionnée de chaque membre (tous ses matchs officiels, moyenne pondérée
+ * par championnat). Un player à 6,6 en ligue et 7,6 en Ligue des Champions n'est
+ * donc pas jugé sur 7,6 — sa note de saison est la moyenne des quatre matchs.
+ * Sans `overall`, la fiche du championnat sert de note.
+ *
  * Le onze d'un championnat n'a pas de banc : son meilleur player y comble la
  * place restée vide et apparaît donc deux fois. Ce doublon est un bouche-trou,
  * pas un second poste — ici chaque player n'est retenu qu'une fois, au poste
  * qu'il occupe vraiment, et les autres partent au banc (`buildBench`).
  *
  * Un membre porte une participation par compétition : la Ligue des Champions
- * ajoute donc une fiche au même joueur. Les fiches sont fusionnées par membre,
- * et la meilleure des deux sert à la comparaison. Aucun quota par championnat :
- * un championnat qui domine une ligne y place deux ou trois joueurs.
+ * ajoute donc une fiche au même joueur. Tout est indexé par membre, jamais par
+ * participation, sinon un joueur pourrait occuper deux places. Aucun quota par
+ * championnat : un championnat qui domine une ligne y place deux ou trois
+ * joueurs.
  */
 export function buildCombinedXi(
   pools: LineupCandidate[][],
-  options?: { minRating?: number },
+  options?: { minRating?: number; overall?: LineupCandidate[] },
 ): LineupSlot[] {
   const minRating = options?.minRating ?? 0;
   const slots = emptySlots();
   const scoredById = new Map<string, ScoredCandidate>();
   const placedByRole = new Map<LineupRole, string[]>();
 
+  const seasonCards = new Map<string, LineupCandidate>();
+  for (const candidate of options?.overall ?? []) seasonCards.set(playerKey(candidate), candidate);
+  const seasonCard = (candidate: LineupCandidate) => seasonCards.get(playerKey(candidate)) ?? candidate;
+
   for (const pool of pools) {
-    for (const entry of scoredCandidates(pool, minRating)) {
+    const cards = pool.map(seasonCard);
+    for (const entry of scoredCandidates(cards, minRating)) {
       const key = playerKey(entry.candidate);
       const current = scoredById.get(key);
+      // Avec `overall`, les deux fiches sont la même : la saison arbitre.
       if (!current || entry.candidate.summary.average > current.candidate.summary.average) {
         scoredById.set(key, entry);
       }
     }
-    for (const slot of buildXi(pool, { minRating })) {
+    for (const slot of buildXi(cards, { minRating })) {
       const key = slot.player ? playerKey(slot.player) : null;
       if (!key) continue;
       const placed = placedByRole.get(slot.role) ?? [];
