@@ -650,6 +650,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Un poste resté libre est comblé par le meilleur profil encore disponible de la saison (poste
   strict d'abord, puis profil proche) : l'onze annonce 11/11 tant que l'effectif le permet, au lieu
   d'afficher une case vide.
+- Poste de repli (`displaceBench`, partagé par `buildXi` et `buildCombinedXi`) : un joueur du banc
+  prend la place du titulaire le plus faible d'un poste dès qu'il y fait mieux — un milieu à 7,0
+  derrière trois 7,5/7,4/7,25 joue attaquant plutôt que de cirer le banc. Chaque échange augmente le
+  score du onze et sort un joueur définitivement (boucle bornée). Le gardien reste un monde à part :
+  un second gardien ne prend jamais une place de champ et personne ne déloge l'unique gardien.
 - Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
   bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
   une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon

@@ -306,6 +306,64 @@ describe('buildXi — duplication et seuil', () => {
   });
 });
 
+describe('poste de repli', () => {
+  const specialist = (id: string, role: keyof typeof LINE_PROFILE, average: number) =>
+    profile(id, { average, ...LINE_PROFILE[role] });
+
+  /** Onze complet, plus un polyvalent barré à son meilleur poste. */
+  function crowdedRoster(): LineupCandidate[] {
+    return [
+      specialist('gk', 'GK', 6.8),
+      ...line('def', 'DEF', 4, 6.8),
+      // Trois milieux devant lui : 7,5 · 7,4 · 7,25.
+      profile('mid-a', { average: 7.5, attack: 0.3, control: 0.99, defence: 0.3 }),
+      profile('mid-b', { average: 7.4, attack: 0.3, control: 0.99, defence: 0.3 }),
+      profile('mid-c', { average: 7.25, attack: 0.3, control: 0.99, defence: 0.3 }),
+      specialist('att-a', 'ATT', 6.4),
+      specialist('att-b', 'ATT', 6.3),
+      specialist('att-c', 'ATT', 6.2),
+      // Milieu barré, mais meilleur attaquant que le troisième attaquant.
+      profile('poly', { average: 6.9, attack: 0.9, control: 0.96, defence: 0.3 }),
+    ];
+  }
+
+  it('fait jouer un remplaçant en puissance à un autre poste', () => {
+    const slots = buildXi(crowdedRoster(), { minRating: 6 });
+    const placed = slots.flatMap((slot) => (slot.player ? [`${slot.role}:${slot.player.participationId}`] : []));
+    expect(placed).toContain('ATT:poly');
+    // Le troisième attaquant, moins bon à ce poste, part au banc.
+    expect(placed).not.toContain('ATT:att-c');
+    expect(placed.filter((entry) => entry.startsWith('MID:'))).toHaveLength(3);
+  });
+
+  it('laisse au banc un remplaçant dominé partout', () => {
+    // 6,1 et des axes moyens : il ne dépasse aucun titulaire, à aucun poste.
+    const roster = [
+      ...crowdedRoster(),
+      profile('weak', { average: 6.1, attack: 0.5, control: 0.5, defence: 0.5 }),
+    ];
+    const slots = buildXi(roster, { minRating: 6 });
+    const placed = slots.flatMap((slot) => (slot.player ? [`${slot.role}:${slot.player.participationId}`] : []));
+    expect(placed).toHaveLength(11);
+    expect(placed).not.toContain('MID:weak');
+    expect(placed).not.toContain('ATT:weak');
+  });
+
+  it('ne donne jamais une place de champ à un second gardien', () => {
+    const roster = [
+      ...crowdedRoster(),
+      // Deuxième gardien, bien mieux noté : il prend la place de gardien, et
+      // l'ancien titulaire ne se recycle pas dans le champ.
+      profile('gk-b', { average: 7.6, attack: 0.2, control: 0.2, defence: 0.99 }),
+    ];
+    const slots = buildXi(roster, { minRating: 6 });
+    const keepers = slots.filter((slot) => slot.role === 'GK' && slot.player);
+    expect(keepers).toHaveLength(1);
+    expect(keepers[0].player?.participationId).toBe('gk-b');
+    expect(slots.some((slot) => slot.player?.participationId === 'gk')).toBe(false);
+  });
+});
+
 describe('buildCombinedXi', () => {
   const league = (prefix: string, average: number): LineupCandidate[] => [
     ...line(prefix, 'GK', 1, average),

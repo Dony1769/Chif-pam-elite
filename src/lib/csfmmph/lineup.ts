@@ -183,6 +183,10 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
  * Premier passage : chaque joueur rejoint son meilleur poste, du meilleur score
  * au moins bon. Second passage : les postes encore libres acceptent les joueurs
  * dont le profil s'en approche, pour qu'un effectif réduit reste lisible.
+ * Troisième passage : un titulaire en puissance ne reste pas au banc parce que
+ * son meilleur poste est pris. Si un joueur du banc dépasse le titulaire d'un
+ * autre poste, il prend cette place — un joueur à 7,0 derrière un 7,1 en milieu
+ * joue attaquant plutôt que de cirer le banc.
  *
  * `maxPerPlayer` ne concerne que le **meilleur** player de l'ensemble : lui seul
  * peut occuper deux places dans un championnat (`maxPerPlayer: 2`). Tous les
@@ -264,6 +268,19 @@ export function buildCombinedXi(
 
   // Une seule place par player, même s'il figure dans plusieurs onzes.
   const chosen = new Set<string>();
+  const occupants: (ScoredCandidate | null)[] = slots.map(() => null);
+  const place = (index: number, entry: ScoredCandidate): void => {
+    occupants[index] = entry;
+    slots[index].player = toPlayer(entry.candidate);
+    chosen.add(playerKey(entry.candidate));
+  };
+  const release = (index: number): void => {
+    const entry = occupants[index];
+    occupants[index] = null;
+    slots[index].player = null;
+    if (entry) chosen.delete(playerKey(entry.candidate));
+  };
+
   for (const role of PICK_ORDER) {
     const line = (placedByRole.get(role) ?? [])
       .filter((key) => !chosen.has(key))
@@ -273,11 +290,10 @@ export function buildCombinedXi(
         roleScoreOf(right, role) - roleScoreOf(left, role)
         || right.candidate.summary.average - left.candidate.summary.average
         || left.candidate.code.localeCompare(right.candidate.code));
-    const targets = slots.filter((slot) => slot.role === role);
-    line.slice(0, targets.length).forEach((entry, index) => {
-      targets[index].player = toPlayer(entry.candidate);
-      chosen.add(playerKey(entry.candidate));
-    });
+    const targets = slots
+      .map((slot, index) => ({ slot, index }))
+      .filter(({ slot }) => slot.role === role);
+    line.slice(0, targets.length).forEach((entry, position) => place(targets[position].index, entry));
   }
 
   // Un poste resté libre accepte le meilleur profil encore disponible : un onze
@@ -286,16 +302,29 @@ export function buildCombinedXi(
     .filter((entry) => !chosen.has(playerKey(entry.candidate)));
   for (const role of PICK_ORDER) {
     for (const strict of [true, false]) {
-      for (const slot of slots.filter((entry) => entry.role === role && !entry.player)) {
-        const index = spare.findIndex((entry) => !chosen.has(playerKey(entry.candidate))
+      const free = slots
+        .map((slot, index) => ({ slot, index }))
+        .filter(({ slot, index }) => slot.role === role && !occupants[index]);
+      for (const { index } of free) {
+        const position = spare.findIndex((entry) => !chosen.has(playerKey(entry.candidate))
           && (!strict || entry.bestRole === role));
-        if (index < 0) continue;
-        const [pick] = spare.splice(index, 1);
-        slot.player = toPlayer(pick.candidate);
-        chosen.add(playerKey(pick.candidate));
+        if (position < 0) continue;
+        const [pick] = spare.splice(position, 1);
+        place(index, pick);
       }
     }
   }
+
+  // Un joueur retenu par le onze de son championnat mais battu sur sa ligne
+  // prend le poste où il dépasse le titulaire, plutôt que de cirer le banc.
+  displaceBench(
+    slots,
+    occupants,
+    Array.from(scoredById.values()).sort((left, right) => right.bestScore - left.bestScore),
+    (entry) => !chosen.has(playerKey(entry.candidate)),
+    place,
+    release,
+  );
 
   return slots;
 }
@@ -393,27 +422,102 @@ function roleScoreOf(entry: ScoredCandidate, role: LineupRole): number {
   return entry.scores.find((score) => score.role === role)?.score ?? 0;
 }
 
+/** Écart minimal pour qu'un remplaçant déloge un titulaire : en dessous, c'est du bruit. */
+const DISPLACE_MARGIN = 0.01;
+
+/**
+ * Un joueur du banc prend la place du titulaire le plus faible d'un poste dès
+ * qu'il y fait mieux. Chaque échange augmente le score du onze et sort un joueur
+ * définitivement : la boucle s'arrête d'elle-même, et le budget la borne.
+ */
+function displaceBench(
+  slots: LineupSlot[],
+  occupants: (ScoredCandidate | null)[],
+  bench: ScoredCandidate[],
+  available: (entry: ScoredCandidate) => boolean,
+  place: (index: number, entry: ScoredCandidate) => void,
+  release: (index: number) => void,
+): void {
+  const settled = new Set<string>();
+  let budget = slots.length * 4;
+  while (budget > 0) {
+    let swapped = false;
+    for (const entry of bench) {
+      const key = playerKey(entry.candidate);
+      if (settled.has(key) || !available(entry)) continue;
+      // Le gardien reste un monde à part : un second gardien ne prend pas une
+      // place de champ, et personne ne déloge l'unique gardien du onze.
+      if (entry.bestRole === 'GK') continue;
+      let target: { index: number; gain: number } | null = null;
+      for (let index = 0; index < slots.length; index += 1) {
+        const current = occupants[index];
+        if (!current || slots[index].role === 'GK') continue;
+        const currentKey = playerKey(current.candidate);
+        if (currentKey === key || settled.has(currentKey)) continue;
+        const gain = roleScoreOf(entry, slots[index].role) - roleScoreOf(current, slots[index].role);
+        if (gain > DISPLACE_MARGIN && (!target || gain > target.gain)) target = { index, gain };
+      }
+      if (!target) continue;
+      const displaced = occupants[target.index] as ScoredCandidate;
+      release(target.index);
+      place(target.index, entry);
+      settled.add(playerKey(displaced.candidate));
+      budget -= 1;
+      swapped = true;
+      break;
+    }
+    if (!swapped) break;
+  }
+}
+
 function fillSlots(
   slots: LineupSlot[],
   scored: ScoredCandidate[],
   used: Map<string, number>,
   limitFor: (key: string) => number,
 ): void {
+  const occupants: (ScoredCandidate | null)[] = slots.map(() => null);
+  const available = (entry: ScoredCandidate) => (
+    (used.get(playerKey(entry.candidate)) ?? 0) < limitFor(playerKey(entry.candidate))
+  );
+  const place = (index: number, entry: ScoredCandidate): void => {
+    occupants[index] = entry;
+    slots[index].player = toPlayer(entry.candidate);
+    const key = playerKey(entry.candidate);
+    used.set(key, (used.get(key) ?? 0) + 1);
+  };
+  const release = (index: number): void => {
+    const entry = occupants[index];
+    occupants[index] = null;
+    slots[index].player = null;
+    if (!entry) return;
+    const key = playerKey(entry.candidate);
+    used.set(key, Math.max(0, (used.get(key) ?? 1) - 1));
+  };
+
   const take = (role: LineupRole, strict: boolean): void => {
-    for (const slot of slots.filter((candidate) => candidate.role === role && !candidate.player)) {
-      const pool = scored
-        .filter((entry) => (used.get(playerKey(entry.candidate)) ?? 0) < limitFor(playerKey(entry.candidate)))
+    for (const index of slots.map((_, position) => position)) {
+      if (slots[index].role !== role || occupants[index]) continue;
+      const pick = scored
+        .filter(available)
         .filter((entry) => (strict ? entry.bestRole === role : true))
-        .sort((left, right) => roleScoreOf(right, role) - roleScoreOf(left, role));
-      const pick = pool[0];
+        .sort((left, right) => roleScoreOf(right, role) - roleScoreOf(left, role))[0];
       if (!pick) return;
-      slot.player = toPlayer(pick.candidate);
-      used.set(playerKey(pick.candidate), (used.get(playerKey(pick.candidate)) ?? 0) + 1);
+      place(index, pick);
     }
   };
 
   for (const role of PICK_ORDER) take(role, true);
   for (const role of PICK_ORDER) take(role, false);
+
+  displaceBench(
+    slots,
+    occupants,
+    scored.slice().sort((left, right) => right.bestScore - left.bestScore),
+    available,
+    place,
+    release,
+  );
 }
 
 /** Onze d'une journée (ou de toute la saison quand `matchday` est absent). */
