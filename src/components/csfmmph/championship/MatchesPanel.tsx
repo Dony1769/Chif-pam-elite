@@ -7,6 +7,7 @@ import { filterMatches, splitRounds } from '@/lib/csfmmph/championship-view';
 import { ChampionsBracket } from './ChampionsBracket';
 import { MatchList } from './MatchList';
 import { MatchdayShare } from './MatchdayShare';
+import { StandingsShare } from './StandingsShare';
 import { teamOptions } from './parts';
 
 type Filter = 'all' | 'upcoming' | 'results';
@@ -95,7 +96,22 @@ export function MatchesPanel({
         </label>
       </div>
 
-      {bracketShown ? <ChampionsBracket matches={knockoutMatches} /> : null}
+      {bracketShown ? (
+        <>
+          {canManage && seasonId ? (
+            <div className="csf-ch-share-row">
+              <StandingsShare
+                slug={slug}
+                seasonId={seasonId}
+                seasonLabel={data.season?.label ?? null}
+                championship={data.championship.name}
+                view="bracket"
+              />
+            </div>
+          ) : null}
+          <ChampionsBracket matches={knockoutMatches} />
+        </>
+      ) : null}
 
       {visible.length === 0 ? (
         <p className="csf-ch-note">Aucun match ne correspond à ces filtres.</p>

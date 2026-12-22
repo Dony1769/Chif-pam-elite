@@ -120,6 +120,22 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `MatchdayShare` (journée) et `StandingsShare` (classement complet) s'appuient sur `ShareImage`
   (bouton + dialogue + aperçu) ; le PNG vient de `next/og` via `/api/csfmmph/matchday-card` et
   `/api/csfmmph/standings-card`.
+- La carte de classement a trois formes (`standingsCardVariant`) : `groups` pour une phase de
+  groupes, `bracket` dès qu'un match à élimination directe existe, `table` sinon. `?view=` la force
+  depuis le bouton, qui partage ce que montre son onglet : « Partager les groupes en image » sur
+  l'onglet Groupes, « Partager le tableau final en image » sous le tableau (onglet Matchs).
+- Les poules reprennent la page : une carte par groupe (étoile dorée, `#` / Player / J / Diff / Pts),
+  or plein = qualifié direct, or pointillé = repêché, ligne grisée = éliminé.
+- Le tableau final est en paysage (1600 px) : une colonne par tour, et chaque place occupe la
+  hauteur de deux places du tour précédent (`bracketSlotHeight`) pour que les colonnes se répondent.
+  Le score affiché est le cumul quand la confrontation se joue en deux manches, sinon le score du
+  match ; les tirs au but suivent le score qui les a décidés.
+- La géométrie est partagée (`CARD_LAYOUT`, `GROUP_CARD_LAYOUT`, `BRACKET_LAYOUT`,
+  `groupCardHeight`, `groupsCardHeight`, `bracketCardHeight`) : le calcul de hauteur et le rendu
+  lisent les mêmes constantes, donc une carte ne peut pas être coupée par un écart de mise en page.
+- Satori n'a pas le glyphe ★ dans sa police par défaut : l'étoile des poules est un SVG.
+- Le fond de carte superpose deux `linear-gradient` dont un opaque : sans la couche opaque, le haut
+  du PNG restait translucide et le titre se perdait sur le halo d'accent.
 - Les écussons sont incrustés en data URI (`inlineImageUrls`, 96 px via sharp) : une image
   distante injoignable fait échouer tout le rendu Satori, pas seulement l'écusson.
 - La carte de classement grandit avec l'effectif (`standingsCardHeight`) : un championnat à 24

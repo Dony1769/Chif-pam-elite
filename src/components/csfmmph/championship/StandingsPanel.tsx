@@ -27,6 +27,7 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
               seasonId={data.season.id}
               seasonLabel={data.season.label}
               championship={data.championship.name}
+              view="groups"
             />
           </div>
         ) : null}
