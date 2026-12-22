@@ -6,6 +6,7 @@ import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Ballot } from '@/components/csfmmph/ballon-dor/Ballot';
 import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
 import { LiveTopRatings } from '@/components/csfmmph/LiveTopRatings';
+import { FINAL_SCORE_FORMULA } from '@/lib/csfmmph/ballon-dor';
 import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { loadBallonDorPage, loadBallotContext, loadNomineeSeasonStats, loadNominees } from '@/server/csfmmph/ballon-dor';
@@ -202,7 +203,7 @@ export default async function BallonDorPage() {
                 ))}
               </ol>
               <p className="csf-note">
-                Score final : 50 % vote · 30 % notes · 20 % performances (points par match, différence de buts,
+                Score final : {FINAL_SCORE_FORMULA} (points par match, différence de buts,
                 titres de l’édition).
               </p>
             </section>

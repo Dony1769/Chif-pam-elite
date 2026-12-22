@@ -10,6 +10,7 @@ import {
   castSpotlightBallotAction,
   markRevealSeenAction,
 } from '@/app/csfmmph/ballon-dor-actions';
+import { FINAL_SCORE_FORMULA } from '@/lib/csfmmph/ballon-dor';
 import { playSfx } from '@/lib/csfmmph/sfx';
 import type { BallonDorSpotlight as SpotlightState } from '@/server/csfmmph/ballon-dor';
 
@@ -262,7 +263,7 @@ function Reveal({ state }: { state: Extract<SpotlightState, { kind: 'reveal' }> 
               <div><dt>Voix</dt><dd>{winner.votePoints.toFixed(0)}</dd></div>
               <div><dt>Score final</dt><dd>{winner.score.toFixed(2)}</dd></div>
             </dl>
-            <p className="csf-spot__formula">50 % vote · 30 % notes · 20 % performances</p>
+            <p className="csf-spot__formula">{FINAL_SCORE_FORMULA}</p>
           </article>
         ) : null}
 

@@ -8,6 +8,7 @@ import {
   openBallonDorAction,
   publishBallonDorAction,
 } from '@/app/csfmmph/ballon-dor-actions';
+import { FINAL_SCORE_WEIGHTS } from '@/lib/csfmmph/ballon-dor';
 import { formatRating } from '@/lib/csfmmph/ratings';
 import { loadAttendance, loadBallonDorPage, loadNominees } from '@/server/csfmmph/ballon-dor';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
@@ -42,7 +43,8 @@ export default async function AdminBallonDorPage() {
             <p className="csf-lead">
               Vingt nommés calculés depuis les notes des championnats principaux et de la Ligue des
               Champions. Les players votent leur top 3 pendant sept jours, puis les ADM votent à leur
-              tour. Le lauréat combine 50 % de vote, 30 % de notes et 20 % de performances.
+              tour. Le lauréat combine {FINAL_SCORE_WEIGHTS.vote} % de vote,
+              {FINAL_SCORE_WEIGHTS.rating} % de notes et {FINAL_SCORE_WEIGHTS.performance} % de performances.
             </p>
           </div>
           <Link href="/csfmmph/ballon-dor" className="csf-btn csf-btn--ghost">Voir la page publique</Link>

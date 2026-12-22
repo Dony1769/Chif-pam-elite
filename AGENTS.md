@@ -379,9 +379,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Deux tours : `voting` (players) → `admin_voting` (ADM, poids de rôle) → `closed` → `published`.
   `csf_ballon_dor_close_players` puis `csf_ballon_dor_close_admins` ; l'automatisation enchaîne
   7 jours de players et 3 jours d'ADM.
-- Score final (`csf_ballon_dor_ranking`) : 50 % vote normalisé, 30 % note (4 → 0, 8 → 100),
-  20 % performance (points par match, différence de buts par match, titres de l'édition).
-  La pondération est affichée, jamais cachée.
+- Score final (`csf_ballon_dor_ranking`) : 35 % vote normalisé, 30 % note (4 → 0, 8 → 100),
+  35 % performance (points par match, différence de buts par match, titres de l'édition).
+  La pondération est affichée, jamais cachée : `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA`
+  (`src/lib/csfmmph/ballon-dor.ts`) portent le libellé, la RPC porte le calcul — les deux
+  bougent ensemble, par migration.
 - `csf_ballon_dor_spotlight(membre)` décide la superposition : bulletin player, bulletin ADM, ou
   révélation. Réservée à la clé de service — le serveur passe l'identifiant du membre, aucun
   navigateur ne peut interroger l'état d'un autre.

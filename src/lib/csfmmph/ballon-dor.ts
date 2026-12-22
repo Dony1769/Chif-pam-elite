@@ -128,10 +128,22 @@ export function nomineeStatLines(input: {
   ];
 }
 
-/** Score final affiché : 50 % vote, 30 % notes, 20 % performances. */
+/**
+ * Pondération du score final. La RPC `csf_ballon_dor_ranking` porte la même :
+ * toute retouche ici demande une migration qui la remplace.
+ */
+export const FINAL_SCORE_WEIGHTS = { vote: 35, rating: 30, performance: 35 } as const;
+
+/** Libellé affiché sous le classement et la révélation. */
+export const FINAL_SCORE_FORMULA =
+  `${FINAL_SCORE_WEIGHTS.vote} % vote · ${FINAL_SCORE_WEIGHTS.rating} % notes · ${FINAL_SCORE_WEIGHTS.performance} % performances`;
+
+/** Score final affiché : 35 % vote, 30 % notes, 35 % performances. */
 export function finalScore(input: { votePoints: number; bestVotePoints: number; rating: number; performance: number }): number {
   const voteNorm = input.bestVotePoints > 0 ? (100 * input.votePoints) / input.bestVotePoints : 0;
   const ratingNorm = Math.min(100, Math.max(0, ((input.rating - 4) / 4) * 100));
   const perf = Math.min(100, Math.max(0, input.performance));
-  return 0.5 * voteNorm + 0.3 * ratingNorm + 0.2 * perf;
+  return (FINAL_SCORE_WEIGHTS.vote / 100) * voteNorm
+    + (FINAL_SCORE_WEIGHTS.rating / 100) * ratingNorm
+    + (FINAL_SCORE_WEIGHTS.performance / 100) * perf;
 }

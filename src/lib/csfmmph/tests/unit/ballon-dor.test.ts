@@ -2,6 +2,7 @@ import {
   addPick,
   ballotPoints,
   BALLOT_SIZE,
+  FINAL_SCORE_FORMULA,
   finalScore,
   isBallotComplete,
   movePick,
@@ -53,14 +54,22 @@ describe('score final du Ballon d’Or', () => {
     expect(finalScore({ votePoints: 9, bestVotePoints: 9, rating: 8, performance: 100 })).toBe(100);
   });
 
-  it('pèse moitié vote, trente pour cent notes, vingt pour cent performances', () => {
+  it('pèse 35 % vote, 30 % notes et 35 % performances', () => {
     const score = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 6.5, performance: 15 });
-    expect(score).toBeCloseTo(0.3 * 62.5 + 0.2 * 15, 5);
+    expect(score).toBeCloseTo(0.3 * 62.5 + 0.35 * 15, 5);
+  });
+
+  it('donne le même poids au vote et aux performances', () => {
+    // Un bulletin maximal sans performance vaut un sans vote mais complet.
+    const voted = finalScore({ votePoints: 9, bestVotePoints: 9, rating: 4, performance: 0 });
+    const complete = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 4, performance: 100 });
+    expect(voted).toBeCloseTo(complete, 5);
+    expect(FINAL_SCORE_FORMULA).toBe('35 % vote · 30 % notes · 35 % performances');
   });
 
   it('borne les notes basses et hautes', () => {
     expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 3, performance: -20 })).toBe(0);
-    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 9, performance: 140 })).toBe(50);
+    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 9, performance: 140 })).toBe(65);
   });
 });
 
