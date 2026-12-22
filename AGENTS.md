@@ -288,9 +288,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   un 6,6 équilibré devance un 6,0 taillé pour le poste — et le profil départage à note proche.
   Le poids de la note est le même dans les quatre postes : le poste naturel d'un joueur ne
   change pas quand on retouche ce coefficient.
-- `src/lib/csfmmph/lineup.ts` construit le 4-3-3 **sur les notes** : chaque joueur rejoint
-  son meilleur poste, les postes libres acceptent les profils proches, et un onze de la
-  saison ne duplique jamais un joueur (poste vide plutôt que doublon).
+- `src/lib/csfmmph/lineup.ts` construit le 4-3-3 **sur les notes** par appariement stable :
+  chaque joueur propose son meilleur poste, un poste garde le meilleur score, et un joueur
+  écarté glisse à son poste suivant jusqu'à trouver une place. Un joueur ne perd donc sa
+  place que devant un concurrent mieux noté à ce poste ; à score égal, le spécialiste passe
+  devant un joueur replacé. Le onze de la saison ne duplique jamais un joueur.
 - L'onze de la journée (`LineupBoard`) et l'onglet « Onze de la saison » utilisent les notes ;
   `/csfmmph/onze-de-la-saison` réunit tout championnat lancé dans un seul onze.
 
@@ -646,9 +648,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
 - La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
-- L'onze type attribue les postes par performance. Dans un championnat (journée et saison),
-  `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste. Il ne compte que
-  la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- L'onze type attribue les postes par performance (cascade ci-dessus). Une ligue à dix passe
+  `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste resté vide.
+  La Ligue des Champions, à 24 players, garde `maxPerPlayer: 1` : aucun doublon, ni en journée
+  ni sur la saison. Le onze ne compte que la journée en cours (`lineupMatchday`) et repart de
+  zéro à chaque nouvelle journée.
 - L'onze de la saison (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
   (`buildCombinedXi`) : chaque championnat construit son onze (`buildXi`, sans duplication, seuil
   6,0), puis les lignes se comparent entre championnats — gardien contre gardiens, défenseurs contre
@@ -664,16 +668,15 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Un poste resté libre est comblé par le meilleur profil encore disponible de la saison (poste
   strict d'abord, puis profil proche) : l'onze annonce 11/11 tant que l'effectif le permet, au lieu
   d'afficher une case vide.
-- Poste de repli (`displaceBench`, partagé par `buildXi` et `buildCombinedXi`) : un joueur du banc
-  prend la place du titulaire le plus faible d'un poste dès qu'il y fait mieux — un milieu à 7,0
-  derrière trois 7,5/7,4/7,25 joue attaquant plutôt que de cirer le banc. Chaque échange augmente le
-  score du onze et sort un joueur définitivement (boucle bornée). Le gardien reste un monde à part :
-  un second gardien ne prend jamais une place de champ et personne ne déloge l'unique gardien.
-- Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
-  bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
-  une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon
-  l'attaquant que le doublon repousse en défense sortirait de la comparaison des attaquants
-  (cas Derby03 en Premier League : Herby708 se retrouverait défenseur).
+- Poste de repli : `buildXi` applique la cascade (un joueur barré descend à son poste suivant, il
+  n'a plus besoin d'un second passage de délogement). `buildCombinedXi` garde `displaceBench` : un
+  joueur retenu par son championnat mais battu sur sa ligne prend le poste où il dépasse le
+  titulaire. Le gardien reste un monde à part dans le onze commun.
+- Le onze d'une ligue peut doubler son meilleur player pour combler un poste vide (il n'a pas de
+  banc) : ce doublon est un bouche-trou, pas un second poste, et le onze commun ne le reprend pas.
+  Chaque joueur y est comparé une seule fois, au poste qu'il occupe vraiment, et les autres joueurs
+  partent au banc (cas Derby03 en Premier League : Herby708 ne se retrouve pas défenseur). La Ligue
+  des Champions ne double jamais personne.
 - Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
   sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
   Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).

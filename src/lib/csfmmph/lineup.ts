@@ -181,18 +181,20 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
 /**
  * Onze 4-3-3 construit sur les notes.
  *
- * Premier passage : chaque joueur rejoint son meilleur poste, du meilleur score
- * au moins bon. Second passage : les postes encore libres acceptent les joueurs
- * dont le profil s'en approche, pour qu'un effectif réduit reste lisible.
- * Troisième passage : un titulaire en puissance ne reste pas au banc parce que
- * son meilleur poste est pris. Si un joueur du banc dépasse le titulaire d'un
- * autre poste, il prend cette place — un joueur à 7,0 derrière un 7,1 en milieu
- * joue attaquant plutôt que de cirer le banc.
+ * Chaque joueur rejoint le poste où il a sa meilleure note. Si un concurrent y
+ * marque plus de points que lui, il descend à son deuxième poste, puis au
+ * troisième, jusqu'à trouver une place. Les postes arbitrent entre les
+ * prétendants par le score du poste : un joueur ne perd donc sa place que devant
+ * un joueur mieux noté à ce poste, et un spécialiste passe devant un joueur
+ * replacé à score égal. C'est un appariement stable, pas un remplissage poste
+ * par poste — la composition reste lisible quand l'effectif est large (24
+ * players en Ligue des Champions).
  *
  * `maxPerPlayer` ne concerne que le **meilleur** player de l'ensemble : lui seul
- * peut occuper deux places dans un championnat (`maxPerPlayer: 2`). Tous les
- * autres gardent une seule place. Quand plusieurs ligues sont réunies, la valeur
- * par défaut (1) s'applique : personne ne double. Un poste sans candidat reste vide.
+ * peut occuper une place supplémentaire quand des postes restent vides
+ * (`maxPerPlayer: 2` dans une ligue à dix). Une compétition à effectif complet,
+ * comme la Ligue des Champions, garde `maxPerPlayer: 1` : personne ne double.
+ * Un poste sans candidat reste vide.
  */
 export function buildXi(
   candidates: LineupCandidate[],
@@ -203,13 +205,34 @@ export function buildXi(
   const scored = scoredCandidates(candidates, options?.minRating ?? 0);
   if (scored.length === 0) return slots;
 
-  const leaderId = playerKey(scored.reduce(
-    (best, entry) => (entry.candidate.summary.average > best.candidate.summary.average ? entry : best),
-    scored[0],
-  ).candidate);
-  const limitFor = (key: string) => (key === leaderId ? Math.max(1, maxPerPlayer) : 1);
+  const occupants = assignByPreference(slots, scored);
 
-  fillSlots(slots, scored, new Map(), limitFor);
+  // Un effectif plus court que le onze laisse des postes vides : le meilleur
+  // player les comble (une ligue à dix joue à onze). Au-delà de `maxPerPlayer`,
+  // il n'a plus droit à une place.
+  if (maxPerPlayer > 1) {
+    const leader = scored.reduce((best, entry) => (
+      entry.candidate.summary.average > best.candidate.summary.average ? entry : best
+    ), scored[0]);
+    const leaderKey = playerKey(leader.candidate);
+    let count = occupants.filter((entry) => entry !== null && playerKey(entry.candidate) === leaderKey).length;
+    while (count < maxPerPlayer) {
+      let target = -1;
+      let bestScore = -Infinity;
+      for (let index = 0; index < slots.length; index += 1) {
+        if (occupants[index]) continue;
+        const score = roleScoreOf(leader, slots[index].role);
+        if (score > bestScore) {
+          bestScore = score;
+          target = index;
+        }
+      }
+      if (target < 0) break;
+      occupants[target] = leader;
+      slots[target].player = toPlayer(leader.candidate);
+      count += 1;
+    }
+  }
   return slots;
 }
 
@@ -224,10 +247,10 @@ export function buildXi(
  * donc pas jugé sur 7,6 — sa note de saison est la moyenne des quatre matchs.
  * Sans `overall`, la fiche du championnat sert de note.
  *
- * Le onze d'un championnat n'a pas de banc : son meilleur player y comble la
- * place restée vide et apparaît donc deux fois. Ce doublon est un bouche-trou,
- * pas un second poste — ici chaque player n'est retenu qu'une fois, au poste
- * qu'il occupe vraiment, et les autres partent au banc (`buildBench`).
+ * Le onze d'un championnat sert de porte d'entrée : un player retenu dans son
+ * championnat est comparé sur sa ligne, les autres partent au banc
+ * (`buildBench`). Le doublon qu'une ligue à dix s'autorise pour combler un
+ * poste vide n'est jamais repris ici — chaque player n'occupe qu'une place.
  *
  * Un membre porte une participation par compétition : la Ligue des Champions
  * ajoute donc une fiche au même joueur. Tout est indexé par membre, jamais par
@@ -473,54 +496,90 @@ function displaceBench(
   }
 }
 
-function fillSlots(
+/**
+ * Appariement stable joueur → poste.
+ *
+ * Chaque joueur propose son meilleur poste ; un poste garde les meilleurs
+ * prétendants selon le score du poste. Un joueur écarté propose alors son poste
+ * suivant, et un joueur délogé repart dans la file. À la fin, aucun joueur ne
+ * peut revendiquer un poste tenu par un concurrent moins bien noté : c'est la
+ * règle « meilleur poste, sauf concurrent plus fort ».
+ */
+function assignByPreference(
   slots: LineupSlot[],
   scored: ScoredCandidate[],
-  used: Map<string, number>,
-  limitFor: (key: string) => number,
-): void {
-  const occupants: (ScoredCandidate | null)[] = slots.map(() => null);
-  const available = (entry: ScoredCandidate) => (
-    (used.get(playerKey(entry.candidate)) ?? 0) < limitFor(playerKey(entry.candidate))
-  );
-  const place = (index: number, entry: ScoredCandidate): void => {
-    occupants[index] = entry;
-    slots[index].player = toPlayer(entry.candidate);
-    const key = playerKey(entry.candidate);
-    used.set(key, (used.get(key) ?? 0) + 1);
-  };
-  const release = (index: number): void => {
-    const entry = occupants[index];
-    occupants[index] = null;
-    slots[index].player = null;
-    if (!entry) return;
-    const key = playerKey(entry.candidate);
-    used.set(key, Math.max(0, (used.get(key) ?? 1) - 1));
-  };
+): (ScoredCandidate | null)[] {
+  const capacity: Record<LineupRole, number> = { GK: 0, DEF: 0, MID: 0, ATT: 0 };
+  for (const slot of slots) capacity[slot.role] += 1;
 
-  const take = (role: LineupRole, strict: boolean): void => {
-    for (const index of slots.map((_, position) => position)) {
-      if (slots[index].role !== role || occupants[index]) continue;
-      const pick = scored
-        .filter(available)
-        .filter((entry) => (strict ? entry.bestRole === role : true))
-        .sort((left, right) => roleScoreOf(right, role) - roleScoreOf(left, role))[0];
-      if (!pick) return;
-      place(index, pick);
+  const held: Record<LineupRole, ScoredCandidate[]> = { GK: [], DEF: [], MID: [], ATT: [] };
+  const nextChoice = new Map<string, number>();
+  const queue = scored.slice().sort((left, right) =>
+    right.candidate.summary.average - left.candidate.summary.average
+    || right.bestScore - left.bestScore
+    || left.candidate.code.localeCompare(right.candidate.code));
+
+  while (queue.length > 0) {
+    const entry = queue.shift() as ScoredCandidate;
+    const key = playerKey(entry.candidate);
+    const preferences = entry.scores.slice().sort((left, right) => right.score - left.score);
+    let choice = nextChoice.get(key) ?? 0;
+    while (choice < preferences.length) {
+      const role = preferences[choice].role;
+      choice += 1;
+      if (capacity[role] <= 0) continue;
+      const list = held[role];
+      if (list.length < capacity[role]) {
+        list.push(entry);
+        break;
+      }
+      let worstIndex = 0;
+      for (let index = 1; index < list.length; index += 1) {
+        if (prefers(list[worstIndex], list[index], role)) worstIndex = index;
+      }
+      if (prefers(entry, list[worstIndex], role)) {
+        const displaced = list[worstIndex];
+        list[worstIndex] = entry;
+        queue.push(displaced);
+        break;
+      }
     }
-  };
+    nextChoice.set(key, choice);
+  }
 
-  for (const role of PICK_ORDER) take(role, true);
-  for (const role of PICK_ORDER) take(role, false);
+  const occupants: (ScoredCandidate | null)[] = slots.map(() => null);
+  for (const role of PICK_ORDER) {
+    const ordered = held[role].slice().sort((left, right) => {
+      if (prefers(left, right, role)) return -1;
+      if (prefers(right, left, role)) return 1;
+      return 0;
+    });
+    const indexes = slots
+      .map((slot, index) => ({ slot, index }))
+      .filter(({ slot }) => slot.role === role)
+      .map(({ index }) => index);
+    ordered.forEach((entry, position) => {
+      occupants[indexes[position]] = entry;
+      slots[indexes[position]].player = toPlayer(entry.candidate);
+    });
+  }
+  return occupants;
+}
 
-  displaceBench(
-    slots,
-    occupants,
-    scored.slice().sort((left, right) => right.bestScore - left.bestScore),
-    available,
-    place,
-    release,
-  );
+/** Tolérance d'égalité : deux scores de poste calculés en flottants ne diffèrent pas au hasard. */
+const SCORE_EPSILON = 1e-6;
+
+/** Préférence d'un poste : score, puis spécialiste du poste, puis note, puis code. */
+function prefers(left: ScoredCandidate, right: ScoredCandidate, role: LineupRole): boolean {
+  const delta = roleScoreOf(left, role) - roleScoreOf(right, role);
+  if (Math.abs(delta) > SCORE_EPSILON) return delta > 0;
+  const leftNative = left.bestRole === role ? 1 : 0;
+  const rightNative = right.bestRole === role ? 1 : 0;
+  if (leftNative !== rightNative) return leftNative > rightNative;
+  if (left.candidate.summary.average !== right.candidate.summary.average) {
+    return left.candidate.summary.average > right.candidate.summary.average;
+  }
+  return left.candidate.code.localeCompare(right.candidate.code) < 0;
 }
 
 /** Onze d'une journée (ou de toute la saison quand `matchday` est absent). */

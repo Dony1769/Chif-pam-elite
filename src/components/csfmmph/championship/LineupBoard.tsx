@@ -14,9 +14,12 @@ import { Lineup } from './Lineup';
 export function LineupBoard({
   matches,
   currentMatchday,
+  unique = false,
 }: {
   matches: ChampionshipMatch[];
   currentMatchday: number | null;
+  /** Compétition à effectif complet (Ligue des Champions) : aucun doublon. */
+  unique?: boolean;
 }) {
   const finished = useMemo(() => finishedMatchdays(matches), [matches]);
   const options = useMemo(() => {
@@ -46,7 +49,10 @@ export function LineupBoard({
   }, [open]);
 
   const active = selected ?? currentMatchday;
-  const lineup = useMemo(() => buildXiFromMatches(matches, active, { maxPerPlayer: 2 }), [matches, active]);
+  const lineup = useMemo(
+    () => buildXiFromMatches(matches, active, { maxPerPlayer: unique ? 1 : 2 }),
+    [matches, active, unique],
+  );
 
   const filled = lineup.filter((slot) => slot.player).length;
   const onCurrent = active === currentMatchday;
@@ -102,10 +108,12 @@ export function LineupBoard({
       <Lineup slots={lineup} />
 
       <p className="csf-ch-note csf-ch-note--muted">
-        Gardien : le joueur qui encaisse le moins. Attaquants : les meilleurs buteurs.
-        Milieux et défenseurs : les plus réguliers. Le onze repart de zéro à chaque journée :
-        seules les performances de la journée choisie comptent, et le meilleur player de la
-        journée peut occuper deux postes.
+        Chaque player occupe le poste où il a sa meilleure note ; si un concurrent y marque
+        davantage, il glisse à son poste suivant. Le onze repart de zéro à chaque journée :
+        seules les performances de la journée choisie comptent.
+        {unique
+          ? ' Effectif complet : personne n’occupe deux postes.'
+          : ' Le meilleur player de la journée peut combler un second poste.'}
       </p>
     </section>
   );

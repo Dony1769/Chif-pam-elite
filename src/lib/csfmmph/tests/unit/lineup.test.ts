@@ -363,6 +363,55 @@ describe('poste de repli', () => {
   });
 });
 
+describe('cascade des postes', () => {
+  it('glisse un joueur barré à son meilleur poste vers son poste suivant', () => {
+    // Quatre défenseurs occupent la ligne, trois milieux la leur, deux attaquants
+    // la leur : le polyvalent, meilleur en défense, ne peut pas y entrer et
+    // rejoint son deuxième poste au lieu de déloger un défenseur mieux noté.
+    const roster = [
+      ...line('def', 'DEF', 4, 7),
+      ...line('mid', 'MID', 3, 7),
+      ...line('att', 'ATT', 2, 7),
+      profile('gk', { average: 7, ...LINE_PROFILE.GK }),
+      profile('poly', { average: 6.6, attack: 0.85, control: 0.7, defence: 0.95 }),
+    ];
+    const slots = buildXi(roster, { minRating: 6 });
+    const placed = slots.flatMap((slot) => (slot.player ? [`${slot.role}:${slot.player.participationId}`] : []));
+    expect(placed).toContain('ATT:poly');
+    expect(placed.filter((entry) => entry.startsWith('DEF:'))).toHaveLength(4);
+    expect(placed.filter((entry) => entry.startsWith('DEF:'))).not.toContain('DEF:poly');
+  });
+
+  it('ne donne un poste qu’à défaut d’un concurrent mieux noté', () => {
+    // Deux attaquants : le mieux noté garde la place, l'autre prend la suivante.
+    // Aucun ne perd sa place devant une note inférieure.
+    const strong = profile('strong', { average: 7.2, ...LINE_PROFILE.ATT });
+    const weak = profile('weak', { average: 6.2, ...LINE_PROFILE.ATT });
+    const slots = buildXi([strong, weak], { minRating: 6 });
+    const attackers = slots
+      .filter((slot) => slot.role === 'ATT' && slot.player)
+      .map((slot) => slot.player?.participationId);
+    expect(attackers).toEqual(['strong', 'weak']);
+  });
+
+  it('n’accorde qu’une place par joueur quand l’effectif est complet', () => {
+    // Vingt-quatre players, comme la Ligue des Champions : même un joueur qui
+    // domine tout ne prend pas deux postes.
+    const roster = [
+      ...line('def', 'DEF', 4, 7),
+      ...line('mid', 'MID', 3, 7),
+      ...line('att', 'ATT', 3, 7),
+      profile('gk', { average: 7, ...LINE_PROFILE.GK }),
+      ...line('extra', 'MID', 12, 6.5),
+      profile('star', { average: 9.5, ...LINE_PROFILE.ATT }),
+    ];
+    const slots = buildXi(roster, { maxPerPlayer: 1, minRating: 6 });
+    const placed = slots.flatMap((slot) => (slot.player ? [slot.player.participationId] : []));
+    expect(new Set(placed).size).toBe(placed.length);
+    expect(placed.filter((id) => id === 'star')).toHaveLength(1);
+  });
+});
+
 describe('barème des postes', () => {
   it('fait passer la note avant la spécialité du poste', () => {
     // 6,0 taillé pour le milieu contre 6,6 plus équilibré : le second joue.
