@@ -280,6 +280,23 @@ export function buildCombinedXi(
     });
   }
 
+  // Un poste resté libre accepte le meilleur profil encore disponible : un onze
+  // à dix se lit moins bien qu'une place comblée, et la carte annonce 11/11.
+  const spare = scoredCandidates(options?.overall ?? [], minRating)
+    .filter((entry) => !chosen.has(playerKey(entry.candidate)));
+  for (const role of PICK_ORDER) {
+    for (const strict of [true, false]) {
+      for (const slot of slots.filter((entry) => entry.role === role && !entry.player)) {
+        const index = spare.findIndex((entry) => !chosen.has(playerKey(entry.candidate))
+          && (!strict || entry.bestRole === role));
+        if (index < 0) continue;
+        const [pick] = spare.splice(index, 1);
+        slot.player = toPlayer(pick.candidate);
+        chosen.add(playerKey(pick.candidate));
+      }
+    }
+  }
+
   return slots;
 }
 

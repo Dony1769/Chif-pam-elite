@@ -391,6 +391,22 @@ describe('buildCombinedXi', () => {
     expect(first?.player?.rating).toBe(6.85);
   });
 
+  it('comble un poste libre avec le meilleur profil encore disponible', () => {
+    // Le onze du championnat ne fournit que deux milieux : la troisième place
+    // revient au meilleur milieu restant de la saison, pas à une case vide.
+    const pool = [
+      ...line('a', 'GK', 1, 6.8),
+      ...line('a', 'DEF', 4, 6.8),
+      ...line('a', 'MID', 2, 6.8),
+      ...line('a', 'ATT', 3, 6.8),
+    ];
+    const overall = line('x', 'MID', 1, 6.4);
+    const slots = buildCombinedXi([pool], { minRating: 6, overall });
+    expect(slots.filter((slot) => slot.player)).toHaveLength(11);
+    const mids = slots.filter((slot) => slot.role === 'MID').map((slot) => slot.player?.name);
+    expect(mids).toContain('X-MID0');
+  });
+
   it('ne place qu’une fois un player engagé dans deux compétitions', () => {
     // Le même membre porte une participation en ligue et une en Ligue des
     // Champions : son nom ne doit apparaître qu'une fois dans l'onze.

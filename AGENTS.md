@@ -647,6 +647,9 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   onze d'un championnat sert de porte d'entrée, pas de barème. Un joueur à 6,6 en ligue et 7,6 en
   Ligue des Champions est jugé sur (6,6 × 3 + 7,6) / 4, jamais sur son meilleur match ou sa
   meilleure compétition. Le onze, le banc et la carte affichent donc tous la même note de saison.
+- Un poste resté libre est comblé par le meilleur profil encore disponible de la saison (poste
+  strict d'abord, puis profil proche) : l'onze annonce 11/11 tant que l'effectif le permet, au lieu
+  d'afficher une case vide.
 - Le onze d'une ligue peut doubler son meilleur player (il n'a pas de banc) : ce doublon est un
   bouche-trou, pas un second poste, et le onze commun ne le reprend pas. Chaque joueur y est comparé
   une seule fois, au poste qu'il occupe vraiment, et les autres joueurs partent au banc. Sinon
