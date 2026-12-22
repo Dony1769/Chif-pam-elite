@@ -349,11 +349,10 @@ describe('poste de repli', () => {
     expect(placed).not.toContain('ATT:weak');
   });
 
-  it('ne donne jamais une place de champ à un second gardien', () => {
+  it('donne la place de gardien au meilleur gardien, jamais à un joueur de champ', () => {
     const roster = [
       ...crowdedRoster(),
-      // Deuxième gardien, bien mieux noté : il prend la place de gardien, et
-      // l'ancien titulaire ne se recycle pas dans le champ.
+      // Deuxième gardien, bien mieux noté : il prend la place de gardien.
       profile('gk-b', { average: 7.6, attack: 0.2, control: 0.2, defence: 0.99 }),
     ];
     const slots = buildXi(roster, { minRating: 6 });
@@ -568,8 +567,10 @@ describe('buildBench', () => {
     const keepers = bench.filter((slot) => slot.role === 'GK' && slot.player);
     expect(keepers).toHaveLength(1);
     expect(keepers[0].player?.participationId).toBe('keeper-a');
-    // Mieux noté, mais second gardien : il ne prend pas une place de champ.
-    expect(bench.some((slot) => slot.player?.participationId === 'keeper-b')).toBe(false);
+    // Mieux noté, mais second gardien : il ne prend pas la place de gardien.
+    // Il reste visible comme option de champ, à son meilleur poste de champ.
+    const second = bench.find((slot) => slot.player?.participationId === 'keeper-b');
+    expect(second?.role).toBe('DEF');
   });
 
   it('fait passer la note avant la place de gardien', () => {

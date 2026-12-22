@@ -7,6 +7,7 @@ import type {
 } from './championship-view';
 import {
   matchRating,
+  outfieldRole,
   preferredRole,
   roleScores,
   summarisePlayer,
@@ -382,15 +383,18 @@ export function buildBench(
     .sort((left, right) => roleScoreOf(right, 'GK') - roleScoreOf(left, 'GK') || byStrength(left, right));
   const keeper = keepers.length > 0 ? keepers[0] : null;
 
+  // Une seule place de gardien : le meilleur gardien restant. Les autres gardiens
+  // restent visibles comme options de champ, à leur meilleur poste de champ —
+  // sinon un joueur très défensif disparaît du banc alors qu'il est bien noté.
   const picked = available
-    .filter((entry) => !isKeeper(entry))
+    .filter((entry) => entry !== keeper)
     .sort(byStrength)
     .slice(0, keeper ? BENCH_SIZE - 1 : BENCH_SIZE);
   if (keeper) picked.push(keeper);
   picked.sort(byStrength);
 
   picked.forEach((entry, index) => {
-    const role = preferredRole(entry.candidate.summary);
+    const role = entry === keeper ? 'GK' : outfieldRole(entry.candidate.summary);
     slots[index] = {
       id: `bench-${index}`,
       role,
@@ -445,9 +449,8 @@ function displaceBench(
     for (const entry of bench) {
       const key = playerKey(entry.candidate);
       if (settled.has(key) || !available(entry)) continue;
-      // Le gardien reste un monde à part : un second gardien ne prend pas une
-      // place de champ, et personne ne déloge l'unique gardien du onze.
-      if (entry.bestRole === 'GK') continue;
+      // Le gardien reste un monde à part : personne ne déloge l'unique gardien.
+      // Un profil très défensif, lui, peut prendre une place de champ.
       let target: { index: number; gain: number } | null = null;
       for (let index = 0; index < slots.length; index += 1) {
         const current = occupants[index];

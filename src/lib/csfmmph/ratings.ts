@@ -246,6 +246,13 @@ export function preferredRole(summary: PlayerRatingSummary): 'GK' | 'DEF' | 'MID
   return outfield.score >= best.score ? outfield.role : 'GK';
 }
 
+/** Meilleur poste de champ : un gardien qui n'a pas la place joue devant. */
+export function outfieldRole(summary: PlayerRatingSummary): 'DEF' | 'MID' | 'ATT' {
+  const scores = roleScores(summary).filter((score) => score.role !== 'GK');
+  if (scores.length === 0) return 'MID';
+  return scores.reduce((top, current) => (current.score > top.score ? current : top)).role as 'DEF' | 'MID' | 'ATT';
+}
+
 /** Note affichable : « 7,4 » plutôt que « 7.4 ». */
 export function formatRating(value: number): string {
   return value.toFixed(1).replace('.', ',');
