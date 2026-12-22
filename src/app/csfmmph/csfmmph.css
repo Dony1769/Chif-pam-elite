@@ -2763,6 +2763,16 @@ a.csf-card:hover {
 .csf-btn--gold:hover {
   box-shadow: 0 16px 36px rgba(216, 180, 90, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
+/* `--primary` est l'alias historique de `--gold` (Ballon d'Or, file push) :
+   sans cette règle, ces boutons de validation sortaient sans fond. */
+.csf-btn--primary {
+  background: linear-gradient(135deg, #f3e0ab 0%, #d8b45a 46%, #b8903a 100%);
+  color: #150f02;
+  box-shadow: 0 10px 26px rgba(216, 180, 90, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.csf-btn--primary:hover {
+  box-shadow: 0 16px 36px rgba(216, 180, 90, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
 .csf-btn--ghost {
   border-color: var(--csf-line-2);
   background: rgba(255, 255, 255, 0.03);
@@ -6458,6 +6468,37 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
 
 .csf-top3 { display: grid; gap: 14px; }
 
+/* Le classement en cours, épinglé au-dessus de la liste : il se remplit à
+   chaque nommé placé. */
+.csf-top3__board {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-radius: var(--csf-radius-sm);
+  border: 1px solid rgba(216, 180, 90, 0.26);
+  background:
+    linear-gradient(180deg, rgba(216, 180, 90, 0.09), rgba(255, 255, 255, 0.012));
+}
+
+.csf-top3__board-kicker {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--csf-gold-2);
+}
+
+.csf-top3__board-kicker span {
+  font-family: var(--csf-body);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: var(--csf-faint);
+}
+
 .csf-top3__slots {
   display: grid;
   gap: 8px;
@@ -6502,7 +6543,17 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
 .csf-top3__id small { color: var(--csf-faint); font-size: 0.76rem; }
 .csf-top3__id.is-empty { color: var(--csf-faint); font-size: 0.86rem; }
 
-.csf-top3__tools { display: flex; gap: 4px; margin-left: auto; }
+.csf-top3__pts {
+  margin-left: auto;
+  font-family: var(--csf-body);
+  font-style: normal;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: var(--csf-gold-2);
+  white-space: nowrap;
+}
+
+.csf-top3__tools { display: flex; gap: 4px; }
 
 .csf-top3__tools button {
   display: grid;
@@ -6539,43 +6590,142 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   outline: none;
 }
 
+.csf-top3__hint {
+  margin: -6px 0 0;
+  font-size: 0.78rem;
+  color: var(--csf-faint);
+}
+
+/* Liste des nommés : une ligne par joueur, le volet de saison glisse dessous. */
 .csf-top3__pool {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
-  max-height: 280px;
+  grid-template-columns: 1fr;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 6px;
+  max-height: 440px;
   overflow: auto;
   padding-right: 4px;
 }
 
-.csf-top3.is-compact .csf-top3__pool { max-height: 220px; }
+.csf-top3.is-compact .csf-top3__pool { max-height: 400px; }
 
-.csf-top3__chip {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "name note" "club note";
-  gap: 0 8px;
-  padding: 10px 12px;
-  text-align: left;
-  border-radius: var(--csf-radius-sm);
+.csf-top3__row {
   border: 1px solid var(--csf-line);
+  border-radius: var(--csf-radius-sm);
   background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+  transition: border-color var(--csf-dur-1) linear, background var(--csf-dur-1) linear;
+}
+
+.csf-top3__row.is-picked { border-color: rgba(216, 180, 90, 0.4); }
+.csf-top3__row.is-open {
+  border-color: rgba(216, 180, 90, 0.5);
+  background: linear-gradient(180deg, rgba(216, 180, 90, 0.08), rgba(255, 255, 255, 0.02));
+}
+
+.csf-top3__rowhead {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: border-color var(--csf-dur-1) linear, transform var(--csf-dur-1) var(--csf-ease-soft);
 }
 
-.csf-top3__chip:hover:not(:disabled) {
-  border-color: rgba(216, 180, 90, 0.45);
-  transform: translateY(-1px);
+.csf-top3__rowhead:hover { background: rgba(255, 255, 255, 0.03); }
+
+.csf-top3__badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--csf-line);
+  font-family: var(--csf-body);
+  font-size: 0.76rem;
+  color: var(--csf-faint);
 }
 
-.csf-top3__chip:disabled { opacity: 0.4; cursor: default; }
-.csf-top3__chip b { grid-area: name; font-size: 0.92rem; }
-.csf-top3__chip small { grid-area: club; color: var(--csf-faint); font-size: 0.74rem; }
-.csf-top3__chip em { grid-area: note; align-self: center; color: var(--csf-gold-2); font-style: normal; font-size: 0.84rem; }
+.csf-top3__row.is-picked .csf-top3__badge {
+  border-color: rgba(216, 180, 90, 0.5);
+  background: rgba(216, 180, 90, 0.16);
+  color: var(--csf-gold-2);
+}
+
+.csf-top3__note {
+  color: var(--csf-gold-2);
+  font-family: var(--csf-body);
+  font-style: normal;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.csf-top3__chevron {
+  color: var(--csf-faint);
+  transition: transform var(--csf-dur-1) var(--csf-ease-soft), color var(--csf-dur-1) linear;
+}
+
+.csf-top3__row.is-open .csf-top3__chevron { transform: rotate(180deg); color: var(--csf-gold-2); }
+
+.csf-top3__detail {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 12px 52px;
+  animation: csf-top3-slide 220ms var(--csf-ease-out) both;
+}
+
+.csf-top3__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.csf-top3__stat {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--csf-line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.csf-top3__stat dt {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--csf-faint);
+}
+
+.csf-top3__stat dd {
+  margin: 0;
+  font-family: var(--csf-body);
+  font-size: 0.92rem;
+  color: var(--csf-text);
+}
+
+.csf-top3__stat dd small {
+  display: block;
+  font-family: var(--csf-ui, inherit);
+  font-size: 0.7rem;
+  color: var(--csf-faint);
+}
+
+.csf-top3__detail .csf-btn { justify-self: start; }
 
 .csf-top3__empty { margin: 4px 0; color: var(--csf-faint); font-size: 0.86rem; }
+
+@keyframes csf-top3-slide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
 
 /* Révélation -------------------------------------------------------------- */
 
@@ -6771,6 +6921,9 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-spot__actions { position: sticky; bottom: 0; background: linear-gradient(180deg, transparent, var(--csf-ink) 40%); padding-top: 12px; }
   .csf-spot__submit { width: 100%; }
   .csf-top3__pool { max-height: none; }
+  .csf-top3__detail { padding-left: 12px; }
+  .csf-top3__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .csf-top3__rowhead { grid-template-columns: 26px minmax(0, 1fr) auto 16px; gap: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6781,6 +6934,8 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-spot__crown { animation: none; }
   .csf-spot__rank,
   .csf-spot__winner { transition: none; }
+  .csf-top3__detail { animation: none; }
+  .csf-top3__chevron { transition: none; }
 }
 
 /* ── Mouvements au classement des notes ────────────────────────────────────

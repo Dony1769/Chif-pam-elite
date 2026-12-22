@@ -128,6 +128,7 @@ function Vote({ state }: { state: Extract<SpotlightState, { kind: 'vote' | 'admi
           picks={picks}
           onChange={setPicks}
           compact
+          tone={isAdmin ? 'vous' : 'tu'}
         />
 
         {error ? <p className="csf-spot__error" role="alert">{error}</p> : null}

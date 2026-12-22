@@ -32,6 +32,102 @@ export function isBallotComplete(picks: readonly string[]): boolean {
   return picks.length === BALLOT_SIZE;
 }
 
+/** Rang (1..3) occupé par un nommé, 0 quand il n'est pas classé. */
+export function pickRankOf(picks: readonly string[], memberId: string): number {
+  const index = picks.indexOf(memberId);
+  return index >= 0 && index < BALLOT_SIZE ? index + 1 : 0;
+}
+
+/** Prochaine place libre du bulletin, `null` quand les trois sont prises. */
+export function nextPickRank(picks: readonly string[]): number | null {
+  return picks.length >= BALLOT_SIZE ? null : picks.length + 1;
+}
+
+/** Statistiques de saison d'un nommé, telles que la base les agrège. */
+export type NomineeSeasonStats = {
+  matches: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  cleanSheets: number;
+  competitions: number;
+  /** Moyennes par match, `null` quand aucun relevé n'existe. */
+  shotsOnTarget: number | null;
+  possession: number | null;
+  passAccuracy: number | null;
+};
+
+export type NomineeStatLine = {
+  key: string;
+  label: string;
+  value: string;
+  detail?: string;
+};
+
+function percent(part: number, total: number): string {
+  if (total <= 0) return '—';
+  return `${Math.round((100 * part) / total)} %`;
+}
+
+/**
+ * Lignes affichées dans le volet d'un nommé : la saison en un coup d'œil.
+ * Sans agrégat (base en retard ou joueur sans match compté), on retombe sur la
+ * note et le nombre de matchs de la nomination plutôt que d'afficher des zéros.
+ */
+export function nomineeStatLines(input: {
+  rating: number;
+  matches: number;
+  stats: NomineeSeasonStats | null;
+}): NomineeStatLine[] {
+  const { stats } = input;
+  if (!stats || stats.matches === 0) {
+    return [
+      { key: 'note', label: 'Note de saison', value: input.rating.toFixed(2) },
+      { key: 'matches', label: 'Matchs', value: String(input.matches) },
+    ];
+  }
+
+  return [
+    { key: 'note', label: 'Note de saison', value: input.rating.toFixed(2) },
+    { key: 'matches', label: 'Matchs', value: String(stats.matches), detail: `${stats.competitions} compétition(s)` },
+    {
+      key: 'record',
+      label: 'Bilan',
+      value: `${stats.wins}V · ${stats.draws}N · ${stats.losses}D`,
+      detail: `${percent(stats.wins, stats.matches)} de victoires`,
+    },
+    {
+      key: 'goals',
+      label: 'Buts',
+      value: `${stats.goalsFor} / ${stats.goalsAgainst}`,
+      detail: 'pour / contre',
+    },
+    {
+      key: 'clean-sheets',
+      label: 'Clean sheets',
+      value: String(stats.cleanSheets),
+      detail: percent(stats.cleanSheets, stats.matches),
+    },
+    {
+      key: 'shots',
+      label: 'Tirs cadrés',
+      value: stats.shotsOnTarget === null ? '—' : `${stats.shotsOnTarget.toFixed(1)}/match`,
+    },
+    {
+      key: 'possession',
+      label: 'Possession',
+      value: stats.possession === null ? '—' : `${stats.possession} %`,
+    },
+    {
+      key: 'passes',
+      label: 'Passes réussies',
+      value: stats.passAccuracy === null ? '—' : `${stats.passAccuracy} %`,
+    },
+  ];
+}
+
 /** Score final affiché : 50 % vote, 30 % notes, 20 % performances. */
 export function finalScore(input: { votePoints: number; bestVotePoints: number; rating: number; performance: number }): number {
   const voteNorm = input.bestVotePoints > 0 ? (100 * input.votePoints) / input.bestVotePoints : 0;

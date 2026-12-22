@@ -3,9 +3,10 @@ import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
 import { rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
+import type { NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
-import { loadChampionshipPage } from './championship';
+import { loadChampionshipPage, pickSeason, sortSeasons } from './championship';
 import { listChampionships, listSeasons } from './data';
 
 export type BallonDorCandidate = {
@@ -73,6 +74,8 @@ export type BallonDorNomineeView = {
   rating: number;
   matches: number;
   rank: number;
+  /** Saison agrégée, affichée quand le votant ouvre le nommé. */
+  stats: NomineeSeasonStats | null;
 };
 
 export type BallonDorSpotlight =
@@ -283,6 +286,58 @@ export async function computeNominees(): Promise<BallonDorNominees> {
 
 export const loadNominees = cache(computeNominees);
 
+/** Saisons qui comptent pour les nommés : la saison courante de chaque championnat pesé. */
+async function scopedSeasonIds(): Promise<string[]> {
+  const [championships, seasons] = await Promise.all([listChampionships(), listSeasons()]);
+  const ids: string[] = [];
+  for (const championship of championships) {
+    if (rankingWeight(championship) <= 0) continue;
+    const own = seasons.filter((season) => season.championship_id === championship.id);
+    const season = pickSeason(sortSeasons(own));
+    if (season) ids.push(season.id);
+  }
+  return ids;
+}
+
+/**
+ * Statistiques de saison des nommés, agrégées par la base sur les mêmes saisons
+ * que la nomination. Une seule requête, pour que le volet d'un nommé s'ouvre
+ * sans recharger les sept championnats.
+ */
+export const loadNomineeSeasonStats = cache(async function loadNomineeSeasonStats(
+  memberIds: string[],
+): Promise<Map<string, NomineeSeasonStats>> {
+  const stats = new Map<string, NomineeSeasonStats>();
+  const db = csfPublicClient();
+  if (!db || memberIds.length === 0) return stats;
+
+  const seasonIds = await scopedSeasonIds();
+  if (seasonIds.length === 0) return stats;
+
+  const { data, error } = await db.rpc('csf_ballon_dor_candidate_stats', {
+    p_season_ids: seasonIds,
+    p_member_ids: memberIds,
+  });
+  if (error || !data) return stats;
+
+  for (const item of data as Array<Record<string, unknown>>) {
+    stats.set(String(item.memberId ?? ''), {
+      matches: Number(item.matches ?? 0),
+      wins: Number(item.wins ?? 0),
+      draws: Number(item.draws ?? 0),
+      losses: Number(item.losses ?? 0),
+      goalsFor: Number(item.goalsFor ?? 0),
+      goalsAgainst: Number(item.goalsAgainst ?? 0),
+      cleanSheets: Number(item.cleanSheets ?? 0),
+      competitions: Number(item.competitions ?? 0),
+      shotsOnTarget: item.shotsOnTarget === null || item.shotsOnTarget === undefined ? null : Number(item.shotsOnTarget),
+      possession: item.possession === null || item.possession === undefined ? null : Number(item.possession),
+      passAccuracy: item.passAccuracy === null || item.passAccuracy === undefined ? null : Number(item.passAccuracy),
+    });
+  }
+  return stats;
+});
+
 export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promise<BallonDorPage> {
   const db = csfPublicClient();
   const { candidates, leagues, scopeLabel } = await loadNominees();
@@ -330,6 +385,20 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
 
   if (kind === 'vote' || kind === 'admin_vote') {
     const nominees = Array.isArray(payload.nominees) ? payload.nominees : [];
+    const rows: BallonDorNomineeView[] = nominees.map((item) => {
+      const row = item as Record<string, unknown>;
+      return {
+        memberId: String(row.memberId ?? ''),
+        nickname: String(row.nickname ?? '—'),
+        code: String(row.code ?? ''),
+        club: String(row.club ?? 'Sans club'),
+        rating: Number(row.rating ?? 0),
+        matches: Number(row.matches ?? 0),
+        rank: Number(row.rank ?? 0),
+        stats: null,
+      };
+    });
+    const stats = await loadNomineeSeasonStats(rows.map((row) => row.memberId));
     return {
       kind,
       phase: kind === 'vote' ? 'player' : 'admin',
@@ -337,18 +406,7 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
       label: String(payload.label ?? 'Ballon d’Or'),
       closesAt: (payload.closesAt as string | null) ?? null,
       selfId: String(payload.selfId ?? memberId),
-      nominees: nominees.map((item) => {
-        const row = item as Record<string, unknown>;
-        return {
-          memberId: String(row.memberId ?? ''),
-          nickname: String(row.nickname ?? '—'),
-          code: String(row.code ?? ''),
-          club: String(row.club ?? 'Sans club'),
-          rating: Number(row.rating ?? 0),
-          matches: Number(row.matches ?? 0),
-          rank: Number(row.rank ?? 0),
-        };
-      }),
+      nominees: rows.map((row) => ({ ...row, stats: stats.get(row.memberId) ?? null })),
     };
   }
 

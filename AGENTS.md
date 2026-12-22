@@ -372,12 +372,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `prefers-reduced-motion` l'affiche d'un coup.
 - `TopThreePicker` ne propose jamais le votant lui-même ; les règles pures du bulletin vivent dans
   `src/lib/csfmmph/ballon-dor.ts` et sont testées.
-- Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_spotlight.sql`.
+- Le classement en cours est épinglé en haut du sélecteur (`.csf-top3__board`, places 1-3 et points
+  5/3/1) et se remplit à chaque nommé placé.
+- La liste des nommés est un accordéon : toucher une ligne ouvre sa saison dessous
+  (`.csf-top3__row.is-open`), une seule à la fois, et le volet porte l'action « Placer en 1er/2e/3e »
+  ou « Retirer ». Un nommé déjà placé reste dans la liste, marqué de son rang.
+- Les chiffres du volet viennent de `csf_ballon_dor_candidate_stats(p_season_ids, p_member_ids)` : bilan,
+  buts, clean sheets et moyennes de relevés agrégés depuis `csf_match_outcomes` +
+  `csf_match_stats`. Une requête, jamais le rechargement des sept championnats.
+  `loadNomineeSeasonStats` fournit les mêmes saisons que la nomination (saison courante de chaque
+  championnat pesé, barrage exclu) et alimente à la fois la page et la superposition.
+- Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_spotlight.sql` et
+  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_nominee_stats.sql`.
 
 ## Images de partage de la saison
 
 - `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit les cinq ligues principales : la page
   `/csfmmph/onze-de-la-saison` et l'image lisent la même donnée, elles ne peuvent pas diverger.
+- Le banc : `buildBench` (`src/lib/csfmmph/lineup.ts`) choisit **cinq** remplaçants après le onze
+  (1 gardien, 1 défenseur, 1 milieu, 2 attaquants), avec les mêmes notes de poste, le seuil de 6,0
+  et l'interdiction de reprendre un titulaire (`used`). Une place sans candidat reste vide.
+  Affiché par `Bench.tsx` sous le terrain, et en pastilles sur `SeasonXiCard` (libellés `Défenseur`
+  / `Milieu` / `Attaquant` mappés par `roleCode`).
 - Deux cartes PNG via `next/og` : `SeasonXiCard` (le 4-3-3 des cinq ligues, postes libres visibles)
   et `TopPlayersCard` (les vingt meilleures notes, deux colonnes). Routes `/api/csfmmph/season-xi-card`
   et `/api/csfmmph/top-players-card`, `noindex`, cache 120 s.

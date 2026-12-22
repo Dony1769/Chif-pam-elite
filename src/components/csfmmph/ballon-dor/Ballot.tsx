@@ -22,7 +22,7 @@ export function Ballot({ editionId, candidates, ownBallot, selfId }: {
 
   return (
     <div className="csf-ballot">
-      <TopThreePicker nominees={candidates} selfId={selfId} picks={picks} onChange={setPicks} />
+      <TopThreePicker nominees={candidates} selfId={selfId} picks={picks} onChange={setPicks} tone="vous" />
 
       <ActionForm action={castBallotAction} className="csf-ballot__form">
         <input type="hidden" name="editionId" value={editionId} />

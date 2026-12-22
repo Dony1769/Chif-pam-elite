@@ -5,6 +5,9 @@ import {
   finalScore,
   isBallotComplete,
   movePick,
+  nextPickRank,
+  nomineeStatLines,
+  pickRankOf,
   removePick,
 } from '../../ballon-dor';
 
@@ -58,5 +61,75 @@ describe('score final du Ballon d’Or', () => {
   it('borne les notes basses et hautes', () => {
     expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 3, performance: -20 })).toBe(0);
     expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 9, performance: 140 })).toBe(50);
+  });
+});
+
+describe('volet d’un nommé', () => {
+  it('donne le rang occupé et la prochaine place libre', () => {
+    expect(pickRankOf(['a', 'b'], 'b')).toBe(2);
+    expect(pickRankOf(['a', 'b'], 'c')).toBe(0);
+    expect(nextPickRank([])).toBe(1);
+    expect(nextPickRank(['a', 'b'])).toBe(3);
+    expect(nextPickRank(['a', 'b', 'c'])).toBeNull();
+  });
+
+  it('résume la saison en lignes lisibles', () => {
+    const lines = nomineeStatLines({
+      rating: 7.25,
+      matches: 30,
+      stats: {
+        matches: 4,
+        wins: 2,
+        draws: 1,
+        losses: 1,
+        goalsFor: 9,
+        goalsAgainst: 5,
+        cleanSheets: 1,
+        competitions: 2,
+        shotsOnTarget: 4.5,
+        possession: 58,
+        passAccuracy: 81,
+      },
+    });
+    const byKey = new Map(lines.map((line) => [line.key, line]));
+    expect(byKey.get('note')?.value).toBe('7.25');
+    expect(byKey.get('matches')?.value).toBe('4');
+    expect(byKey.get('record')?.value).toBe('2V · 1N · 1D');
+    expect(byKey.get('record')?.detail).toBe('50 % de victoires');
+    expect(byKey.get('goals')?.value).toBe('9 / 5');
+    expect(byKey.get('clean-sheets')?.detail).toBe('25 %');
+    expect(byKey.get('shots')?.value).toBe('4.5/match');
+    expect(byKey.get('possession')?.value).toBe('58 %');
+  });
+
+  it('affiche un tiret quand aucun relevé n’existe', () => {
+    const lines = nomineeStatLines({
+      rating: 6.4,
+      matches: 12,
+      stats: {
+        matches: 12,
+        wins: 6,
+        draws: 3,
+        losses: 3,
+        goalsFor: 20,
+        goalsAgainst: 14,
+        cleanSheets: 3,
+        competitions: 1,
+        shotsOnTarget: null,
+        possession: null,
+        passAccuracy: null,
+      },
+    });
+    const byKey = new Map(lines.map((line) => [line.key, line]));
+    expect(byKey.get('shots')?.value).toBe('—');
+    expect(byKey.get('possession')?.value).toBe('—');
+    expect(byKey.get('passes')?.value).toBe('—');
+  });
+
+  it('retombe sur la nomination quand la saison n’est pas agrégée', () => {
+    expect(nomineeStatLines({ rating: 6.8, matches: 9, stats: null })).toEqual([
+      { key: 'note', label: 'Note de saison', value: '6.80' },
+      { key: 'matches', label: 'Matchs', value: '9' },
+    ]);
   });
 });

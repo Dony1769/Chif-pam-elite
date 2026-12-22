@@ -8,7 +8,7 @@ import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
 import { LiveTopRatings } from '@/components/csfmmph/LiveTopRatings';
 import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
-import { loadBallonDorPage, loadBallotContext, loadNominees } from '@/server/csfmmph/ballon-dor';
+import { loadBallonDorPage, loadBallotContext, loadNomineeSeasonStats, loadNominees } from '@/server/csfmmph/ballon-dor';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = {
@@ -44,15 +44,23 @@ export default async function BallonDorPage() {
     : null;
 
   const winner = current?.status === 'published' && current.ranking.length > 0 ? current.ranking[0] : null;
+  const nomineeStats = current
+    ? await loadNomineeSeasonStats(current.candidates.map((candidate) => candidate.memberId))
+    : new Map();
+  const clubByMember = new Map<string, string | null>();
+  for (const candidate of nominees) {
+    if (candidate.memberId) clubByMember.set(candidate.memberId, candidate.clubName);
+  }
   const nomineesView = current
     ? current.candidates.map((candidate) => ({
         memberId: candidate.memberId,
         nickname: candidate.nickname,
         code: candidate.communityCode,
-        club: '—',
+        club: clubByMember.get(candidate.memberId) ?? '—',
         rating: candidate.seedRating,
         matches: candidate.seedMatches,
         rank: candidate.seedRank,
+        stats: nomineeStats.get(candidate.memberId) ?? null,
       }))
     : [];
 
