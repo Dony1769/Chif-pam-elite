@@ -25,6 +25,20 @@ insert into public.csf_admin_assignments (member_id, role)
 values ('00000000-0000-0000-0000-000000000512', 'principal')
 on conflict do nothing;
 
+-- L'électeur doit être engagé dans un championnat principal pour voter.
+insert into public.csf_championships (id, slug, name, short_name, kind, category)
+values ('00000000-0000-0000-0000-00000000be01', 'ballon-auto-league', 'Ballon Auto League', 'BAL', 'league', 'main')
+on conflict (id) do nothing;
+
+insert into public.csf_seasons (id, championship_id, label, edition_no, status)
+values ('00000000-0000-0000-0000-00000000be02', '00000000-0000-0000-0000-00000000be01',
+        'Ballon Auto S1', 'S1', 'running')
+on conflict (id) do nothing;
+
+insert into public.csf_participations (season_id, member_id, status)
+values ('00000000-0000-0000-0000-00000000be02', '00000000-0000-0000-0000-000000000511', 'active')
+on conflict (season_id, member_id) do nothing;
+
 -- Repère : le test de vote peut avoir laissé des éditions derrière lui.
 create temp table if not exists csf_ballon_auto_base as
 select coalesce(max(edition_no), 0) as base from public.csf_ballon_dor_editions;
@@ -77,17 +91,39 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000511
 
 select public.csf_cast_ballon_dor_ballot(
   (select id from public.csf_ballon_dor_editions order by edition_no desc limit 1),
-  (
-    select array_agg(('00000000-0000-0000-0000-0000000005' || lpad(n::text, 2, '0'))::uuid order by n)
-    from generate_series(1, 10) as n
-  )
+  array['00000000-0000-0000-0000-000000000501'::uuid,
+        '00000000-0000-0000-0000-000000000502'::uuid,
+        '00000000-0000-0000-0000-000000000503'::uuid]
 );
 
 update public.csf_ballon_dor_editions set closes_at = now() - interval '1 minute';
 
 \echo ' OK — bulletin déposé, échéance dépassée'
 
--- 3. Le cycle automatique clôt, dépouille et publie ---------------------------
+-- 3. Le cycle automatique ferme le tour des players, puis celui des ADM ------
+
+do $$
+declare
+  v_report jsonb;
+begin
+  v_report := public.csf_auto_ballon_dor(null, 'Ballon d''Or auto', null, 7);
+  if (v_report ->> 'closed')::int <> 1 then
+    raise exception 'ECHEC: le vote échu n''a pas été clos (reçu %)', v_report ->> 'closed';
+  end if;
+  if (v_report ->> 'published')::int <> 0 then
+    raise exception 'ECHEC: publication avant le tour des ADM (reçu %)', v_report ->> 'published';
+  end if;
+  if (select status from public.csf_ballon_dor_editions order by edition_no desc limit 1)
+     <> 'admin_voting' then
+    raise exception 'ECHEC: le tour des ADM n''est pas ouvert';
+  end if;
+end $$;
+
+update public.csf_ballon_dor_editions set admin_closes_at = now() - interval '1 minute';
+
+\echo ' OK — tour des players fermé, tour des ADM ouvert'
+
+-- 4. Dépouillement et publication à la fin du tour des ADM --------------------
 
 do $$
 declare
@@ -95,9 +131,6 @@ declare
   v_edition public.csf_ballon_dor_editions;
 begin
   v_report := public.csf_auto_ballon_dor(null, 'Ballon d''Or auto', null, 7);
-  if (v_report ->> 'closed')::int <> 1 then
-    raise exception 'ECHEC: le vote échu n''a pas été clos (reçu %)', v_report ->> 'closed';
-  end if;
   if (v_report ->> 'published')::int <> 1 then
     raise exception 'ECHEC: l''édition n''a pas été publiée (reçu %)', v_report ->> 'published';
   end if;
@@ -132,7 +165,7 @@ end $$;
 
 \echo ' OK — clôture, dépouillement et publication automatiques'
 
--- 4. Idempotence : un second passage ne change rien ----------------------------
+-- 5. Idempotence : un second passage ne change rien ----------------------------
 
 do $$
 declare
@@ -150,7 +183,7 @@ end $$;
 
 \echo ' OK — un second passage ne republie rien'
 
--- 5. Sans bulletin, l'édition close est annulée après sept jours ---------------
+-- 6. Sans bulletin, l'édition close est annulée après sept jours ---------------
 
 do $$
 declare
@@ -177,7 +210,7 @@ end $$;
 
 \echo ' OK — édition sans bulletin annulée après sept jours'
 
--- 6. Une saison inachevée n'ouvre rien -----------------------------------------
+-- 7. Une saison inachevée n'ouvre rien -----------------------------------------
 
 do $$
 declare
@@ -216,7 +249,7 @@ end $$;
 
 \echo ' OK — une saison inachevée n''ouvre aucune édition'
 
--- 7. La saison terminée ouvre l'édition suivante -------------------------------
+-- 8. La saison terminée ouvre l'édition suivante -------------------------------
 
 do $$
 declare
@@ -265,7 +298,7 @@ end $$;
 
 \echo ' OK — la saison terminée ouvre l''édition suivante'
 
--- 8. Pas de seconde édition pour la même saison --------------------------------
+-- 9. Pas de seconde édition pour la même saison --------------------------------
 
 do $$
 declare
@@ -299,7 +332,7 @@ end $$;
 
 \echo ' OK — pas de seconde édition pour la même saison'
 
--- 9. Une compétition encore en inscriptions ne bloque pas l'ouverture ----------
+-- 10. Une compétition encore en inscriptions ne bloque pas l'ouverture ---------
 
 do $$
 declare

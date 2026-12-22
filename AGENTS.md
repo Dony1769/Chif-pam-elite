@@ -376,6 +376,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (barrage exclu), décidée par `csf_ballon_dor_eligible`.
 - Le vote est facultatif : « Je ne vote pas » écrit une abstention (`csf_ballon_dor_abstentions`)
   et l'annonce ne revient plus.
+- Barème du bulletin : 5, 3 puis 1 point — `BALLOT_POINTS` côté TS **et** `csf_ballon_dor_tally` /
+  `csf_ballon_dor_ranking` côté SQL. Migration `20270109090000` : le dépouillement gardait l'ancien
+  barème à dix rangs (10/9/8) alors que le bulletin n'accepte que trois noms, donc il affichait des
+  totaux qui ne correspondaient ni au libellé « 5, 3 puis 1 point » ni au classement composite.
+  Le dépouillement ne liste que les nommés qui ont marqué, et `ballots` compte les bulletins
+  distincts (`count(distinct voter_member_id)`), pas les lignes de vote.
 - Deux tours : `voting` (players) → `admin_voting` (ADM, poids de rôle) → `closed` → `published`.
   `csf_ballon_dor_close_players` puis `csf_ballon_dor_close_admins` ; l'automatisation enchaîne
   7 jours de players et 3 jours d'ADM.
@@ -404,8 +410,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `csf_match_stats`. Une requête, jamais le rechargement des sept championnats.
   `loadNomineeSeasonStats` fournit les mêmes saisons que la nomination (saison courante de chaque
   championnat pesé, barrage exclu) et alimente à la fois la page et la superposition.
-- Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_spotlight.sql` et
-  `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor_nominee_stats.sql`.
+- Tests SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_ballon_dor.sql` (deux tours, top 3,
+  éligibilité), `… csfmmph_ballon_dor_auto.sql` (cycle automatique), `… csfmmph_ballon_dor_spotlight.sql`
+  et `… csfmmph_ballon_dor_nominee_stats.sql`. Chaque test se termine par un `\echo ' OK — …'` :
+  `scripts/csfmmph-verify-local.sh` ne retient que ces lignes.
 
 ## Images de partage de la saison
 

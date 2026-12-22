@@ -183,6 +183,6 @@ begin
   end if;
 end $$;
 
-select ' OK — Ballon d''Or : statistiques de saison des nommés' as result;
+\echo ' OK — Ballon d’Or : statistiques de saison des nommés'
 
 rollback;
