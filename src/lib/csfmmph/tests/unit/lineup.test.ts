@@ -329,6 +329,34 @@ describe('buildXi — duplication et seuil', () => {
   });
 });
 
+describe('onze des ligues à dix', () => {
+  const tenPlayers = () => [
+    ...line('gk', 'GK', 1, 6.8),
+    ...line('def', 'DEF', 4, 6.9),
+    ...line('mid', 'MID', 3, 7),
+    ...line('att', 'ATT', 2, 7.4),
+  ];
+
+  it('complète le onze en doublant le meilleur player', () => {
+    const slots = buildXi(tenPlayers(), { maxPerPlayer: 2 });
+    const placed = ids(slots).filter((id): id is string => id !== null);
+    expect(placed).toHaveLength(11);
+    expect(new Set(placed).size).toBe(10);
+  });
+
+  it('garde dix places quand la duplication est désactivée', () => {
+    const slots = buildXi(tenPlayers());
+    expect(slots.filter((slot) => slot.player)).toHaveLength(10);
+  });
+
+  it('ne duplique jamais un effectif de 24, même si la duplication est demandée', () => {
+    const slots = buildXi([...tenPlayers(), ...line('extra', 'MID', 14, 6.5)], { maxPerPlayer: 2 });
+    const placed = ids(slots).filter((id): id is string => id !== null);
+    expect(placed).toHaveLength(11);
+    expect(new Set(placed).size).toBe(placed.length);
+  });
+});
+
 describe('poste de repli', () => {
   const specialist = (id: string, role: keyof typeof LINE_PROFILE, average: number) =>
     profile(id, { average, ...LINE_PROFILE[role] });

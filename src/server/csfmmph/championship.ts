@@ -2,6 +2,7 @@ import { cache } from 'react';
 import type {
   CsfChampionship, CsfMatchStatus, CsfPhaseStandingRow, CsfSeason,
 } from '@/lib/csfmmph/types';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import {
   applyLeagueZones, buildDefences, buildLineup, buildPhaseTables, buildScorers, buildSeasonSummary, lineupMatchday,
@@ -306,8 +307,10 @@ async function buildChampionshipPage(
   }
 
   const lineupDay = lineupMatchday(matches);
-  // Un player n'occupe qu'un poste : une place vide reste visible.
-  const lineup = buildXiFromMatches(matches, lineupDay, { maxPerPlayer: 1 });
+  // Une ligue à dix peut doubler son meilleur player ; la LdC, à 24, jamais.
+  const lineup = buildXiFromMatches(matches, lineupDay, {
+    maxPerPlayer: isChampionsLeague(championship) ? 1 : 2,
+  });
 
   const finalRankingView: FinalRankingView[] = finalRanking.map((row) => ({
     ...row,

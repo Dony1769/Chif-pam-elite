@@ -14,9 +14,12 @@ import { Lineup } from './Lineup';
 export function LineupBoard({
   matches,
   currentMatchday,
+  unique = false,
 }: {
   matches: ChampionshipMatch[];
   currentMatchday: number | null;
+  /** Ligue des Champions : aucun doublon. Une ligue à dix peut doubler un player. */
+  unique?: boolean;
 }) {
   const finished = useMemo(() => finishedMatchdays(matches), [matches]);
   const options = useMemo(() => {
@@ -47,8 +50,8 @@ export function LineupBoard({
 
   const active = selected ?? currentMatchday;
   const lineup = useMemo(
-    () => buildXiFromMatches(matches, active, { maxPerPlayer: 1 }),
-    [matches, active],
+    () => buildXiFromMatches(matches, active, { maxPerPlayer: unique ? 1 : 2 }),
+    [matches, active, unique],
   );
 
   const filled = lineup.filter((slot) => slot.player).length;
@@ -106,9 +109,10 @@ export function LineupBoard({
 
       <p className="csf-ch-note csf-ch-note--muted">
         Chaque player occupe le poste où il a sa meilleure note ; si un concurrent y marque
-        davantage, il glisse à son poste suivant. Un player n’occupe qu’un seul poste : une
-        place vide reste visible plutôt que d’être doublée. Le onze repart de zéro à chaque
-        journée : seules les performances de la journée choisie comptent.
+        davantage, il glisse à son poste suivant. Une ligue à dix peut doubler son meilleur
+        player pour compléter le onze ; la Ligue des Champions, à 24 players, n’autorise aucun
+        doublon. Le onze repart de zéro à chaque journée : seules les performances de la
+        journée choisie comptent.
       </p>
     </section>
   );

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Empty } from '@/components/csfmmph/ui';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import { LineupBoard } from './LineupBoard';
 import { MatchList } from './MatchList';
@@ -29,7 +30,11 @@ export function OverviewPanel({
 
   return (
     <div className="csf-ch-overview">
-      <LineupBoard matches={matches} currentMatchday={data.lineupMatchday} />
+      <LineupBoard
+        matches={matches}
+        currentMatchday={data.lineupMatchday}
+        unique={isChampionsLeague(data.championship)}
+      />
 
       <section className="csf-ch-block">
         <header className="csf-ch-block__head">

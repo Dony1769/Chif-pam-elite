@@ -337,7 +337,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   chaque joueur propose son meilleur poste, un poste garde le meilleur score, et un joueur
   écarté glisse à son poste suivant jusqu'à trouver une place. Un joueur ne perd donc sa
   place que devant un concurrent mieux noté à ce poste ; à score égal, le spécialiste passe
-  devant un joueur replacé. Le onze de la saison ne duplique jamais un joueur.
+  devant un joueur replacé. Une ligue à dix peut doubler son meilleur player dans son onze de
+  journée ou son onze de saison ; l'onze **officiel** de la saison (`/csfmmph/onze-de-la-saison`)
+  ne duplique jamais un joueur.
 - L'onze de la journée (`LineupBoard`) et l'onglet « Onze de la saison » utilisent les notes ;
   `/csfmmph/onze-de-la-saison` réunit tout championnat lancé dans un seul onze.
 
@@ -699,11 +701,12 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
 - La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
-- L'onze type attribue les postes par performance (cascade ci-dessus). **Toutes** les
-  compositions utilisent `maxPerPlayer: 1` : un player n'occupe qu'une place, en journée comme
-  sur la saison, en ligue comme en Ligue des Champions. Un effectif plus court que onze laisse
-  donc des places vides, ce qui est plus honnête qu'un doublon. Le onze ne compte que la
-  journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
+- L'onze type attribue les postes par performance (cascade ci-dessus). Une **ligue à dix** utilise
+  `maxPerPlayer: 2` pour son onze de journée (`LineupBoard`) et son onze de saison
+  (`SeasonXiPanel`) : le meilleur player comble le poste resté vide. La **Ligue des Champions**
+  (24 players) et l'**onze officiel de la saison** utilisent `maxPerPlayer: 1` : aucun doublon.
+  Un effectif plus court que onze avec `maxPerPlayer: 1` laisse des places vides. Le onze ne
+  compte que la journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
 - L'onze de la saison (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
   (`buildCombinedXi`) : chaque championnat construit son onze (`buildXi`, sans duplication, seuil
   6,0), puis les lignes se comparent entre championnats — gardien contre gardiens, défenseurs contre

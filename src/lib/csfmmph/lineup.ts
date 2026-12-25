@@ -201,10 +201,11 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
  * par poste — la composition reste lisible quand l'effectif est large (24
  * players en Ligue des Champions).
  *
- * Un player n'occupe qu'un seul poste : `maxPerPlayer` vaut 1 par défaut et
- * toutes les pages l'utilisent. Un effectif plus court que onze laisse donc des
- * places vides, ce qui est plus honnête qu'un doublon. `maxPerPlayer: 2` reste
- * disponible pour un usage explicite (tests, anciens onglets).
+ * Une ligue à dix peut doubler son meilleur player pour compléter le onze
+ * (`maxPerPlayer: 2` depuis `LineupBoard` et `SeasonXiPanel`). La Ligue des
+ * Champions et l'onze officiel de la saison gardent `maxPerPlayer: 1` : personne
+ * n'y occupe deux postes. Un effectif plus court que onze avec `maxPerPlayer: 1`
+ * laisse des places vides.
  */
 export function buildXi(
   candidates: LineupCandidate[],
