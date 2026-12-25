@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
-import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import { coverageLabel, formatRating, preferredRole } from '@/lib/csfmmph/ratings';
 import { Lineup } from './Lineup';
@@ -36,17 +35,15 @@ function CandidateRow({ candidate, index }: { candidate: LineupCandidate; index:
 
 /**
  * Onze de la saison : toute la saison compte. Chaque player glisse à son poste
- * suivant si un concurrent y marque davantage. Une ligue à dix peut doubler son
- * meilleur player pour combler un poste ; la Ligue des Champions, à 24 players,
- * n'autorise aucun doublon. Le classement des notes sert aussi de liste de
+ * suivant si un concurrent y marque davantage, mais n'occupe qu'un seul poste :
+ * une place vide reste visible. Le classement des notes sert aussi de liste de
  * candidats au Ballon d'Or.
  */
 export function SeasonXiPanel({ data }: { data: ChampionshipPageData }) {
   const candidates = useMemo(() => lineupCandidates(data.matches), [data.matches]);
-  const unique = isChampionsLeague(data.championship);
   const slots = useMemo(
-    () => buildXi(candidates, { maxPerPlayer: unique ? 1 : 2 }),
-    [candidates, unique],
+    () => buildXi(candidates, { maxPerPlayer: 1 }),
+    [candidates],
   );
   const filled = slots.filter((slot) => slot.player).length;
   const top = candidates.slice(0, 10);

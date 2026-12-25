@@ -149,6 +149,6 @@ begin
   end if;
 end $$;
 
-select ' OK — Ballon d''Or : top 3, deux tours, révélation' as result;
+\echo ' OK — Ballon d''Or : top 3, deux tours, révélation'
 
 rollback;

@@ -260,6 +260,7 @@ function Reveal({ state }: { state: Extract<SpotlightState, { kind: 'reveal' }> 
               <div><dt>Note</dt><dd>{winner.rating.toFixed(2)}</dd></div>
               <div><dt>Matchs</dt><dd>{winner.matches}</dd></div>
               <div><dt>Performances</dt><dd>{winner.performance.toFixed(0)}</dd></div>
+              <div><dt>Palmarès</dt><dd>{winner.honours.toFixed(0)}</dd></div>
               <div><dt>Voix</dt><dd>{winner.votePoints.toFixed(0)}</dd></div>
               <div><dt>Score final</dt><dd>{winner.score.toFixed(2)}</dd></div>
             </dl>

@@ -40,6 +40,27 @@ export const EMPTY_STATS_SIDE: MatchStatsSide = {
   offsides: null,
 };
 
+/**
+ * Note cible et force de réduction. Un joueur qui n'a joué qu'un match à 9,0
+ * ne doit pas devancer une saison complète à 7,5 : la moyenne est tirée vers
+ * 6,0 d'autant plus fort que l'échantillon est petit. `K = 2,5` correspond à
+ * deux matchs et demi de crédit neutre.
+ */
+export const RATING_TARGET = 6.0;
+export const RATING_SHRINKAGE_K = 2.5;
+
+/** Confiance : un joueur devient « fiable » à partir de dix matchs notés. */
+export const RATING_CONFIDENCE_MATCHES = 10;
+
+/**
+ * Performance de saison : le résultat porte le plus, puis l'attaque, puis la
+ * défense. Le volume (matchs joués) pèse un quart pour qu'une saison complète
+ * ne soit pas battue par trois cartons isolés.
+ */
+export const PERFORMANCE_WEIGHTS = { result: 0.45, attack: 0.30, defence: 0.25 } as const;
+export const PERFORMANCE_VOLUME_WEIGHT = 0.25;
+export const PERFORMANCE_FULL_MATCHES = 15;
+
 export type MatchRating = {
   total: number;
   result: number;
@@ -60,6 +81,10 @@ export type MatchRatingInput = {
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -120,6 +145,8 @@ export type RatedMatch = {
   stats?: MatchStatsSide | null;
   /** Poids du championnat : 1 par défaut, 0,25 pour une sélection. */
   weight?: number;
+  /** Match d'un championnat principal (ligue ou Ligue des Champions). */
+  main?: boolean;
 };
 
 export type PlayerRatingSummary = {
@@ -127,8 +154,12 @@ export type PlayerRatingSummary = {
   matches: number;
   ratedMatches: number;
   statsMatches: number;
-  /** Moyenne des notes, 0 quand aucun match noté. */
+  /** Moyenne réduite (tirée vers 6,0), 0 quand aucun match noté. */
   average: number;
+  /** Moyenne brute, pour l'affichage de contrôle. */
+  rawAverage: number;
+  /** Confiance 0..1 : part du seuil de dix matchs notés. */
+  confidence: number;
   /** Part des matchs notés disposant de statistiques (0..1). */
   coverage: number;
   goalsPerMatch: number;
@@ -137,6 +168,10 @@ export type PlayerRatingSummary = {
   shotsOnTargetPerMatch: number;
   possession: number;
   passAccuracy: number;
+  /** Bilan, pour la performance et les cartes. */
+  wins: number;
+  draws: number;
+  losses: number;
   /** Profils normalisés 0..1 pour l'attribution des postes. */
   attack: number;
   control: number;
@@ -148,8 +183,8 @@ function mean(values: number[], fallback: number): number {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-/** Moyenne où chaque match pèse selon son championnat. */
-function weightedMean(matches: RatedMatch[], fallback: number): number {
+/** Somme pondérée et poids total, pour la moyenne et la réduction. */
+function weightedStats(matches: RatedMatch[]): { total: number; weights: number } {
   let total = 0;
   let weights = 0;
   for (const match of matches) {
@@ -158,6 +193,12 @@ function weightedMean(matches: RatedMatch[], fallback: number): number {
     total += match.rating * weight;
     weights += weight;
   }
+  return { total, weights };
+}
+
+/** Moyenne où chaque match pèse selon son championnat. */
+function weightedMean(matches: RatedMatch[], fallback: number): number {
+  const { total, weights } = weightedStats(matches);
   return weights === 0 ? fallback : total / weights;
 }
 
@@ -178,6 +219,9 @@ export function summarisePlayer(participationId: string, matches: RatedMatch[]):
   const cleanSheetRate = matches.length === 0
     ? 0
     : matches.filter((match) => match.goalsAgainst === 0).length / matches.length;
+  const wins = matches.filter((match) => match.goalsFor > match.goalsAgainst).length;
+  const draws = matches.filter((match) => match.goalsFor === match.goalsAgainst).length;
+  const losses = matches.length - wins - draws;
   const shotsOnTargetPerMatch = mean(
     withStats.map((match) => match.stats?.shotsOnTarget ?? RATING_NEUTRAL.shotsOnTarget),
     RATING_NEUTRAL.shotsOnTarget,
@@ -191,23 +235,87 @@ export function summarisePlayer(participationId: string, matches: RatedMatch[]):
     RATING_NEUTRAL.passAccuracy,
   );
 
+  const rawAverage = round1(weightedMean(rated, 0));
+  const weighted = weightedStats(rated);
+  const shrunk = weighted.weights === 0
+    ? rawAverage
+    : (weighted.total + RATING_SHRINKAGE_K * RATING_TARGET) / (weighted.weights + RATING_SHRINKAGE_K);
+
   return {
     participationId,
     matches: matches.length,
     ratedMatches: rated.length,
     statsMatches: withStats.length,
-    average: round1(weightedMean(rated, 0)),
-    coverage: rated.length === 0 ? 0 : withStats.length / rated.length,
+    average: rated.length === 0 ? 0 : round1(shrunk),
+    rawAverage,
+    confidence: round2(Math.min(1, rated.length / RATING_CONFIDENCE_MATCHES)),
+    coverage: rated.length === 0 ? 0 : round2(withStats.length / rated.length),
     goalsPerMatch: Math.round(goalsPerMatch * 100) / 100,
     concededPerMatch: Math.round(concededPerMatch * 100) / 100,
     cleanSheetRate: Math.round(cleanSheetRate * 100) / 100,
     shotsOnTargetPerMatch: Math.round(shotsOnTargetPerMatch * 100) / 100,
     possession: Math.round(possession),
     passAccuracy: Math.round(passAccuracy),
+    wins,
+    draws,
+    losses,
     attack: clamp01((goalsPerMatch / 2.5) * 0.55 + (shotsOnTargetPerMatch / 7) * 0.45),
     control: clamp01(((possession - 35) / 30) * 0.5 + ((passAccuracy - 60) / 30) * 0.5),
     defence: clamp01((1 - Math.min(concededPerMatch, 3) / 3) * 0.6 + cleanSheetRate * 0.4),
   };
+}
+
+export type PerformanceParts = {
+  /** Points par match ramenés sur 3 (0..1). */
+  result: number;
+  /** Buts marqués par match ramenés sur 4 (0..1). */
+  attack: number;
+  /** Buts encaissés par match inversés (0..1). */
+  defence: number;
+  /** Performance moyenne par match (0..1). */
+  match: number;
+  /** Volume de matchs ramené sur 15 (0..1). */
+  volume: number;
+  /** Performance de saison (0..100). */
+  score: number;
+};
+
+/**
+ * Performance de saison, calculable depuis n'importe quel résumé (TS) et
+ * depuis `csf_season_stats` (SQL). Le résultat vaut 45 %, l'attaque 30 %,
+ * la défense 25 % ; le volume de matchs pèse un quart du total.
+ */
+export function performanceParts(summary: PlayerRatingSummary): PerformanceParts {
+  const matches = summary.matches;
+  if (matches === 0) {
+    return { result: 0, attack: 0, defence: 0, match: 0, volume: 0, score: 0 };
+  }
+  const pointsPerMatch = (3 * summary.wins + summary.draws) / matches;
+  const result = clamp01(pointsPerMatch / 3);
+  const attack = clamp01(Math.min(summary.goalsPerMatch, 4) / 4);
+  const defence = clamp01(1 - Math.min(summary.concededPerMatch, 4) / 4);
+  const match = PERFORMANCE_WEIGHTS.result * result
+    + PERFORMANCE_WEIGHTS.attack * attack
+    + PERFORMANCE_WEIGHTS.defence * defence;
+  const volume = clamp01(matches / PERFORMANCE_FULL_MATCHES);
+  const score = 100 * ((1 - PERFORMANCE_VOLUME_WEIGHT) * match + PERFORMANCE_VOLUME_WEIGHT * volume);
+  return {
+    result: round2(result),
+    attack: round2(attack),
+    defence: round2(defence),
+    match: round2(match),
+    volume: round2(volume),
+    score: round1(score),
+  };
+}
+
+export function performanceScore(summary: PlayerRatingSummary): number {
+  return performanceParts(summary).score;
+}
+
+/** Note normalisée 0..100 : 4,0 → 0, 8,0 → 100. */
+export function ratingScore(rating: number): number {
+  return clamp(((rating - 4) / 4) * 100, 0, 100);
 }
 
 export type LineupRoleScore = { role: 'GK' | 'DEF' | 'MID' | 'ATT'; score: number };

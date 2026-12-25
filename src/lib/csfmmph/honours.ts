@@ -71,6 +71,36 @@ export const HONOURS_BONUS_WEIGHTS = {
 
 export const HONOURS_BONUS_CAP = 1.5;
 
+/**
+ * Barème du palmarès dans la valeur d'un joueur (0..100). Une distinction
+ * individuelle pèse plus qu'un titre collectif ; le total est plafonné pour
+ * ne jamais dépasser la note et la performance.
+ */
+export const HONOURS_SCORE_WEIGHTS = {
+  goldenBoot: 30,
+  bestDefence: 20,
+  leagueTopScorer: 12,
+  leagueBestDefence: 10,
+  title: 10,
+  cup: 8,
+  mvp: 5,
+  revelation: 5,
+} as const;
+
+export function honoursScore(summary: HonoursSummary | null | undefined): number {
+  if (!summary) return 0;
+  const total =
+    summary.goldenBoots * HONOURS_SCORE_WEIGHTS.goldenBoot
+    + summary.bestDefences * HONOURS_SCORE_WEIGHTS.bestDefence
+    + summary.leagueTopScorers * HONOURS_SCORE_WEIGHTS.leagueTopScorer
+    + summary.leagueBestDefences * HONOURS_SCORE_WEIGHTS.leagueBestDefence
+    + summary.titles * HONOURS_SCORE_WEIGHTS.title
+    + summary.cups * HONOURS_SCORE_WEIGHTS.cup
+    + summary.mvp * HONOURS_SCORE_WEIGHTS.mvp
+    + summary.revelation * HONOURS_SCORE_WEIGHTS.revelation;
+  return Math.min(100, Math.round(total * 10) / 10);
+}
+
 export function honoursBonus(summary: HonoursSummary | null | undefined): number {
   if (!summary) return 0;
   const total =

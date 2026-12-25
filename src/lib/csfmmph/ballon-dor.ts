@@ -2,6 +2,8 @@
  * Règles du bulletin, en fonctions pures : le composant ne décide rien, il
  * affiche. Les mêmes bornes existent en SQL (`csf_cast_ballon_dor_ballot`).
  */
+import { ratingScore } from './ratings';
+
 export const BALLOT_SIZE = 3;
 export const BALLOT_POINTS = [5, 3, 1] as const;
 
@@ -132,18 +134,41 @@ export function nomineeStatLines(input: {
  * Pondération du score final. La RPC `csf_ballon_dor_ranking` porte la même :
  * toute retouche ici demande une migration qui la remplace.
  */
-export const FINAL_SCORE_WEIGHTS = { vote: 35, rating: 30, performance: 35 } as const;
+export const FINAL_SCORE_WEIGHTS = { vote: 35, rating: 25, performance: 30, honours: 10 } as const;
 
 /** Libellé affiché sous le classement et la révélation. */
 export const FINAL_SCORE_FORMULA =
-  `${FINAL_SCORE_WEIGHTS.vote} % vote · ${FINAL_SCORE_WEIGHTS.rating} % notes · ${FINAL_SCORE_WEIGHTS.performance} % performances`;
+  `${FINAL_SCORE_WEIGHTS.vote} % vote · ${FINAL_SCORE_WEIGHTS.rating} % notes · ${FINAL_SCORE_WEIGHTS.performance} % performances · ${FINAL_SCORE_WEIGHTS.honours} % palmarès`;
 
-/** Score final affiché : 35 % vote, 30 % notes, 35 % performances. */
-export function finalScore(input: { votePoints: number; bestVotePoints: number; rating: number; performance: number }): number {
-  const voteNorm = input.bestVotePoints > 0 ? (100 * input.votePoints) / input.bestVotePoints : 0;
-  const ratingNorm = Math.min(100, Math.max(0, ((input.rating - 4) / 4) * 100));
+/** Valeur d'un joueur avant le vote : 45 % note, 40 % performance, 15 % palmarès. */
+export const PLAYER_VALUE_WEIGHTS = { rating: 45, performance: 40, honours: 15 } as const;
+
+/** Un joueur doit avoir joué au moins trois matchs principaux pour être nommé. */
+export const MIN_AWARD_MATCHES = 3;
+
+export function playerValue(input: { rating: number; performance: number; honours: number }): number {
+  const ratingNorm = ratingScore(input.rating);
   const perf = Math.min(100, Math.max(0, input.performance));
+  const honours = Math.min(100, Math.max(0, input.honours));
+  return (PLAYER_VALUE_WEIGHTS.rating / 100) * ratingNorm
+    + (PLAYER_VALUE_WEIGHTS.performance / 100) * perf
+    + (PLAYER_VALUE_WEIGHTS.honours / 100) * honours;
+}
+
+/** Score final affiché : 35 % vote, 25 % notes, 30 % performances, 10 % palmarès. */
+export function finalScore(input: {
+  votePoints: number;
+  bestVotePoints: number;
+  rating: number;
+  performance: number;
+  honours?: number;
+}): number {
+  const voteNorm = input.bestVotePoints > 0 ? (100 * input.votePoints) / input.bestVotePoints : 0;
+  const ratingNorm = ratingScore(input.rating);
+  const perf = Math.min(100, Math.max(0, input.performance));
+  const honours = Math.min(100, Math.max(0, input.honours ?? 0));
   return (FINAL_SCORE_WEIGHTS.vote / 100) * voteNorm
     + (FINAL_SCORE_WEIGHTS.rating / 100) * ratingNorm
-    + (FINAL_SCORE_WEIGHTS.performance / 100) * perf;
+    + (FINAL_SCORE_WEIGHTS.performance / 100) * perf
+    + (FINAL_SCORE_WEIGHTS.honours / 100) * honours;
 }

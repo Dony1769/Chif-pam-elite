@@ -324,16 +324,16 @@ begin
 
   select * into v_top from public.csf_ballon_dor_ranking(current_setting('csf.test_edition')::uuid)
    order by place limit 1;
-  -- 35 % vote (100) + 30 % note (9,4 → 100) + 35 % performance (15, sans relevé)
-  if v_top.score <> 70.25 then
-    raise exception 'ECHEC: score du lauréat attendu 70.25, obtenu %', v_top.score;
+  -- 35 % vote (100) + 25 % note (9,4 → 100) + 30 % performance (0, sans relevé)
+  if v_top.score <> 60.00 then
+    raise exception 'ECHEC: score du lauréat attendu 60.00, obtenu %', v_top.score;
   end if;
 
   select * into v_top from public.csf_ballon_dor_ranking(current_setting('csf.test_edition')::uuid)
    order by place offset 1 limit 1;
-  -- 12,30 / 20,50 des voix → 60 de vote normalisé
-  if v_top.score <> 56.25 then
-    raise exception 'ECHEC: score du deuxième attendu 56.25, obtenu %', v_top.score;
+  -- 12,30 / 20,50 des voix → 60 de vote normalisé, note 100, performance 0
+  if v_top.score <> 46.00 then
+    raise exception 'ECHEC: score du deuxième attendu 46.00, obtenu %', v_top.score;
   end if;
 end $$;
 reset role;

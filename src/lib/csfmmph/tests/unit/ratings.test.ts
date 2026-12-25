@@ -1,7 +1,9 @@
 import {
   EMPTY_STATS_SIDE,
   RATING_NEUTRAL,
+  RATING_TARGET,
   matchRating,
+  performanceScore,
   preferredRole,
   roleScores,
   summarisePlayer,
@@ -97,7 +99,8 @@ describe('summarisePlayer', () => {
     expect(summary.matches).toBe(2);
     expect(summary.ratedMatches).toBe(2);
     expect(summary.statsMatches).toBe(1);
-    expect(summary.average).toBe(7);
+    expect(summary.rawAverage).toBe(7);
+    expect(summary.average).toBe(6.4);
     expect(summary.coverage).toBe(0.5);
     expect(summary.possession).toBe(60);
   });
@@ -105,7 +108,8 @@ describe('summarisePlayer', () => {
   it('ignore les matchs sans note', () => {
     const summary = summarisePlayer('p1', [rated({ rating: 8 }), rated({ rating: 0 })]);
     expect(summary.ratedMatches).toBe(1);
-    expect(summary.average).toBe(8);
+    expect(summary.rawAverage).toBe(8);
+    expect(summary.average).toBe(6.6);
   });
 
   it('renvoie une moyenne nulle sans match noté', () => {
@@ -151,5 +155,37 @@ describe('summarisePlayer', () => {
       rated({ goalsAgainst: 0 }),
     ]);
     expect(summary.cleanSheetRate).toBe(0.75);
+  });
+
+  it('réduit une moyenne sur petit échantillon vers la note neutre', () => {
+    const one = summarisePlayer('p1', [rated({ rating: 9 })]);
+    expect(one.rawAverage).toBe(9);
+    expect(one.average).toBe(6.9);
+    expect(one.rawAverage).toBeGreaterThan(one.average);
+
+    const many = summarisePlayer('p2', Array.from({ length: 20 }, () => rated({ rating: 9 })));
+    expect(many.average).toBeGreaterThan(one.average);
+    expect(many.average).toBeLessThan(9);
+  });
+
+  it('ignore le petit échantillon dans le classement des postes', () => {
+    const one = summarisePlayer('p1', [rated({ rating: 9 })]);
+    const many = summarisePlayer('p2', Array.from({ length: 20 }, () => rated({ rating: 8.5 })));
+    expect(many.average).toBeGreaterThan(one.average);
+  });
+
+  it('calcule la performance 45/30/25 avec un volume borné', () => {
+    const summary = summarisePlayer('p1', Array.from({ length: 10 }, () => rated({
+      goalsFor: 2,
+      goalsAgainst: 1,
+      rating: 7,
+    })));
+    // 10 victoires 2-1 : résultat 1, attaque 0,5, défense 0,75, volume 10/15.
+    expect(performanceScore(summary)).toBe(75.7);
+  });
+
+  it('rend une performance nulle sans match joué', () => {
+    expect(performanceScore(summarisePlayer('p1', []))).toBe(0);
+    expect(RATING_TARGET).toBe(6);
   });
 });

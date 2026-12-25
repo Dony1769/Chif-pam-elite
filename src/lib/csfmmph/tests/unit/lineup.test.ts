@@ -57,6 +57,8 @@ function profile(
       matches: 3,
       ratedMatches: 3,
       statsMatches: 3,
+      rawAverage: summary.average,
+      confidence: 0.3,
       coverage: 1,
       goalsPerMatch: 1,
       concededPerMatch: 1,
@@ -64,6 +66,9 @@ function profile(
       shotsOnTargetPerMatch: 4,
       possession: 50,
       passAccuracy: 75,
+      wins: 1,
+      draws: 1,
+      losses: 1,
       ...summary,
     },
   };
@@ -217,6 +222,24 @@ describe('buildXi', () => {
     const slots = buildXiFromMatches([match(), match({ id: 'm2', matchday: 2 })]);
     const placed = ids(slots).filter(Boolean);
     expect(new Set(placed).size).toBe(placed.length);
+  });
+
+  it('sépare la fiche principale de la fiche toutes compétitions', () => {
+    const team = (id: string) => ({
+      participationId: id,
+      name: id,
+      nickname: id,
+      code: id,
+      clubName: null,
+      logoPath: null,
+    });
+    const candidates = lineupCandidates([
+      match({ id: 'main', main: true, home: team('both'), away: team('x'), homeScore: 3, awayScore: 0 }),
+      match({ id: 'cup', main: false, home: team('both'), away: team('y'), homeScore: 0, awayScore: 1 }),
+    ]);
+    const both = candidates.find((candidate) => candidate.participationId === 'both');
+    expect(both?.summary.matches).toBe(2);
+    expect(both?.mainSummary?.matches).toBe(1);
   });
 
   it('laisse un poste vide plutôt que de dupliquer', () => {

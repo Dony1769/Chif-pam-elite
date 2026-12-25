@@ -5,6 +5,7 @@ import {
   honourValueLabel,
   honoursBonus,
   honoursHeadline,
+  honoursScore,
   sortHonourItems,
   type HonourItem,
   type HonoursSummary,
@@ -36,6 +37,13 @@ describe('distinctions d’édition', () => {
     expect(honoursBonus(summary({ goldenBoots: 1 }))).toBe(0.35);
     expect(honoursBonus(summary({ bestDefences: 1 }))).toBe(0.25);
     expect(honoursBonus(summary({ goldenBoots: 1, bestDefences: 1, titles: 1 }))).toBe(0.75);
+  });
+
+  it('note le palmarès sur 100, Soulier d’Or en tête', () => {
+    expect(honoursScore(summary({ goldenBoots: 1 }))).toBe(30);
+    expect(honoursScore(summary({ bestDefences: 1 }))).toBe(20);
+    expect(honoursScore(summary({ titles: 1, cups: 1 }))).toBe(18);
+    expect(honoursScore(summary({ goldenBoots: 4 }))).toBe(100);
   });
 
   it('plafonne le bonus pour que les notes restent le premier critère', () => {

@@ -9,6 +9,7 @@ import {
   nextPickRank,
   nomineeStatLines,
   pickRankOf,
+  playerValue,
   removePick,
 } from '../../ballon-dor';
 
@@ -51,25 +52,33 @@ describe('bulletin du Ballon d’Or', () => {
 
 describe('score final du Ballon d’Or', () => {
   it('donne 100 au meilleur vote, meilleure note et meilleure performance', () => {
-    expect(finalScore({ votePoints: 9, bestVotePoints: 9, rating: 8, performance: 100 })).toBe(100);
+    expect(finalScore({ votePoints: 9, bestVotePoints: 9, rating: 8, performance: 100, honours: 100 })).toBe(100);
   });
 
-  it('pèse 35 % vote, 30 % notes et 35 % performances', () => {
-    const score = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 6.5, performance: 15 });
-    expect(score).toBeCloseTo(0.3 * 62.5 + 0.35 * 15, 5);
+  it('pèse 35 % vote, 25 % notes, 30 % performances et 10 % palmarès', () => {
+    const score = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 6.5, performance: 15, honours: 0 });
+    expect(score).toBeCloseTo(0.25 * 62.5 + 0.3 * 15, 5);
   });
 
-  it('donne le même poids au vote et aux performances', () => {
-    // Un bulletin maximal sans performance vaut un sans vote mais complet.
-    const voted = finalScore({ votePoints: 9, bestVotePoints: 9, rating: 4, performance: 0 });
-    const complete = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 4, performance: 100 });
-    expect(voted).toBeCloseTo(complete, 5);
-    expect(FINAL_SCORE_FORMULA).toBe('35 % vote · 30 % notes · 35 % performances');
+  it('garde le vote devant la performance', () => {
+    const voted = finalScore({ votePoints: 9, bestVotePoints: 9, rating: 4, performance: 0, honours: 0 });
+    const complete = finalScore({ votePoints: 0, bestVotePoints: 9, rating: 4, performance: 100, honours: 0 });
+    expect(voted).toBeCloseTo(35, 5);
+    expect(complete).toBeCloseTo(30, 5);
+    expect(FINAL_SCORE_FORMULA).toBe('35 % vote · 25 % notes · 30 % performances · 10 % palmarès');
   });
 
   it('borne les notes basses et hautes', () => {
-    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 3, performance: -20 })).toBe(0);
-    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 9, performance: 140 })).toBe(65);
+    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 3, performance: -20, honours: -10 })).toBe(0);
+    expect(finalScore({ votePoints: 0, bestVotePoints: 0, rating: 9, performance: 140, honours: 140 })).toBe(65);
+  });
+
+  it('compose la valeur de nomination avec la note, la performance et le palmarès', () => {
+    expect(playerValue({ rating: 8, performance: 100, honours: 100 })).toBe(100);
+    expect(playerValue({ rating: 6, performance: 0, honours: 0 })).toBeCloseTo(22.5, 5);
+    expect(playerValue({ rating: 8, performance: 100, honours: 0 })).toBeGreaterThan(
+      playerValue({ rating: 8, performance: 0, honours: 0 }),
+    );
   });
 });
 

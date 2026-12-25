@@ -37,10 +37,12 @@ export type LineupCandidate = {
   goals: number;
   conceded: number;
   cleanSheets: number;
+  /** Fiche de toutes les compétitions (note de nomination). */
   summary: PlayerRatingSummary;
-  /** Palmarès de l'édition : bonus de nomination au Ballon d'Or. */
+  /** Fiche des seules ligues principales + Ligue des Champions (performance). */
+  mainSummary?: PlayerRatingSummary;
+  /** Palmarès de l'édition : composante de la valeur de nomination au Ballon d'Or. */
   honours?: HonoursSummary | null;
-  honoursBonus?: number;
 };
 
 function emptySlots(): LineupSlot[] {
@@ -87,6 +89,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       hasStats: home.hasStats,
       stats: homeStats,
       weight: match.weight ?? 1,
+      main: match.main,
     });
     rows.push({
       participationId: match.away.participationId,
@@ -96,6 +99,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       hasStats: away.hasStats,
       stats: awayStats,
       weight: match.weight ?? 1,
+      main: match.main,
     });
   }
   return rows;
@@ -150,6 +154,8 @@ export function lineupCandidates(matches: ChampionshipMatch[], matchday?: number
       }
     }
     const participationId = identity?.participationId ?? entry.rows[0].participationId;
+    const mainRows = entry.rows.filter((row) => row.main !== false);
+    const summary = summarisePlayer(participationId, entry.rows);
     candidates.push({
       participationId,
       memberId: identity?.memberId ?? null,
@@ -160,7 +166,8 @@ export function lineupCandidates(matches: ChampionshipMatch[], matchday?: number
       goals: entry.rows.reduce((total, row) => total + row.goalsFor, 0),
       conceded: entry.rows.reduce((total, row) => total + row.goalsAgainst, 0),
       cleanSheets: entry.rows.filter((row) => row.goalsAgainst === 0).length,
-      summary: summarisePlayer(participationId, entry.rows),
+      summary,
+      mainSummary: mainRows.length > 0 ? summarisePlayer(participationId, mainRows) : summary,
     });
   }
   return candidates.sort((left, right) => right.summary.average - left.summary.average);
@@ -194,11 +201,10 @@ function toPlayer(candidate: LineupCandidate): LineupPlayer {
  * par poste — la composition reste lisible quand l'effectif est large (24
  * players en Ligue des Champions).
  *
- * `maxPerPlayer` ne concerne que le **meilleur** player de l'ensemble : lui seul
- * peut occuper une place supplémentaire quand des postes restent vides
- * (`maxPerPlayer: 2` dans une ligue à dix). Une compétition à effectif complet,
- * comme la Ligue des Champions, garde `maxPerPlayer: 1` : personne ne double.
- * Un poste sans candidat reste vide.
+ * Un player n'occupe qu'un seul poste : `maxPerPlayer` vaut 1 par défaut et
+ * toutes les pages l'utilisent. Un effectif plus court que onze laisse donc des
+ * places vides, ce qui est plus honnête qu'un doublon. `maxPerPlayer: 2` reste
+ * disponible pour un usage explicite (tests, anciens onglets).
  */
 export function buildXi(
   candidates: LineupCandidate[],

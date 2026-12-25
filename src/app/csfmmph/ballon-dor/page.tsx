@@ -83,7 +83,7 @@ export default async function BallonDorPage() {
       <PageHero
         eyebrow="La plus haute distinction"
         title="Ballon d’Or."
-        description="Vingt nommés, tirés des notes de la saison. Chaque player classe ses trois favoris ; les ADM votent ensuite, avec un poids de rôle. Le lauréat combine le vote, les notes et les performances."
+        description="Vingt nommés, tirés des notes de la saison. Chaque player classe ses trois favoris ; les ADM votent ensuite, avec un poids de rôle. Le lauréat combine le vote, les notes, les performances et le palmarès de l’édition."
         breadcrumbs={[{ label: 'Ballon d’Or' }]}
         actions={(
           <ShareLinks
@@ -116,6 +116,8 @@ export default async function BallonDorPage() {
               <p className="csf-note">
                 Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
                 0,5 pour les autres coupes ; 0,25 pour les sélections. Le barrage ne compte pas.
+                La note est réduite vers 6,0 tant que l’échantillon est petit : un player à un
+                match ne devance pas une saison complète.
               </p>
             </>
           ) : null}
@@ -203,7 +205,7 @@ export default async function BallonDorPage() {
                     <span className="csf-bd-list__id">
                       <b>{row.nickname}</b>
                       <small>
-                        {row.club} · vote {row.votePoints.toFixed(1)} · note {row.rating.toFixed(2)} · perf. {row.performance.toFixed(0)}
+                        {row.club} · vote {row.votePoints.toFixed(1)} · note {row.rating.toFixed(2)} · perf. {row.performance.toFixed(0)} · palmarès {row.honours.toFixed(0)}
                       </small>
                     </span>
                     <span className="csf-bd-list__note">{row.score.toFixed(2)}</span>
@@ -211,8 +213,9 @@ export default async function BallonDorPage() {
                 ))}
               </ol>
               <p className="csf-note">
-                Score final : {FINAL_SCORE_FORMULA} (points par match, différence de buts,
-                titres de l’édition).
+                Score final : {FINAL_SCORE_FORMULA}. La performance note le résultat, l’attaque,
+                la défense et le volume de matchs ; le palmarès reprend les distinctions de
+                l’édition (Soulier d’Or, meilleure défense, titres).
               </p>
             </section>
           ) : null}

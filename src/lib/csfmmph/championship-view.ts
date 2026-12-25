@@ -37,6 +37,8 @@ export type ChampionshipMatch = {
   validatedAt?: string | null;
   /** Poids du championnat dans le classement des notes (1 par défaut). */
   weight?: number;
+  /** Match d'un championnat principal (ligue ou Ligue des Champions). */
+  main?: boolean;
   /** Relevés avancés facultatifs (tirs, possession, passes, fautes, hors-jeu). */
   stats?: MatchStats | null;
 };

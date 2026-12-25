@@ -63,7 +63,9 @@ export default async function SeasonXiPage() {
               contre défenseurs, milieux contre milieux, attaquants contre attaquants. Aucun
               championnat n’a de quota, un même championnat peut donc en placer trois ou quatre.
               Un player n’y figure qu’une fois, même s’il joue la Ligue des Champions en plus de sa
-              ligue ; ses matchs des deux compétitions comptent dans sa note.
+              ligue ; ses matchs des deux compétitions comptent dans sa note. La note est réduite
+              vers 6,0 tant que l’échantillon est petit : un player à un match ne devance pas une
+              saison complète.
             </p>
           </section>
 

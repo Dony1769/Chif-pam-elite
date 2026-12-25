@@ -46,7 +46,9 @@ echo "· Tests SQL"
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_push_service.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_match_stats.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_ballon_dor.sql" | grep -E '^ OK'
+"${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_ballon_dor_spotlight.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_ballon_dor_auto.sql" | grep -E '^ OK'
+"${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_value_v2.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_ballon_dor_nominee_stats.sql" | grep -E '^ OK'
 "${AS_PG[@]}" "${PSQL[@]}" -d "$DB" -f "$ROOT_DIR/supabase/tests/csfmmph_edition_honours.sql" | grep -E '^ OK'
 echo "Terminé."

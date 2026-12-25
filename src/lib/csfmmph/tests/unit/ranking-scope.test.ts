@@ -49,16 +49,16 @@ describe('moyenne pondérée des notes', () => {
   it('fait peser un match de sélection quatre fois moins qu’un match de ligue', () => {
     const ligue = summarisePlayer('p1', [match(8), match(8)]);
     const mixte = summarisePlayer('p1', [match(8), match(8), match(4, RANKING_WEIGHT.world)]);
-    expect(ligue.average).toBe(8);
+    expect(ligue.rawAverage).toBe(8);
     // (8 + 8 + 4 × 0,25) / (1 + 1 + 0,25) = 17 / 2,25 ≈ 7,6
-    expect(mixte.average).toBe(7.6);
+    expect(mixte.rawAverage).toBe(7.6);
   });
 
   it('ignore un match de poids nul', () => {
-    expect(summarisePlayer('p1', [match(8), match(2, RANKING_WEIGHT.excluded)]).average).toBe(8);
+    expect(summarisePlayer('p1', [match(8), match(2, RANKING_WEIGHT.excluded)]).rawAverage).toBe(8);
   });
 
   it('compte chaque match pour un quand aucun poids n’est donné', () => {
-    expect(summarisePlayer('p1', [match(8), match(6)]).average).toBe(7);
+    expect(summarisePlayer('p1', [match(8), match(6)]).rawAverage).toBe(7);
   });
 });

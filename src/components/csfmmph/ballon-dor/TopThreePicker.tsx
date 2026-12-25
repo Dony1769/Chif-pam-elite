@@ -11,7 +11,7 @@ import {
   pickRankOf,
   removePick,
 } from '@/lib/csfmmph/ballon-dor';
-import { honourChips, honoursBonus } from '@/lib/csfmmph/honours';
+import { honourChips, honoursScore } from '@/lib/csfmmph/honours';
 import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
 import type { BallonDorNomineeView } from '@/server/csfmmph/ballon-dor';
 
@@ -190,9 +190,10 @@ export function TopThreePicker({
                         ))}
                       </ul>
                       <p className="csf-top3__bonus">
-                        Bonus palmarès <b>+{honoursBonus(nominee.honours).toFixed(2)}</b>
+                        Palmarès <b>{honoursScore(nominee.honours).toFixed(0)} / 100</b>
                         <span>
-                          Carrière : {nominee.honours.careerTitles} titre{nominee.honours.careerTitles > 1 ? 's' : ''} ·{' '}
+                          15 % de la valeur de nomination · Carrière : {nominee.honours.careerTitles}{' '}
+                          titre{nominee.honours.careerTitles > 1 ? 's' : ''} ·{' '}
                           {nominee.honours.careerHonours} distinction{nominee.honours.careerHonours > 1 ? 's' : ''}
                         </span>
                       </p>

@@ -1,10 +1,11 @@
 import { cache } from 'react';
 import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
-import { honoursBonus, type HonoursSummary } from '@/lib/csfmmph/honours';
+import { honoursScore, type HonoursSummary } from '@/lib/csfmmph/honours';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
 import { rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
-import type { NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
+import { performanceScore } from '@/lib/csfmmph/ratings';
+import { MIN_AWARD_MATCHES, playerValue, type NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage, pickSeason, sortSeasons } from './championship';
@@ -63,6 +64,7 @@ export type BallonDorRankRow = {
   rating: number;
   matches: number;
   performance: number;
+  honours: number;
   score: number;
   firsts: number;
   ballots: number;
@@ -154,6 +156,7 @@ function mapRankRow(row: Record<string, unknown>): BallonDorRankRow {
     rating: Number(row.rating ?? 0),
     matches: Number(row.matches ?? 0),
     performance: Number(row.performance ?? 0),
+    honours: Number(row.honours ?? 0),
     score: Number(row.score ?? 0),
     firsts: Number(row.firsts ?? 0),
     ballots: Number(row.ballots ?? 0),
@@ -233,8 +236,19 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
  * Nommés du Ballon d'Or : les vingt meilleures notes des cinq championnats
  * principaux et de la Ligue des Champions, saison en cours.
  */
+export type BallonDorNominee = LineupCandidate & {
+  /** Performance des ligues principales + Ligue des Champions (0..100). */
+  performance: number;
+  /** Palmarès de l'édition (0..100). */
+  honoursScore: number;
+  /** Valeur de nomination : 45 % note, 40 % performance, 15 % palmarès. */
+  value: number;
+  /** Trois matchs principaux minimum pour être nommé. */
+  eligible: boolean;
+};
+
 export type BallonDorNominees = {
-  candidates: LineupCandidate[];
+  candidates: BallonDorNominee[];
   leagues: string[];
   /** Périmètre lisible : « Cinq ligues + Ligue des Champions », etc. */
   scopeLabel: string;
@@ -242,6 +256,15 @@ export type BallonDorNominees = {
   /** Mouvements depuis le dernier résultat validé, alignés sur `candidates`. */
   moves: RatingMoves;
 };
+
+/** Une compétition compte dans la performance : ligues principales + LdC, pas le barrage. */
+function isMainPerformanceChampionship(
+  championship: { category?: string | null; kind?: string | null; name: string; slug?: string | null },
+): boolean {
+  if (championship.category !== 'main') return false;
+  if (championship.name.toLocaleLowerCase('fr').includes('barrage')) return false;
+  return isChampionsLeague(championship) || (championship.kind ?? 'league') === 'league';
+}
 
 /** Calcul brut : le cron ne doit pas dépendre du cache de rendu React. */
 export async function computeNominees(): Promise<BallonDorNominees> {
@@ -268,7 +291,8 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   );
   for (const { championship, weight, data } of loaded) {
     if (!data || !data.season) continue;
-    matches.push(...data.matches.map((match) => ({ ...match, weight })));
+    const main = isMainPerformanceChampionship(championship);
+    matches.push(...data.matches.map((match) => ({ ...match, weight, main })));
     const started = data.season.status !== 'registration' && data.season.status !== 'draft';
     if (!started) continue;
     // La Ligue des Champions ferme la marche : son édition est la référence.
@@ -279,10 +303,10 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   const anchorSeasonId = championsSeasonId ?? startedSeasonId;
 
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
-  // Les distinctions de l'édition sont un bonus de nomination : un Soulier d'Or
-  // ou un titre peut faire entrer un joueur dans les vingt sans écraser les
-  // notes. Le pool est élargi avant de trancher, sinon un joueur à 7,0 avec un
-  // Soulier d'Or resterait bloqué derrière vingt notes supérieures.
+  // La valeur de nomination combine la note (toutes compétitions), la
+  // performance (ligues principales + LdC) et le palmarès de l'édition. Le pool
+  // est élargi avant de trancher pour qu'un Soulier d'Or ne reste pas bloqué
+  // derrière vingt notes supérieures. Trois matchs principaux sont exigés.
   const anchorSeason = anchorSeasonId
     ? seasons.find((season) => season.id === anchorSeasonId) ?? null
     : null;
@@ -291,21 +315,34 @@ export async function computeNominees(): Promise<BallonDorNominees> {
     pool.map((candidate) => candidate.memberId as string),
     anchorSeason?.edition_no ?? null,
   );
-  const ranked = pool
+  const ranked: BallonDorNominee[] = pool
     .map((candidate) => {
       const summary = honours.get(candidate.memberId as string) ?? null;
-      return { ...candidate, honours: summary, honoursBonus: honoursBonus(summary) };
+      const mainSummary = candidate.mainSummary ?? candidate.summary;
+      const performance = performanceScore(mainSummary);
+      const points = honoursScore(summary);
+      return {
+        ...candidate,
+        honours: summary,
+        performance,
+        honoursScore: points,
+        value: playerValue({ rating: candidate.summary.average, performance, honours: points }),
+        eligible: mainSummary.matches >= MIN_AWARD_MATCHES,
+      };
     })
     .sort((left, right) => {
-      const leftScore = left.summary.average + (left.honoursBonus ?? 0);
-      const rightScore = right.summary.average + (right.honoursBonus ?? 0);
-      return rightScore - leftScore
+      return right.value - left.value
+        || right.performance - left.performance
         || right.summary.average - left.summary.average
         || left.name.localeCompare(right.name, 'fr');
     });
 
+  // Une édition a besoin de trois nommés. Une communauté naissante qui n'a pas
+  // trois joueurs à trois matchs ouvre quand même avec les meilleures valeurs.
+  const MIN_NOMINEES = 3;
+  const eligible = ranked.filter((candidate) => candidate.eligible);
   return {
-    candidates: ranked.slice(0, 20),
+    candidates: (eligible.length >= MIN_NOMINEES ? eligible : ranked).slice(0, 20),
     leagues: scoped.map((entry) => entry.championship.name),
     scopeLabel: rankingScopeLabel(scoped.map((entry) => entry.weight)),
     anchorSeasonId,
@@ -488,6 +525,7 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
         rating: Number(row.rating ?? 0),
         matches: Number(row.matches ?? 0),
         performance: Number(row.performance ?? 0),
+        honours: Number(row.honours ?? 0),
         score: Number(row.score ?? 0),
         firsts: 0,
         ballots: 0,

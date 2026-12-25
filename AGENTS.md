@@ -263,14 +263,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `goldenBoots`, `bestDefences`, `leagueTopScorers`, `leagueBestDefences`, `titles`, `cups`,
   `ballonDor`, `mvp`, `revelation`, `runnerUps`, `thirdPlaces`, plus les totaux carrière
   (`careerTitles`, `careerHonours`). Le profil et la vitrine lisent directement les tables.
-- Bonus de nomination au Ballon d'Or (`honoursBonus`, `src/lib/csfmmph/honours.ts`) : Soulier d'Or
-  +0,35, meilleure défense CSFMMPH +0,25, titre +0,15, meilleur buteur de ligue +0,12, meilleure
-  défense de ligue +0,10, coupe +0,10, MVP +0,08, révélation +0,08, plafond +1,50. La note reste le
-  premier critère ; le bonus départage et peut faire entrer un lauréat dans les vingt. Le volet
-  d'un nommé affiche son palmarès et le bonus.
+- Palmarès de nomination au Ballon d'Or (`honoursScore`, `src/lib/csfmmph/honours.ts`) : Soulier
+  d'Or 30, meilleure défense CSFMMPH 20, meilleur buteur de ligue 12, meilleure défense de ligue
+  10, titre 10, coupe 8, MVP 5, révélation 5, plafond 100. Il pèse **15 %** de la valeur de
+  nomination (45 % note, 40 % performance), ce n'est plus un bonus additif. Le volet d'un nommé
+  affiche son palmarès et sa note sur 100.
 - Affichage : page Palmarès (`csf_edition_awards` fondue dans le registre), vitrine du profil et
   tableau de bord (armoire « CSFMMPH »), cérémonie de saison
-  (`/csfmmph/seasons/[id]/ceremony`), volet d'un nommé du Ballon d'Or (chips + bonus), API publique.
+  (`/csfmmph/seasons/[id]/ceremony`), volet d'un nommé du Ballon d'Or (chips + note sur 100), API publique.
   `TrophyGlyph` dessine Soulier d'Or, bouclier, couronne, ballon, étoile, coupe et globe.
 - Tests : `supabase/tests/csfmmph_edition_honours.sql` (agrégation inter-compétitions, idempotence,
   spotlight) et `src/lib/csfmmph/tests/unit/honours.test.ts`.
@@ -322,6 +322,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `src/lib/csfmmph/ratings.ts` porte le barème : résultat 40 %, tirs/possession/passes/
   défense/discipline pour le reste. Une statistique absente prend la valeur neutre du
   championnat, donc un club sans relevés n'est ni récompensé ni puni.
+- La note de saison est une moyenne **pondérée** par compétition (`ranking-scope.ts`) puis
+  **réduite vers 6,0** tant que l'échantillon est petit (`RATING_SHRINKAGE_K` et
+  `RATING_TARGET`) : un player à un match ne devance pas une saison complète. `rawAverage`
+  garde la moyenne brute pour les explications et les tests.
+- `performanceParts` / `performanceScore` : résultat 45 %, attaque 30 %, défense 25 %,
+  volume de matchs 25 % du total. La nomination du Ballon d'Or et le classement SQL
+  `csf_ballon_dor_ranking` lisent la même formule (migration `20270111090000`).
 - Score de poste (`roleScores`) : `axe du poste + note × 1,2`. La note pèse devant le profil —
   un 6,6 équilibré devance un 6,0 taillé pour le poste — et le profil départage à note proche.
   Le poids de la note est le même dans les quatre postes : le poste naturel d'un joueur ne
@@ -425,11 +432,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Deux tours : `voting` (players) → `admin_voting` (ADM, poids de rôle) → `closed` → `published`.
   `csf_ballon_dor_close_players` puis `csf_ballon_dor_close_admins` ; l'automatisation enchaîne
   7 jours de players et 3 jours d'ADM.
-- Score final (`csf_ballon_dor_ranking`) : 35 % vote normalisé, 30 % note (4 → 0, 8 → 100),
-  35 % performance (points par match, différence de buts par match, titres de l'édition).
-  La pondération est affichée, jamais cachée : `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA`
-  (`src/lib/csfmmph/ballon-dor.ts`) portent le libellé, la RPC porte le calcul — les deux
-  bougent ensemble, par migration.
+- Score final (`csf_ballon_dor_ranking`) : 35 % vote normalisé, 25 % note (4 → 0, 8 → 100),
+  30 % performance (résultat 45 %, attaque 30 %, défense 25 %, volume 25 %) et 10 % palmarès
+  (Soulier d'Or, meilleure défense, titres et coupes). La pondération est affichée, jamais
+  cachée : `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA` (`src/lib/csfmmph/ballon-dor.ts`)
+  portent le libellé, la RPC porte le calcul — les deux bougent ensemble, par migration.
+- La valeur de **nomination** combine 45 % note, 40 % performance et 15 % palmarès
+  (`playerValue`), avec au moins trois matchs dans une ligue principale ou la LdC. Une
+  édition ancrée sur une saison archivée reste éligible au vote : le filtre `archived` ne
+  s'applique qu'aux éditions sans ancre.
+- La publication manuelle intronise aussi le lauréat au Hall of Fame (`category =
+  'ballon_dor'`) et exige le statut `closed` ; l'automatisation fait de même.
 - `csf_ballon_dor_spotlight(membre)` décide la superposition : bulletin player, bulletin ADM, ou
   révélation. Réservée à la clé de service — le serveur passe l'identifiant du membre, aucun
   navigateur ne peut interroger l'état d'un autre.
@@ -686,11 +699,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   ADM principaux, refusé sur une saison archivée et sur un player déjà engagé.
 - La gestion d'un championnat (`/csfmmph/admin/championships/[id]`) ne porte plus le cycle de vie :
   elle affiche la saison ouverte et les opérations (clubs, logos, remplacement, résultats).
-- L'onze type attribue les postes par performance (cascade ci-dessus). Une ligue à dix passe
-  `buildXi(..., { maxPerPlayer: 2 })` : le meilleur player comble un second poste resté vide.
-  La Ligue des Champions, à 24 players, garde `maxPerPlayer: 1` : aucun doublon, ni en journée
-  ni sur la saison. Le onze ne compte que la journée en cours (`lineupMatchday`) et repart de
-  zéro à chaque nouvelle journée.
+- L'onze type attribue les postes par performance (cascade ci-dessus). **Toutes** les
+  compositions utilisent `maxPerPlayer: 1` : un player n'occupe qu'une place, en journée comme
+  sur la saison, en ligue comme en Ligue des Champions. Un effectif plus court que onze laisse
+  donc des places vides, ce qui est plus honnête qu'un doublon. Le onze ne compte que la
+  journée en cours (`lineupMatchday`) et repart de zéro à chaque nouvelle journée.
 - L'onze de la saison (`/csfmmph/onze-de-la-saison`) se compose en **deux temps**
   (`buildCombinedXi`) : chaque championnat construit son onze (`buildXi`, sans duplication, seuil
   6,0), puis les lignes se comparent entre championnats — gardien contre gardiens, défenseurs contre
@@ -710,11 +723,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   n'a plus besoin d'un second passage de délogement). `buildCombinedXi` garde `displaceBench` : un
   joueur retenu par son championnat mais battu sur sa ligne prend le poste où il dépasse le
   titulaire. Le gardien reste un monde à part dans le onze commun.
-- Le onze d'une ligue peut doubler son meilleur player pour combler un poste vide (il n'a pas de
-  banc) : ce doublon est un bouche-trou, pas un second poste, et le onze commun ne le reprend pas.
-  Chaque joueur y est comparé une seule fois, au poste qu'il occupe vraiment, et les autres joueurs
-  partent au banc (cas Derby03 en Premier League : Herby708 ne se retrouve pas défenseur). La Ligue
-  des Champions ne double jamais personne.
+- Aucun onze ne double un joueur, y compris une ligue à dix : la place reste vide plutôt que
+  d'être occupée deux fois. Dans le onze commun, chaque joueur est comparé une seule fois, au
+  poste qu'il occupe vraiment, et les autres partent au banc (cas Derby03 en Premier League :
+  Herby708 ne se retrouve pas défenseur). La Ligue des Champions, à 24 players, ne double
+  jamais personne.
 - Une saison naît avec son catalogue de clubs : le trigger `csf_seasons_seed_clubs` reprend la
   sélection de la saison précédente, sinon les clubs dont `league_name` porte le nom du championnat.
   Sans club autorisé, aucune candidature n'est possible (« Clubs en préparation » côté public).
