@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
+import { honoursBonus, type HonoursSummary } from '@/lib/csfmmph/honours';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
 import { rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
 import type { NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
@@ -8,6 +9,7 @@ import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { loadChampionshipPage, pickSeason, sortSeasons } from './championship';
 import { listChampionships, listSeasons } from './data';
+import { loadMemberHonours } from './edition-awards';
 
 export type BallonDorCandidate = {
   memberId: string;
@@ -76,6 +78,8 @@ export type BallonDorNomineeView = {
   rank: number;
   /** Saison agrégée, affichée quand le votant ouvre le nommé. */
   stats: NomineeSeasonStats | null;
+  /** Palmarès de l'édition et carrière, affiché dans le volet du nommé. */
+  honours: HonoursSummary | null;
 };
 
 export type BallonDorSpotlight =
@@ -275,8 +279,33 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   const anchorSeasonId = championsSeasonId ?? startedSeasonId;
 
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
+  // Les distinctions de l'édition sont un bonus de nomination : un Soulier d'Or
+  // ou un titre peut faire entrer un joueur dans les vingt sans écraser les
+  // notes. Le pool est élargi avant de trancher, sinon un joueur à 7,0 avec un
+  // Soulier d'Or resterait bloqué derrière vingt notes supérieures.
+  const anchorSeason = anchorSeasonId
+    ? seasons.find((season) => season.id === anchorSeasonId) ?? null
+    : null;
+  const pool = candidates.slice(0, 40);
+  const honours = await loadMemberHonours(
+    pool.map((candidate) => candidate.memberId as string),
+    anchorSeason?.edition_no ?? null,
+  );
+  const ranked = pool
+    .map((candidate) => {
+      const summary = honours.get(candidate.memberId as string) ?? null;
+      return { ...candidate, honours: summary, honoursBonus: honoursBonus(summary) };
+    })
+    .sort((left, right) => {
+      const leftScore = left.summary.average + (left.honoursBonus ?? 0);
+      const rightScore = right.summary.average + (right.honoursBonus ?? 0);
+      return rightScore - leftScore
+        || right.summary.average - left.summary.average
+        || left.name.localeCompare(right.name, 'fr');
+    });
+
   return {
-    candidates: candidates.slice(0, 20),
+    candidates: ranked.slice(0, 20),
     leagues: scoped.map((entry) => entry.championship.name),
     scopeLabel: rankingScopeLabel(scoped.map((entry) => entry.weight)),
     anchorSeasonId,
@@ -365,6 +394,25 @@ export const loadBallonDorPage = cache(async function loadBallonDorPage(): Promi
   };
 });
 
+/** Édition CSFMMPH ancrée sur une édition du Ballon d'Or (via sa saison). */
+async function editionNoForBallonDor(editionId: string): Promise<string | null> {
+  const db = csfPublicClient();
+  if (!db || !editionId) return null;
+  const { data } = await db
+    .from('csf_ballon_dor_editions')
+    .select('anchor_season_id')
+    .eq('id', editionId)
+    .maybeSingle();
+  const seasonId = (data as { anchor_season_id?: string | null } | null)?.anchor_season_id;
+  if (!seasonId) return null;
+  const { data: season } = await db
+    .from('csf_seasons')
+    .select('edition_no')
+    .eq('id', seasonId)
+    .maybeSingle();
+  return (season as { edition_no?: string | null } | null)?.edition_no ?? null;
+}
+
 /**
  * Ce qu'un membre connecté doit voir en superposition : son bulletin à remplir,
  * celui des ADM, ou la révélation du top 5. La décision vit en base
@@ -396,9 +444,14 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
         matches: Number(row.matches ?? 0),
         rank: Number(row.rank ?? 0),
         stats: null,
+        honours: null,
       };
     });
-    const stats = await loadNomineeSeasonStats(rows.map((row) => row.memberId));
+    const editionNo = await editionNoForBallonDor(String(payload.editionId ?? ''));
+    const [stats, honours] = await Promise.all([
+      loadNomineeSeasonStats(rows.map((row) => row.memberId)),
+      loadMemberHonours(rows.map((row) => row.memberId), editionNo),
+    ]);
     return {
       kind,
       phase: kind === 'vote' ? 'player' : 'admin',
@@ -409,7 +462,12 @@ export const loadBallonDorSpotlight = cache(async function loadBallonDorSpotligh
       nominees: rows.map((row) => {
         const own = stats.get(row.memberId) ?? null;
         // `matches` compte la saison entière, pas la photo de l'ouverture.
-        return { ...row, matches: own?.matches ?? row.matches, stats: own };
+        return {
+          ...row,
+          matches: own?.matches ?? row.matches,
+          stats: own,
+          honours: honours.get(row.memberId) ?? null,
+        };
       }),
     };
   }

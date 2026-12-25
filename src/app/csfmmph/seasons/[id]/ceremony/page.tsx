@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { CsfLogo, Empty, SectionHead, formatDate } from '@/components/csfmmph/ui';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
+import { honourValueLabel, type HonourItem } from '@/lib/csfmmph/honours';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { CSF_BUCKETS } from '@/lib/csfmmph/storage';
 import type { CsfChampionship, CsfFinalRankingRow } from '@/lib/csfmmph/types';
@@ -37,9 +39,21 @@ type CeremonyAward = {
   id: string;
   note: string | null;
   awarded_at: string;
-  csf_trophies: { name?: string; category?: string; description?: string | null } | null;
+  csf_trophies: { code?: string; name?: string; category?: string; description?: string | null } | null;
   csf_members: { nickname?: string; community_code?: string; avatar_path?: string | null } | null;
   csf_participations: { display_name?: string | null } | null;
+  /** Distinction CSFMMPH de l'édition (Soulier d'Or, meilleure défense). */
+  edition?: boolean;
+};
+
+type EditionCeremonyAward = {
+  id: string;
+  edition_no: string;
+  value: number | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+  csf_trophies: CeremonyAward['csf_trophies'];
+  csf_members: CeremonyAward['csf_members'];
 };
 
 const AWARD_LABELS: Record<string, string> = {
@@ -53,6 +67,8 @@ const AWARD_LABELS: Record<string, string> = {
   best_defense: 'Meilleure défense',
   revelation: 'Révélation de la saison',
   special: 'Distinction spéciale',
+  golden_boot: 'Soulier d’Or CSFMMPH',
+  best_defence_global: 'Meilleure défense CSFMMPH',
 };
 
 export default async function CeremonyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -63,7 +79,7 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
   const db = csfPublicClient();
   if (!db) notFound();
 
-  const [finalRanking, { data: participationRows }, { data: awardRows }] = await Promise.all([
+  const [finalRanking, { data: participationRows }, { data: awardRows }, { data: editionAwardRows }] = await Promise.all([
     getSeasonFinalRanking(id),
     db.from('csf_participations')
       .select('id, display_name, logo_asset_id, csf_members!csf_participations_member_id_fkey(nickname, community_code, avatar_path)')
@@ -72,6 +88,12 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
       .select('id, note, awarded_at, csf_trophies(name, category, description), csf_members!csf_participations_member_id_fkey(nickname, community_code, avatar_path), csf_participations(display_name)')
       .eq('season_id', id)
       .order('awarded_at', { ascending: true }),
+    season.edition_no
+      ? db.from('csf_edition_awards')
+        .select('id, edition_no, value, details, created_at, csf_trophies(code, name, category, description), csf_members!csf_edition_awards_member_id_fkey(nickname, community_code, avatar_path)')
+        .eq('edition_no', season.edition_no)
+        .order('created_at', { ascending: true })
+      : Promise.resolve({ data: [] }),
   ]);
 
   const [{ data: championship }, { data: archive }] = await Promise.all([
@@ -105,6 +127,27 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
   const championRow = finalRows.find((row) => row.is_champion) ?? finalRows[0] ?? null;
   const champion = championRow ? side(championRow.participation_id) : null;
   const awards = (awardRows ?? []) as unknown as CeremonyAward[];
+  const editionAwards = ((editionAwardRows ?? []) as unknown as EditionCeremonyAward[]).map((row): CeremonyAward => {
+    const trophy = row.csf_trophies;
+    const item: HonourItem = {
+      code: trophy?.code ?? '',
+      name: trophy?.name ?? 'Distinction CSFMMPH',
+      category: trophy?.category ?? 'special',
+      value: row.value,
+      details: row.details ?? {},
+      championship: null,
+    };
+    return {
+      id: row.id,
+      note: honourValueLabel(item),
+      awarded_at: row.created_at,
+      csf_trophies: trophy,
+      csf_members: row.csf_members,
+      csf_participations: null,
+      edition: true,
+    };
+  });
+  const allAwards = [...awards, ...editionAwards];
   const championshipInfo = championship as Pick<CsfChampionship, 'id' | 'name' | 'slug'> | null;
   const ceremonyUrl = csfAbsoluteUrl(`/csfmmph/seasons/${season.id}/ceremony`);
 
@@ -162,18 +205,26 @@ export default async function CeremonyPage({ params }: { params: Promise<{ id: s
 
       <section className="csf-section">
         <SectionHead kicker="Palmarès" title="Les distinctions de la saison" />
-        {awards.length === 0 ? (
+        {allAwards.length === 0 ? (
           <Empty title="Les distinctions seront publiées après la clôture.">
             La cérémonie affichera les trophées, les meilleurs joueurs et les distinctions officielles.
           </Empty>
         ) : (
           <div className="csf-award-grid">
-            {awards.map((award) => {
+            {allAwards.map((award) => {
               const category = award.csf_trophies?.category ?? 'special';
               const member = award.csf_members;
               return (
                 <div key={award.id} className={`csf-award csf-award--${category}`}>
-                  <div className="csf-award__eyebrow">{AWARD_LABELS[category] ?? 'Distinction'}</div>
+                  <div className="csf-award__eyebrow">
+                    <TrophyGlyph
+                      code={award.csf_trophies?.code}
+                      name={award.csf_trophies?.name}
+                      category={category}
+                      size={14}
+                    />
+                    {award.edition ? 'Distinction CSFMMPH' : AWARD_LABELS[category] ?? 'Distinction'}
+                  </div>
                   <div className="csf-award__member">
                     <CsfLogo path={member?.avatar_path ?? null} name={member?.nickname ?? 'Player'} bucket={CSF_BUCKETS.avatars} size="md" />
                     <div>

@@ -237,6 +237,44 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   par ce registre ; `PalmaresRegistry` est un composant client, le reste de la page reste serveur.
 - Test SQL : `psql -v ON_ERROR_STOP=1 -f supabase/tests/csfmmph_legacy_honours.sql`.
 
+## Distinctions d'édition (Soulier d'Or et meilleure défense)
+
+- Migration `20270110090000_csfmmph_edition_honours.sql`. Trois tables :
+  `csf_edition_awards` (une ligne par édition + trophée + membre, avec `value` et `details`),
+  `csf_edition_award_ceremonies` (l'édition dont la cérémonie est publiée) et
+  `csf_edition_awards_seen` (qui a déjà vu la sienne). Lecture publique, écriture par RPC seulement.
+- `csf_award_edition_honours(edition)` recalcule les statistiques de chaque saison de l'édition
+  puis grave les deux distinctions CSFMMPH :
+  - `golden_boot` : total de buts **toutes compétitions de l'édition** (ligue, Ligue des Champions,
+    coupes), `details` portant `goals`, `matches`, `competitions`, `perMatch` ;
+  - `best_defence_global` : buts encaissés par match, au moins trois rencontres.
+  Les distinctions par championnat (`top_scorer` / `best_defense`) restent posées par
+  `csf_award_season_trophies` à la clôture de chaque saison ; cette RPC les relit pour les agrégats.
+  Idempotent (`on conflict (edition_no, trophy_id, member_id) do update`) ; la cérémonie n'est
+  publiée qu'une fois et les notifications ne sont pas réémises.
+- Appelée à la clôture d'une saison (`csf_auto_close_if_complete` via `actions.ts` →
+  `awardEditionHonoursForSeason`, service role) et à la création de l'édition suivante
+  (`competition-actions.ts`), jamais depuis le navigateur.
+- `csf_edition_awards_spotlight(membre)` (service role) renvoie la cérémonie non vue : distinctions
+  d'édition + trophées officiels de l'édition. `csf_edition_awards_mark_seen(edition)` la referme.
+  `EditionAwardsSpotlight` est monté dans le layout CSFMMPH ; la superposition n'a ni croix ni
+  fermeture au fond, on en sort par « Continuer », et elle cède la priorité au Ballon d'Or.
+- `csf_member_honours(membre[], edition)` agrège pour le Ballon d'Or (nomination et volet du nommé) :
+  `goldenBoots`, `bestDefences`, `leagueTopScorers`, `leagueBestDefences`, `titles`, `cups`,
+  `ballonDor`, `mvp`, `revelation`, `runnerUps`, `thirdPlaces`, plus les totaux carrière
+  (`careerTitles`, `careerHonours`). Le profil et la vitrine lisent directement les tables.
+- Bonus de nomination au Ballon d'Or (`honoursBonus`, `src/lib/csfmmph/honours.ts`) : Soulier d'Or
+  +0,35, meilleure défense CSFMMPH +0,25, titre +0,15, meilleur buteur de ligue +0,12, meilleure
+  défense de ligue +0,10, coupe +0,10, MVP +0,08, révélation +0,08, plafond +1,50. La note reste le
+  premier critère ; le bonus départage et peut faire entrer un lauréat dans les vingt. Le volet
+  d'un nommé affiche son palmarès et le bonus.
+- Affichage : page Palmarès (`csf_edition_awards` fondue dans le registre), vitrine du profil et
+  tableau de bord (armoire « CSFMMPH »), cérémonie de saison
+  (`/csfmmph/seasons/[id]/ceremony`), volet d'un nommé du Ballon d'Or (chips + bonus), API publique.
+  `TrophyGlyph` dessine Soulier d'Or, bouclier, couronne, ballon, étoile, coupe et globe.
+- Tests : `supabase/tests/csfmmph_edition_honours.sql` (agrégation inter-compétitions, idempotence,
+  spotlight) et `src/lib/csfmmph/tests/unit/honours.test.ts`.
+
 ## Ligue des Champions
 
 - Format : 24 players (les 4 premiers des 5 championnats + 4 barragistes), 6 groupes de 4

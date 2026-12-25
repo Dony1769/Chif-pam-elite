@@ -6,6 +6,7 @@ import { CsfToaster } from '@/components/csfmmph/ActionForm';
 import { CsfGuide } from '@/components/csfmmph/Guide';
 import { ApplicationAlerts } from '@/components/csfmmph/admin/ApplicationAlerts';
 import { BallonDorSpotlight } from '@/components/csfmmph/ballon-dor/BallonDorSpotlight';
+import { EditionAwardsSpotlight } from '@/components/csfmmph/EditionAwardsSpotlight';
 import { CsfDesktopNav, CsfMobileNav, type CsfNavSession } from '@/components/csfmmph/CsfNav';
 import { LogoutButton } from '@/components/csfmmph/LogoutButton';
 import { CsfScrollProgress } from '@/components/csfmmph/ScrollProgress';
@@ -15,6 +16,7 @@ import { JsonLd } from '@/components/csfmmph/JsonLd';
 import { csfGraph, csfOrganizationNode, csfWebSiteNode } from '@/lib/csfmmph/structured-data';
 import { countPendingApplications } from '@/server/csfmmph/data';
 import { loadBallonDorSpotlight } from '@/server/csfmmph/ballon-dor';
+import { loadEditionAwardsSpotlight } from '@/server/csfmmph/edition-awards';
 import { getCsfSession } from '@/server/csfmmph/session';
 import { fontVars } from '../fc-career/manager/_ui/fonts';
 import './csfmmph.css';
@@ -66,6 +68,11 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
   // Annonce non retirable du Ballon d'Or : la base décide ce que ce membre doit
   // voir (bulletin, vote des ADM, révélation), une seule fois par étape.
   const spotlight = session ? await loadBallonDorSpotlight(session.member.id) : null;
+  // Le Ballon d'Or garde la priorité : la cérémonie de saison attend le tour
+  // suivant pour ne jamais superposer deux annonces plein écran.
+  const editionSpotlight = session && (spotlight === null || spotlight.kind === 'none')
+    ? await loadEditionAwardsSpotlight(session.member.id)
+    : null;
   const navSession: CsfNavSession = session
     ? {
         nickname: session.member.nickname,
@@ -83,6 +90,7 @@ export default async function CsfLayout({ children }: { children: React.ReactNod
         <CsfSoundRuntime />
         {managesApplications ? <ApplicationAlerts initialPending={pendingApplications} /> : null}
         {spotlight ? <BallonDorSpotlight state={spotlight} /> : null}
+        {editionSpotlight ? <EditionAwardsSpotlight state={editionSpotlight} /> : null}
         <a className="csf-skip" href="#csf-contenu">Aller au contenu</a>
         <div className="csf-top-scrim" aria-hidden />
 

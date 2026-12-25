@@ -17,10 +17,11 @@ export default async function DashboardPage() {
   const session = await requireCsfMember();
   const supabase = await csfServerClient();
 
-  const [{ data: participations }, { data: notifications }, { data: awards }, { data: applications }, { data: qualifications }] = await Promise.all([
+  const [{ data: participations }, { data: notifications }, { data: awards }, { data: editionAwards }, { data: applications }, { data: qualifications }] = await Promise.all([
     supabase.from('csf_participations').select('*').eq('member_id', session.userId).order('joined_at', { ascending: false }),
     supabase.from('csf_notifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
     supabase.from('csf_trophy_awards').select('*, csf_trophies(name, category), csf_seasons(label)').eq('member_id', session.userId).order('awarded_at', { ascending: false }),
+    supabase.from('csf_edition_awards').select('id, edition_no, created_at, csf_trophies(name, category)').eq('member_id', session.userId).order('created_at', { ascending: false }),
     supabase.from('csf_season_applications').select('*, csf_seasons(label, status, csf_championships(name))').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
     supabase.from('csf_qualifications').select('*').eq('member_id', session.userId).order('created_at', { ascending: false }).limit(12),
   ]);
@@ -44,7 +45,22 @@ export default async function DashboardPage() {
     }),
     { played: 0, wins: 0, goals: 0 },
   );
-  const titles = (awards ?? []).filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length;
+  const editionAwardRows = ((editionAwards ?? []) as Array<{
+    id: string;
+    edition_no: string;
+    created_at: string;
+    csf_trophies: { name?: string; category?: string } | null;
+  }>).map((row) => ({
+    id: row.id,
+    awarded_at: row.created_at,
+    csf_trophies: row.csf_trophies,
+    csf_seasons: { label: row.edition_no },
+    edition: true,
+  }));
+  const allAwards = [...(awards ?? []), ...editionAwardRows].sort(
+    (left, right) => String(right.awarded_at).localeCompare(String(left.awarded_at)),
+  );
+  const titles = allAwards.filter((a) => (a.csf_trophies as { category?: string } | null)?.category === 'title').length;
   const unread = (notifications ?? []).filter((n) => !n.read_at).length;
 
   return (
@@ -137,19 +153,20 @@ export default async function DashboardPage() {
 
         <section className="csf-section">
           <SectionHead kicker="Palmarès" title="Mes trophées" />
-          {!awards || awards.length === 0 ? (
+          {allAwards.length === 0 ? (
             <Empty>Vos trophées apparaîtront ici après la clôture des saisons.</Empty>
           ) : (
             <div className="csf-grid">
-              {awards.map((award) => {
+              {allAwards.map((award) => {
                 const trophy = award.csf_trophies as { name?: string; category?: string } | null;
                 const season = award.csf_seasons as { label?: string } | null;
+                const isEdition = Boolean((award as { edition?: boolean }).edition);
                 return (
                   <TrophyCard
                     key={award.id}
-                    label={trophy?.category ?? 'Distinction'}
+                    label={isEdition ? 'Distinction CSFMMPH' : trophy?.category ?? 'Distinction'}
                     title={trophy?.name ?? 'Trophée'}
-                    meta={`Saison ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
+                    meta={`${isEdition ? 'Édition' : 'Saison'} ${season?.label ?? '—'} · ${formatDate(award.awarded_at)}`}
                   />
                 );
               })}

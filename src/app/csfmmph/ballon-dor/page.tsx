@@ -10,6 +10,7 @@ import { FINAL_SCORE_FORMULA } from '@/lib/csfmmph/ballon-dor';
 import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { loadBallonDorPage, loadBallotContext, loadNomineeSeasonStats, loadNominees } from '@/server/csfmmph/ballon-dor';
+import { loadEditionNoForSeason, loadMemberHonours } from '@/server/csfmmph/edition-awards';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = {
@@ -48,6 +49,12 @@ export default async function BallonDorPage() {
   const nomineeStats = current
     ? await loadNomineeSeasonStats(current.candidates.map((candidate) => candidate.memberId))
     : new Map();
+  const nomineeHonours = current
+    ? await loadMemberHonours(
+        current.candidates.map((candidate) => candidate.memberId),
+        await loadEditionNoForSeason(current.anchorSeasonId),
+      )
+    : new Map();
   const clubByMember = new Map<string, string | null>();
   for (const candidate of nominees) {
     if (candidate.memberId) clubByMember.set(candidate.memberId, candidate.clubName);
@@ -66,6 +73,7 @@ export default async function BallonDorPage() {
         matches: stats?.matches ?? candidate.seedMatches,
         rank: candidate.seedRank,
         stats,
+        honours: nomineeHonours.get(candidate.memberId) ?? null,
       };
     })
     : [];

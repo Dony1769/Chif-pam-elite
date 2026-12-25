@@ -43,10 +43,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const db = csfPublicClient();
   if (!db) notFound();
 
-  const [{ data: participations }, { data: awards }, { data: honours }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
+  const [{ data: participations }, { data: awards }, { data: honours }, { data: editionAwards }, { data: events }, { data: records }, { data: hof }, badges] = await Promise.all([
     db.from('csf_participations').select('*').eq('member_id', member.id).order('joined_at', { ascending: false }),
     db.from('csf_trophy_awards').select('id, awarded_at, season_id, csf_trophies(code, name, category), csf_seasons(label, csf_championships(name, slug, kind))').eq('member_id', member.id).order('awarded_at', { ascending: false }),
     db.from('csf_legacy_honours').select(LEGACY_HONOUR_SELECT).eq('member_id', member.id).order('created_at', { ascending: true }),
+    db.from('csf_edition_awards').select('id, edition_no, value, details, created_at, csf_trophies(code, name, category)').eq('member_id', member.id).order('created_at', { ascending: false }),
     db.from('csf_member_events').select('*').eq('member_id', member.id).order('occurred_at', { ascending: false }).limit(40),
     db.from('csf_records').select('*').eq('holder_member_id', member.id),
     db.from('csf_hall_of_fame').select('*').eq('member_id', member.id),
@@ -96,21 +97,36 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
     seasonIds: (awards ?? []).map((award) => award.season_id),
     championshipIds: legacyHonours.map((honour) => honour.championship_id),
   });
-  const cabinet = buildCabinet(
-    legacyHonours,
-    ((awards ?? []) as unknown as {
-      id: string;
-      awarded_at: string | null;
-      csf_trophies: CabinetAward['trophy'];
-      csf_seasons: (CabinetAward['season'] & { csf_championships?: CabinetAward['championship'] }) | null;
-    }[]).map((award) => ({
+  const cabinetAwards: CabinetAward[] = ((awards ?? []) as unknown as {
+    id: string;
+    awarded_at: string | null;
+    csf_trophies: CabinetAward['trophy'];
+    csf_seasons: (CabinetAward['season'] & { csf_championships?: CabinetAward['championship'] }) | null;
+  }[]).map((award) => ({
+    id: award.id,
+    awarded_at: award.awarded_at,
+    trophy: award.csf_trophies,
+    season: award.csf_seasons ? { label: award.csf_seasons.label } : null,
+    championship: award.csf_seasons?.csf_championships ?? null,
+  }));
+  // Les distinctions d'édition (Soulier d'Or, meilleure défense CSFMMPH) vivent
+  // dans leur propre armoire : elles ne se rattachent à aucun championnat.
+  for (const award of (editionAwards ?? []) as unknown as {
+    id: string;
+    edition_no: string;
+    created_at: string;
+    csf_trophies: CabinetAward['trophy'];
+  }[]) {
+    cabinetAwards.push({
       id: award.id,
-      awarded_at: award.awarded_at,
+      awarded_at: award.created_at,
       trophy: award.csf_trophies,
-      season: award.csf_seasons ? { label: award.csf_seasons.label } : null,
-      championship: award.csf_seasons?.csf_championships ?? null,
-    })),
-  );
+      season: { label: award.edition_no },
+      championship: { name: 'CSFMMPH', slug: null, kind: 'global' },
+    });
+  }
+  const cabinet = buildCabinet(legacyHonours, cabinetAwards);
+  const distinctions = cabinet.reduce((total, entry) => total + entry.honours, 0);
 
   const finals =
     (awards ?? []).filter((award) =>
@@ -221,6 +237,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           <div className="csf-kpi"><b className="csf-kpi__value" data-count>{totals.wins}</b><span className="csf-kpi__label">Victoires</span></div>
           <div className="csf-kpi"><b className="csf-kpi__value" data-count>{totals.goals}</b><span className="csf-kpi__label">Buts</span></div>
           <div className="csf-kpi"><b className="csf-kpi__value" data-count>{titles}</b><span className="csf-kpi__label">Titres</span></div>
+          <div className="csf-kpi"><b className="csf-kpi__value" data-count>{distinctions}</b><span className="csf-kpi__label">Distinctions</span></div>
         </div>
       </section>
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ChampionshipTrophy } from '@/components/csfmmph/ChampionshipTrophy';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
 import { CsfLogo } from '@/components/csfmmph/ui';
 import {
   REGISTRY_SORTS,
@@ -102,6 +103,7 @@ export function PalmaresRegistry({ players }: { players: RegistryPlayer[] }) {
                               className={`csf-registry__chip${distinction.historic ? ' is-historic' : ''}`}
                               title={distinction.historic ? 'Titre antérieur à la plateforme' : undefined}
                             >
+                              <TrophyGlyph name={distinction.name} size={12} />
                               {distinction.name}
                               <b>×{distinction.count}</b>
                             </span>

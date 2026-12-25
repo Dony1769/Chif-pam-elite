@@ -11,6 +11,7 @@ import { revalidateRankings } from '@/server/csfmmph/revalidate';
 import { calendarFeedback, ensureKnockoutSeeding, ensureOpenEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
 import { scheduleBallonDorAutomation } from '@/server/csfmmph/ballon-dor-kick';
+import { awardEditionHonoursForSeason } from '@/server/csfmmph/edition-awards';
 import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
 import {
   canManageChampionship,
@@ -55,6 +56,7 @@ async function seasonAccess(seasonId: string) {
 async function autoCloseSeason(supabase: Awaited<ReturnType<typeof csfServerClient>>, seasonId: string) {
   const { data: closed } = await supabase.rpc('csf_auto_close_if_complete', { p_season_id: seasonId });
   if (closed !== true) return;
+  await awardEditionHonoursForSeason(seasonId);
   await ensureOpenEditionCalendars(supabase);
   scheduleBallonDorAutomation();
   revalidatePath('/csfmmph/records');

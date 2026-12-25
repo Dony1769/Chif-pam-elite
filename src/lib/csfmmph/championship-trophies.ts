@@ -72,6 +72,9 @@ export function trophyDesign(championship: TrophyChampionship): TrophyDesign {
   const known = BY_SLUG[slug];
   if (known) return { variant: known.variant, ...PALETTES[known.palette] };
 
+  // Armoire CSFMMPH : les distinctions d'édition n'ont pas de championnat.
+  if (name === 'csfmmph') return { variant: 'world', ...PALETTES.or };
+
   if (name.includes('champions')) return { variant: 'champions', ...PALETTES.argent };
   if (name.includes('monde') || name.includes('world')) return { variant: 'world', ...PALETTES.or };
   if (name.includes('super')) return { variant: 'super', ...PALETTES.argent };

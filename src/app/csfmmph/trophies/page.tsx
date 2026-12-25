@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { CsfLogo, SectionHead } from '@/components/csfmmph/ui';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
 import { PalmaresRegistry } from '@/components/csfmmph/PalmaresRegistry';
 import { EMPTY_FINAL_INDEX, championshipHasFinal, isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT_WITH_MEMBER, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
@@ -23,11 +24,24 @@ type Award = {
     csf_championships?: { name?: string | null; slug?: string | null; kind?: string | null } | null;
   } | null;
   csf_members: { nickname?: string | null; community_code?: string | null; avatar_path?: string | null } | null;
+  /** Distinction CSFMMPH de l'édition (Soulier d'Or, meilleure défense). */
+  edition?: boolean;
+};
+
+type EditionAward = {
+  id: string;
+  edition_no: string;
+  member_id: string;
+  value: number | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+  csf_trophies: Award['csf_trophies'];
+  csf_members: Award['csf_members'];
 };
 
 export default async function TrophiesPage() {
   const db = csfPublicClient();
-  const [{ data: awards }, { data: honours }] = await Promise.all([
+  const [{ data: awards }, { data: honours }, { data: editionAwards }] = await Promise.all([
     db
       ? db
         .from('csf_trophy_awards')
@@ -44,19 +58,44 @@ export default async function TrophiesPage() {
         .order('created_at', { ascending: false })
         .limit(60)
       : Promise.resolve({ data: [] as unknown[] }),
+    db
+      ? db
+        .from('csf_edition_awards')
+        .select(
+          'id, edition_no, member_id, value, details, created_at, csf_trophies(code, name, category, description), csf_members!csf_edition_awards_member_id_fkey(nickname, community_code, avatar_path)',
+        )
+        .order('created_at', { ascending: false })
+        .limit(120)
+      : Promise.resolve({ data: [] as unknown[] }),
   ]);
 
   const rows = (awards ?? []) as unknown as Award[];
   const legacyRows = (honours ?? []) as unknown as LegacyHonour[];
+  // Les distinctions CSFMMPH de l'édition se lisent comme une compétition à
+  // part : une seule armoire « CSFMMPH » dans le palmarès.
+  const editionRows: Award[] = ((editionAwards ?? []) as unknown as EditionAward[]).map((row) => ({
+    id: row.id,
+    season_id: null,
+    member_id: row.member_id,
+    awarded_at: row.created_at,
+    csf_trophies: row.csf_trophies,
+    csf_seasons: {
+      label: row.edition_no,
+      csf_championships: { name: 'CSFMMPH', slug: null, kind: 'global' },
+    },
+    csf_members: row.csf_members,
+    edition: true,
+  }));
+  const allRows = [...rows, ...editionRows];
   const finalIndex = db
     ? await loadFinalIndex(db, {
-        seasonIds: rows.map((row) => row.season_id),
+        seasonIds: allRows.map((row) => row.season_id),
         championshipIds: legacyRows.map((row) => row.championship_id),
       })
     : EMPTY_FINAL_INDEX;
 
-  const titles = rows.filter((row) => row.csf_trophies?.category === 'title');
-  const finalists = rows.filter((row) => isFinalAward(row, finalIndex));
+  const titles = allRows.filter((row) => row.csf_trophies?.category === 'title');
+  const finalists = allRows.filter((row) => isFinalAward(row, finalIndex));
   const lostFinals =
     finalists.length +
     legacyRows
@@ -64,11 +103,11 @@ export default async function TrophiesPage() {
       .reduce((total, row) => total + Number(row.titles_count ?? 1), 0);
   const legacyTitles = countLegacyTitles(legacyRows);
   const decorated = new Set<string>([
-    ...rows.map((row) => row.csf_members?.community_code).filter((code): code is string => Boolean(code)),
+    ...allRows.map((row) => row.csf_members?.community_code).filter((code): code is string => Boolean(code)),
     ...legacyRows.map((row) => row.member_id),
   ]);
   const championships = new Set<string>([
-    ...rows.map((row) => row.csf_seasons?.csf_championships?.slug).filter((slug): slug is string => Boolean(slug)),
+    ...allRows.map((row) => row.csf_seasons?.csf_championships?.slug).filter((slug): slug is string => Boolean(slug)),
     ...legacyRows.map((row) => row.championship?.slug ?? row.championship_id),
   ]);
 
@@ -87,7 +126,7 @@ export default async function TrophiesPage() {
     if (isFinal) entry.finals += count;
     laureats.set(key, entry);
   };
-  for (const row of rows) {
+  for (const row of allRows) {
     tally(
       row.csf_members?.community_code ?? row.id,
       row.csf_members?.nickname,
@@ -113,7 +152,7 @@ export default async function TrophiesPage() {
 
   const registry = buildRegistry(
     legacyRows,
-    rows.map(
+    allRows.map(
       (row): RegistryAward => ({
         id: row.id,
         awarded_at: row.awarded_at ?? null,
@@ -145,7 +184,7 @@ export default async function TrophiesPage() {
   );
 
   const boards = new Map<string, { name: string; slug: string | null; awards: Award[] }>();
-  for (const row of rows) {
+  for (const row of allRows) {
     const championship = row.csf_seasons?.csf_championships;
     const key = championship?.slug ?? 'sans-championnat';
     const board = boards.get(key) ?? {
@@ -163,7 +202,7 @@ export default async function TrophiesPage() {
       <PageHero
         eyebrow="Distinctions"
         title="Le palmarès de la communauté."
-        description="Les distinctions de saison sont attribuées à la clôture officielle ; les titres antérieurs à la plateforme complètent le palmarès."
+        description="Les distinctions de saison sont attribuées à la clôture officielle ; le Soulier d’Or et la meilleure défense CSFMMPH couronnent l’ensemble des compétitions d’une édition. Les titres antérieurs à la plateforme complètent le palmarès."
         breadcrumbs={[{ label: 'Palmarès' }]}
         actions={<Link href="/csfmmph/hall-of-fame" className="csf-btn csf-btn--ghost">Hall of Fame</Link>}
         variant="archive"
@@ -171,7 +210,7 @@ export default async function TrophiesPage() {
 
       <section className="csf-palmares-stats" data-reveal="up">
         <div className="csf-palmares-stat">
-          <b className="csf-palmares-stat__value" data-count>{rows.length + legacyRows.length}</b>
+          <b className="csf-palmares-stat__value" data-count>{allRows.length + legacyRows.length}</b>
           <span className="csf-palmares-stat__label">Distinctions</span>
         </div>
         <div className="csf-palmares-stat">
@@ -268,7 +307,15 @@ export default async function TrophiesPage() {
                         ) : (
                           <span className="csf-board__who">{member?.nickname ?? 'Player'}</span>
                         )}
-                        <span className="csf-board__trophy">{award.csf_trophies?.name ?? 'Trophée'}</span>
+                          <span className="csf-board__trophy">
+                            <TrophyGlyph
+                              code={award.csf_trophies?.code}
+                              name={award.csf_trophies?.name}
+                              category={award.csf_trophies?.category}
+                              size={14}
+                            />
+                            {award.csf_trophies?.name ?? 'Trophée'}
+                          </span>
                       </li>
                     );
                   })}

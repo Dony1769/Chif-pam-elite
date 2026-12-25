@@ -440,18 +440,50 @@ export async function createSeasonCycleAction(formData: FormData) {
       )];
       for (const edition of previousEditions) await ensureEditionCalendars(supabase, edition);
       const launched = await ensureEditionCalendars(supabase, label);
+
+      // Cérémonie de l'édition qui s'achève : ses matchs sont tous validés (le
+      // contrôle ci-dessus l'exige), les distinctions CSFMMPH peuvent donc être
+      // gravées. Idempotent : rejouer l'action ne duplique rien.
+      const { data: editionRows } = await supabase
+        .from('csf_seasons')
+        .select('edition_no')
+        .in('championship_id', openSeasonIds)
+        .not('edition_no', 'is', null)
+        .neq('edition_no', label);
+      const editionsToAward = [...new Set(
+        (editionRows ?? [])
+          .map((row) => row.edition_no as string | null)
+          .filter((edition): edition is string => Boolean(edition)),
+      )];
+      let ceremonies = 0;
+      let ceremonyError: string | null = null;
+      for (const edition of editionsToAward) {
+        const { error } = await supabase.rpc('csf_award_edition_honours', { p_edition_no: edition });
+        if (error) ceremonyError = error.message;
+        else ceremonies += 1;
+      }
+
       revalidatePath('/csfmmph/admin');
       revalidatePath('/csfmmph/admin/season');
       revalidatePath('/csfmmph/championships');
+      revalidatePath('/csfmmph/trophies');
+      revalidatePath('/csfmmph/records');
+      revalidatePath('/csfmmph/ballon-dor');
       const clNote = clSeason
         ? ` Ligue des Champions : ${placedQualifiers}/${clCapacity} qualifiés placés.`
         : ' Ligue des Champions : aucun qualifié en attente, elle s’ouvrira avec les qualifiés de cette saison.';
+      const ceremonyNote = ceremonies > 0
+        ? ` ${ceremonies} cérémonie${ceremonies > 1 ? 's' : ''} de palmarès publiée${ceremonies > 1 ? 's' : ''}.`
+        : ceremonyError
+          ? ` Cérémonie non publiée : ${ceremonyError}`
+          : '';
       back(
         '/csfmmph/admin/season',
         'ok',
-        launched > 0
+        (launched > 0
           ? `${label} créée. ${launched} championnat(s) complet(s) : calendrier généré automatiquement.${clNote}`
-          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clNote}${barrageSeason ? ' Barrage prêt.' : ''}`,
+          : `${label} créée. Les inscriptions restent ouvertes jusqu’à l’effectif complet.${clNote}${barrageSeason ? ' Barrage prêt.' : ''}`)
+          + ceremonyNote,
       );
     } catch (error) {
       back('/csfmmph/admin/season', 'error', error instanceof Error ? error.message : 'Création de la saison impossible.');

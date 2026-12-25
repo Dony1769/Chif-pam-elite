@@ -22,7 +22,7 @@ export default async function ProfilePage({
   const session = await requireCsfMember();
   const supabase = await csfServerClient();
 
-  const [{ data: identityHistory }, { count: participations }, { count: awards }, { count: records }] = await Promise.all([
+  const [{ data: identityHistory }, { count: participations }, { count: awards }, { count: editionAwards }, { count: records }] = await Promise.all([
     supabase
       .from('csf_member_identity_history')
       .select('*')
@@ -31,6 +31,7 @@ export default async function ProfilePage({
       .limit(10),
     supabase.from('csf_participations').select('id', { count: 'exact', head: true }).eq('member_id', session.userId),
     supabase.from('csf_trophy_awards').select('id', { count: 'exact', head: true }).eq('member_id', session.userId),
+    supabase.from('csf_edition_awards').select('id', { count: 'exact', head: true }).eq('member_id', session.userId),
     supabase.from('csf_records').select('id', { count: 'exact', head: true }).eq('holder_member_id', session.userId),
   ]);
 
@@ -60,7 +61,7 @@ export default async function ProfilePage({
         </div>
         <div className="csf-console__stats">
           <div className="csf-console__stat"><b data-count>{participations ?? 0}</b><span>Championnats</span></div>
-          <div className="csf-console__stat"><b data-count>{awards ?? 0}</b><span>Distinctions</span></div>
+          <div className="csf-console__stat"><b data-count>{(awards ?? 0) + (editionAwards ?? 0)}</b><span>Distinctions</span></div>
           <div className="csf-console__stat"><b data-count>{records ?? 0}</b><span>Records</span></div>
         </div>
       </section>

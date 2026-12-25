@@ -5,6 +5,7 @@ import type {
   LineupRole,
   LineupSlot,
 } from './championship-view';
+import type { HonoursSummary } from './honours';
 import {
   matchRating,
   outfieldRole,
@@ -37,6 +38,9 @@ export type LineupCandidate = {
   conceded: number;
   cleanSheets: number;
   summary: PlayerRatingSummary;
+  /** Palmarès de l'édition : bonus de nomination au Ballon d'Or. */
+  honours?: HonoursSummary | null;
+  honoursBonus?: number;
 };
 
 function emptySlots(): LineupSlot[] {

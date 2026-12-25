@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChampionshipTrophy } from '@/components/csfmmph/ChampionshipTrophy';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
 import type { CabinetEntry } from '@/lib/csfmmph/cabinet';
 
 const KIND_LABEL: Record<string, string> = {
@@ -8,6 +9,7 @@ const KIND_LABEL: Record<string, string> = {
   special: 'Compétition internationale',
   group: 'Phase de groupes',
   knockout: 'Phase finale',
+  global: 'CSFMMPH',
 };
 
 function metaFor(entry: CabinetEntry): string | null {
@@ -63,6 +65,7 @@ export function TrophyCabinet({ entries }: { entries: CabinetEntry[] }) {
                     className={`csf-showcase__chip${distinction.historic ? ' is-historic' : ''}`}
                     title={distinction.historic ? 'Titre antérieur à la plateforme' : undefined}
                   >
+                    <TrophyGlyph name={distinction.name} size={12} />
                     {distinction.name}
                     <b>×{distinction.count}</b>
                   </li>

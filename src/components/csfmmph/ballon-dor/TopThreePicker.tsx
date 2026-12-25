@@ -11,6 +11,8 @@ import {
   pickRankOf,
   removePick,
 } from '@/lib/csfmmph/ballon-dor';
+import { honourChips, honoursBonus } from '@/lib/csfmmph/honours';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
 import type { BallonDorNomineeView } from '@/server/csfmmph/ballon-dor';
 
 const ORDINAL = ['', '1er', '2e', '3e'];
@@ -144,6 +146,16 @@ export function TopThreePicker({
                   <small>{nominee.club}</small>
                 </span>
                 <em className="csf-top3__note">{nominee.rating.toFixed(2)}</em>
+                {nominee.honours ? (
+                  <span className="csf-top3__badges" aria-hidden>
+                    {honourChips(nominee.honours).slice(0, 3).map((chip) => (
+                      <span key={chip.code} className={`csf-top3__badge-honour is-${chip.tone}`} title={chip.label}>
+                        <TrophyGlyph code={chip.code} name={chip.label} size={11} />
+                        {chip.count > 1 ? <b>{chip.count}</b> : null}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
                 <ChevronDown size={15} className="csf-top3__chevron" aria-hidden />
               </button>
 
@@ -164,6 +176,28 @@ export function TopThreePicker({
                       </div>
                     ))}
                   </dl>
+
+                  {nominee.honours && honourChips(nominee.honours).length > 0 ? (
+                    <div className="csf-top3__honours">
+                      <p className="csf-top3__honours-kicker">Palmarès de la saison</p>
+                      <ul className="csf-top3__honours-list">
+                        {honourChips(nominee.honours).map((chip) => (
+                          <li key={chip.code} className={`csf-top3__honour is-${chip.tone}`} title={chip.label}>
+                            <TrophyGlyph code={chip.code} name={chip.label} size={14} />
+                            <span>{chip.label}</span>
+                            <b>×{chip.count}</b>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="csf-top3__bonus">
+                        Bonus palmarès <b>+{honoursBonus(nominee.honours).toFixed(2)}</b>
+                        <span>
+                          Carrière : {nominee.honours.careerTitles} titre{nominee.honours.careerTitles > 1 ? 's' : ''} ·{' '}
+                          {nominee.honours.careerHonours} distinction{nominee.honours.careerHonours > 1 ? 's' : ''}
+                        </span>
+                      </p>
+                    </div>
+                  ) : null}
 
                   {rank ? (
                     <button
