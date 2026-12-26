@@ -530,7 +530,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Périmètre et poids du classement des notes : `src/lib/csfmmph/ranking-scope.ts`. Toutes les
   compétitions comptent **sauf le barrage** (poids 0). Poids d'un match : 1 pour les cinq ligues,
   la Ligue des Champions et la Supercoupe ; 0,5 pour les autres coupes ; 0,25 pour les sélections
-  (`category = 'world'`) ; 0,1 pour le Week-end Challenge, qui change de formule à chaque édition.
+  (`category = 'world'`) ; 0,2 pour le Week-end Challenge, qui change de formule à chaque édition.
   La note de saison est la moyenne **pondérée** des notes de matchs (`weightedMean` dans
   `ratings.ts`). Une compétition sans saison n'est pas chargée (`listSeasons` en pré-contrôle), donc
   activer une coupe ne coûte rien tant qu'elle n'a pas de matchs.

@@ -12,7 +12,7 @@ type ChampionshipLike = {
  *
  * Une note de saison est la moyenne pondérée des notes de matchs : un match de
  * Supercoupe compte autant qu'un match de ligue, une coupe la moitié, un match
- * de sélection un quart, et le Week-end Challenge un dixième. Le barrage est
+ * de sélection un quart, et le Week-end Challenge un cinquième. Le barrage est
  * exclu (poids 0) — il ne sert qu'à désigner les qualifiés de la Ligue des
  * Champions.
  */
@@ -20,8 +20,8 @@ export const RANKING_WEIGHT = {
   core: 1,
   cup: 0.5,
   world: 0.25,
-  /** Le Week-end Challenge change de formule à chaque édition : il pèse peu. */
-  light: 0.1,
+  /** Le Week-end Challenge change de formule à chaque édition : il pèse peu, mais reste un vrai tournoi. */
+  light: 0.2,
   excluded: 0,
 } as const;
 
