@@ -77,6 +77,11 @@ describe('image des vingt meilleures notes', () => {
     expect(rows.map((row) => row.rank)).toEqual([1, 2]);
   });
 
+  it('classe l’image par note décroissante', () => {
+    const rows = topPlayersCardRows([candidate('Basse', 6.1), candidate('Haute', 6.9), candidate('Moyenne', 6.5)]);
+    expect(rows.map((row) => row.name)).toEqual(['Haute', 'Moyenne', 'Basse']);
+  });
+
   it('déduit le poste de la ligne de statistiques', () => {
     const [row] = topPlayersCardRows([candidate('Gardien', 6.9)]);
     expect(['GK', 'DEF', 'MID', 'ATT']).toContain(row.role);

@@ -24,12 +24,18 @@ const ROLE_LABEL: Record<'GK' | 'DEF' | 'MID' | 'ATT', string> = {
   ATT: 'Attaquant',
 };
 
+function byRating(left: LineupCandidate, right: LineupCandidate): number {
+  return right.summary.average - left.summary.average
+    || right.summary.matches - left.summary.matches
+    || left.name.localeCompare(right.name, 'fr');
+}
+
 export function ratingRows(
   candidates: LineupCandidate[],
   limit: number,
   moves?: Map<string, RankMove>,
 ): RatingRow[] {
-  return candidates.slice(0, limit).map((candidate, index) => ({
+  return [...candidates].sort(byRating).slice(0, limit).map((candidate, index) => ({
     id: candidate.participationId,
     rank: index + 1,
     name: candidate.name,

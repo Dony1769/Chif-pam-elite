@@ -537,6 +537,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `seed_matches` (Ballon d'Or) est figé à l'ouverture de l'édition : la liste et la superposition
   affichent donc le total **vivant** de `csf_ballon_dor_candidate_stats` (toutes compétitions
   pesées) quand il existe, et retombent sur la graine sinon.
+- Le classement affiché et l'image du top 20 trient par **note décroissante** (`ratingRows`,
+  `topPlayersCardRows`) ; `loadNominees` garde son ordre de valeur pour la sélection des nommés.
+  Ne pas afficher directement son ordre : une note plus haute ne doit jamais apparaître sous une
+  note plus basse.
 - La carte du top 20 est une liste noir et or : marbre (veines obliques), médaillon de l'écusson à
   gauche, deux colonnes `rang NOM / club` avec la note à droite, cartouche meilleure note /
   moyenne / écart en pied.

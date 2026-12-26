@@ -58,19 +58,24 @@ export function topPlayersCardRows(
   limit = TOP_PLAYERS_LIMIT,
   moves?: Map<string, RankMove>,
 ): TopPlayersCardRow[] {
-  return candidates.slice(0, limit).map((candidate, index) => {
-    const move = moves?.get(playerKey(candidate)) ?? null;
-    return {
-      rank: index + 1,
-      name: candidate.name,
-      club: candidate.clubName,
-      rating: Number(candidate.summary.average.toFixed(2)),
-      matches: candidate.summary.matches,
-      role: preferredRole(candidate.summary),
-      move: move?.delta ?? null,
-      moveTracked: Boolean(moves),
-    };
-  });
+  return [...candidates]
+    .sort((left, right) => right.summary.average - left.summary.average
+      || right.summary.matches - left.summary.matches
+      || left.name.localeCompare(right.name, 'fr'))
+    .slice(0, limit)
+    .map((candidate, index) => {
+      const move = moves?.get(playerKey(candidate)) ?? null;
+      return {
+        rank: index + 1,
+        name: candidate.name,
+        club: candidate.clubName,
+        rating: Number(candidate.summary.average.toFixed(2)),
+        matches: candidate.summary.matches,
+        role: preferredRole(candidate.summary),
+        move: move?.delta ?? null,
+        moveTracked: Boolean(moves),
+      };
+    });
 }
 
 /** Codes de poste courts, comme sur les composés d'avant-match. */
