@@ -7,17 +7,16 @@ import { ChampionsGroups } from './ChampionsGroups';
 import { FormDots, TeamIdentity, ZoneTag, teamHref } from './parts';
 import { StandingsShare } from './StandingsShare';
 
-export function StandingsPanel({ data, canManage, manageHref, champions = false }: {
+export function StandingsPanel({ data, canManage, manageHref }: {
   data: ChampionshipPageData;
   canManage: boolean;
   manageHref: ((participationId: string) => string) | null;
-  champions?: boolean;
 }) {
   const { standings, phases, finalRanking, zoneLegend } = data;
   const groupPhases = phases.filter((phase) => phase.groups.some((group) => group.name !== null));
-  const hasGroups = groupPhases.length > 0;
+  const hasKnockout = phases.some((phase) => phase.phaseType === 'knockout');
 
-  if (champions && groupPhases.length > 0) {
+  if (groupPhases.length > 0) {
     return (
       <div className="csf-ch-stack">
         {canManage && data.season ? (
@@ -31,7 +30,14 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
             />
           </div>
         ) : null}
-        {groupPhases.map((phase) => <ChampionsGroups key={phase.phaseId} phase={phase} />)}
+        {groupPhases.map((phase) => (
+          <ChampionsGroups
+            key={phase.phaseId}
+            phase={phase}
+            competition={data.championship.short_name || data.championship.name}
+            showQualification={hasKnockout}
+          />
+        ))}
       </div>
     );
   }
@@ -65,28 +71,6 @@ export function StandingsPanel({ data, canManage, manageHref, champions = false 
       ) : null}
 
       <StandingsTable rows={standings} canManage={canManage} manageHref={manageHref} />
-
-      {hasGroups ? (
-        <section className="csf-ch-block">
-          <header className="csf-ch-block__head">
-            <h2 className="csf-ch-block__title">Phases et groupes</h2>
-            <span className="csf-ch-block__hint">{phases.length} phase{phases.length > 1 ? 's' : ''}</span>
-          </header>
-          {phases.map((phase) => (
-            <div key={phase.phaseId} className="csf-ch-phase">
-              <h3 className="csf-ch-phase__title">
-                <span>Phase {phase.ordinal}</span> {phase.phaseName}
-              </h3>
-              {phase.groups.map((group) => (
-                <div key={`${phase.phaseId}-${group.name ?? 'global'}`} className="csf-ch-phase__group">
-                  {group.name ? <h4 className="csf-ch-phase__group-name">{group.name}</h4> : null}
-                  <StandingsTable rows={group.rows as never} compact />
-                </div>
-              ))}
-            </div>
-          ))}
-        </section>
-      ) : null}
 
       {finalRanking.length > 0 ? (
         <section className="csf-ch-block">

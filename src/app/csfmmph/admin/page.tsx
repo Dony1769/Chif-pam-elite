@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
+import { displayChampionshipStatus } from '@/lib/csfmmph/championship-status';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
@@ -210,7 +211,7 @@ export default async function AdminPage({
                 <Link key={championship.id} href={`/csfmmph/admin/championships/${championship.id}`} className="csf-admin-championship">
                   <div className="csf-admin-championship__head">
                     <b>{championship.name}</b>
-                    <StatusBadge status={championship.status} />
+                    <StatusBadge status={displayChampionshipStatus(championship, seasonList)} />
                   </div>
                   <div className="csf-admin-championship__meta">
                     <span>{championshipSeasons.length} saison(s)</span>

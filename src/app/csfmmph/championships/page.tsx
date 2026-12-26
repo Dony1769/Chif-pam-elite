@@ -3,21 +3,13 @@ import Link from 'next/link';
 import { PageHero } from '@/components/csfmmph/PageHero';
 import { CompetitionDeck, type CompetitionDeckItem } from '@/components/csfmmph/premium/CompetitionDeck';
 import { Empty } from '@/components/csfmmph/ui';
+import { championshipStatusLabel, displayChampionshipStatus } from '@/lib/csfmmph/championship-status';
 import { competitionAccent, competitionShortLabel } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listSeasons } from '@/server/csfmmph/data';
 import { getCsfSession } from '@/server/csfmmph/session';
 
 export const metadata: Metadata = { title: 'Championnats' };
-
-const STATUS_LABEL: Record<string, string> = {
-  running: 'En cours',
-  registration_open: 'Inscriptions ouvertes',
-  completed: 'Clôturé',
-  archived: 'Archivé',
-  suspended: 'Suspendu',
-  upcoming: 'À venir',
-};
 
 const FAMILIES = [
   {
@@ -79,6 +71,7 @@ export default async function ChampionshipsPage({
 
   const deckItems: CompetitionDeckItem[] = grouped.map((championship) => {
     const owned = byChampionship.get(championship.id) ?? [];
+    const status = displayChampionshipStatus(championship, seasons);
     return {
       id: championship.id,
       href: `/csfmmph/championships/${championship.slug}`,
@@ -87,8 +80,8 @@ export default async function ChampionshipsPage({
       description: championship.description,
       logo: csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path),
       accent: competitionAccent(championship),
-      status: championship.status,
-      statusLabel: STATUS_LABEL[championship.status] ?? 'Compétition officielle',
+      status,
+      statusLabel: championshipStatusLabel(status),
       seasonCount: owned.length,
       participantCount: owned.reduce((max, season) => Math.max(max, season.participant_count ?? 0), 0),
     };

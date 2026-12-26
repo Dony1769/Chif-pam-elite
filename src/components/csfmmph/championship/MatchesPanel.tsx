@@ -109,7 +109,10 @@ export function MatchesPanel({
               />
             </div>
           ) : null}
-          <ChampionsBracket matches={knockoutMatches} />
+          <ChampionsBracket
+            matches={knockoutMatches}
+            competition={data.championship.short_name || data.championship.name}
+          />
         </>
       ) : null}
 

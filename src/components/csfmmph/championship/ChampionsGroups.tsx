@@ -1,6 +1,7 @@
 'use client';
 
 import type { BestThirdRow, PhaseTableGroup, PhaseTableView } from '@/lib/csfmmph/championship-view';
+import { knockoutRoundName } from '@/lib/csfmmph/specials';
 import type { CsfPhaseStandingRow } from '@/lib/csfmmph/types';
 import { TeamIdentity, teamHref } from './parts';
 
@@ -35,7 +36,7 @@ function GroupCard({ group, index, bestThirds }: {
         <tbody>
           {group.rows.length === 0 ? (
             <tr className="csf-cl-pending">
-              <td colSpan={5}>En attente des qualifiés</td>
+              <td colSpan={5}>En attente des joueurs</td>
             </tr>
           ) : null}
           {group.rows.map((row) => {
@@ -68,25 +69,36 @@ function GroupCard({ group, index, bestThirds }: {
   );
 }
 
-export function ChampionsGroups({ phase }: { phase: PhaseTableView }) {
+export function ChampionsGroups({
+  phase,
+  competition = 'Phase de groupes',
+  showQualification = true,
+}: {
+  phase: PhaseTableView;
+  competition?: string;
+  showQualification?: boolean;
+}) {
   const total = phase.groups.length * phase.qualifiersPerGroup + phase.bestThirds;
+  const nextRound = knockoutRoundName(total);
   return (
     <section className="csf-cl">
       <header className="csf-cl-head">
         <div>
-          <p className="csf-cl-kicker">Ligue des Champions</p>
+          <p className="csf-cl-kicker">{competition}</p>
           <h2 className="csf-cl-title">{phase.phaseName}</h2>
           <p className="csf-cl-sub">
             {phase.groups.length} groupes · {phase.qualifiersPerGroup} qualifiés directs par groupe
             {phase.bestThirds > 0 ? ` · ${phase.bestThirds} meilleurs troisièmes` : ''}
-            {' '}· {total} billets pour les huitièmes
+            {showQualification ? ` · ${total} billets pour les ${nextRound.toLowerCase()}` : ''}
           </p>
         </div>
-        <ul className="csf-cl-legend">
-          <li className="is-qualified"><span aria-hidden />Qualifié direct</li>
-          {phase.bestThirds > 0 ? <li className="is-rescued"><span aria-hidden />Repêché</li> : null}
-          <li className="is-out"><span aria-hidden />Éliminé</li>
-        </ul>
+        {showQualification ? (
+          <ul className="csf-cl-legend">
+            <li className="is-qualified"><span aria-hidden />Qualifié direct</li>
+            {phase.bestThirds > 0 ? <li className="is-rescued"><span aria-hidden />Repêché</li> : null}
+            <li className="is-out"><span aria-hidden />Éliminé</li>
+          </ul>
+        ) : null}
       </header>
 
       <div className="csf-cl-grid">

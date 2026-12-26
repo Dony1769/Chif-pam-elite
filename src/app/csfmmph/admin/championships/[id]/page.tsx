@@ -45,6 +45,29 @@ type AdminClubOption = {
   held_by_nickname: string | null;
 };
 
+type AdminSeasonPhase = {
+  id: string;
+  ordinal: number;
+  name: string;
+  phase_type: string;
+  status: string;
+  settings: Record<string, unknown> | null;
+};
+
+type AdminPhaseGroup = {
+  id: string;
+  phase_id: string;
+  code: string;
+  name: string;
+  ordinal: number;
+};
+
+type AdminPhaseEntry = {
+  phase_id: string;
+  group_id: string | null;
+  participation_id: string;
+};
+
 export const metadata: Metadata = { title: 'Gestion du championnat' };
 
 export default async function ChampionshipAdminPage({
@@ -81,6 +104,10 @@ export default async function ChampionshipAdminPage({
   let matches: Array<Record<string, unknown>> = [];
   let results = new Map<string, { home_score: number; away_score: number }>();
   let standings: CsfStandingRow[] = [];
+  let capacity: number | null = null;
+  let seasonPhases: AdminSeasonPhase[] = [];
+  let seasonGroups: AdminPhaseGroup[] = [];
+  let seasonEntries: AdminPhaseEntry[] = [];
 
   if (selectedSeason) {
     const [
@@ -108,6 +135,38 @@ export default async function ChampionshipAdminPage({
         .in('match_id', matchIds)
         .eq('is_current', true);
       results = new Map((resultRows ?? []).map((r) => [r.match_id as string, { home_score: r.home_score, away_score: r.away_score }]));
+    }
+
+    const [{ data: registration }, { data: phaseRows }] = await Promise.all([
+      supabase
+        .from('csf_season_registration_settings')
+        .select('max_participants')
+        .eq('season_id', selectedSeason.id)
+        .maybeSingle(),
+      supabase
+        .from('csf_season_phases')
+        .select('id, ordinal, name, phase_type, status, settings')
+        .eq('season_id', selectedSeason.id)
+        .order('ordinal'),
+    ]);
+    capacity = registration?.max_participants ?? null;
+    seasonPhases = (phaseRows ?? []) as AdminSeasonPhase[];
+
+    const phaseIds = seasonPhases.map((phase) => phase.id);
+    if (phaseIds.length > 0) {
+      const [{ data: groupRows }, { data: entryRows }] = await Promise.all([
+        supabase
+          .from('csf_phase_groups')
+          .select('id, phase_id, code, name, ordinal')
+          .in('phase_id', phaseIds)
+          .order('ordinal'),
+        supabase
+          .from('csf_phase_entries')
+          .select('phase_id, group_id, participation_id')
+          .in('phase_id', phaseIds),
+      ]);
+      seasonGroups = (groupRows ?? []) as AdminPhaseGroup[];
+      seasonEntries = (entryRows ?? []) as AdminPhaseEntry[];
     }
   }
 
@@ -140,6 +199,30 @@ export default async function ChampionshipAdminPage({
     && groupMatches.every((match) => ['validated', 'forfeit'].includes(String(match.status)));
   const needsKnockout = seasonKind === 'groups_knockout' && !hasKnockout && groupReady;
 
+  const seasonGroupPhases = seasonPhases.filter((phase) => phase.phase_type === 'group');
+  const seasonKnockoutPhases = seasonPhases.filter((phase) => phase.phase_type === 'knockout');
+  const groupsForPhase = (phase: AdminSeasonPhase): AdminPhaseGroup[] => {
+    const stored = seasonGroups.filter((group) => group.phase_id === phase.id);
+    if (stored.length > 0) return stored;
+    const declared = Number((phase.settings as { groups?: number } | null)?.groups ?? 0);
+    return Array.from({ length: declared }, (_, index) => {
+      const code = String.fromCharCode(65 + index);
+      return {
+        id: `${phase.id}-${code}`,
+        phase_id: phase.id,
+        code,
+        name: `Groupe ${code}`,
+        ordinal: index + 1,
+      };
+    });
+  };
+  const entriesForGroup = (group: AdminPhaseGroup) => seasonEntries.filter(
+    (entry) => entry.phase_id === group.phase_id && entry.group_id === group.id,
+  );
+  const groupSize = (groups: AdminPhaseGroup[]) => (
+    capacity && groups.length > 0 ? Math.ceil(capacity / groups.length) : null
+  );
+
   return (
     <>
       <section className="csf-hero csf-hero--compact">
@@ -148,7 +231,7 @@ export default async function ChampionshipAdminPage({
             <div className="csf-kicker">Gestion du championnat</div>
             <h1 className="csf-h1">{championshipRow.name}</h1>
             <div className="csf-row">
-              <StatusBadge status={championshipRow.status} />
+              <StatusBadge status={selectedSeason?.status ?? championshipRow.status} />
               {seasonList.length > 1 ? (
                 <div className="csf-season-switch" aria-label="Choisir la saison">
                   {seasonList.map((season) => (
@@ -186,6 +269,7 @@ export default async function ChampionshipAdminPage({
       <nav className="csf-jump-nav" aria-label="Sections de la gestion" data-csf-tour="admin-season-jump">
         <a href="#participants">Clubs et logos</a>
         <a href="#clubs">Clubs autorisés</a>
+        {seasonGroupPhases.length > 0 ? <a href="#groupes">Groupes</a> : null}
         <a href="#classement">Classement</a>
         <a href="#matchs">Matchs</a>
       </nav>
@@ -305,6 +389,70 @@ export default async function ChampionshipAdminPage({
               <button className="csf-btn csf-btn--ghost" type="submit">Enregistrer les clubs autorisés</button>
             </ActionForm>
           </section>
+
+          {seasonGroupPhases.length > 0 ? (
+            <section className="csf-section" data-csf-tour="admin-groups">
+              <SectionHead kicker="Format" title="Groupes" id="groupes" />
+              <p className="csf-hint">
+                {capacity ? `${capacity} équipes` : `${participants.length} participant(s)`} ·{' '}
+                {seasonGroupPhases.reduce((total, phase) => total + groupsForPhase(phase).length, 0)} groupe(s).
+                Les groupes sont posés à l’ouverture ; ils se remplissent à mesure que les players rejoignent.
+              </p>
+              {seasonGroupPhases.map((phase) => {
+                const groups = groupsForPhase(phase);
+                const perGroup = groupSize(groups);
+                return (
+                  <div className="csf-card" key={phase.id} style={{ marginTop: 12 }}>
+                    <div className="csf-spread">
+                      <div>
+                        <b>{phase.name}</b>
+                        <div className="csf-small csf-muted">
+                          {groups.length} groupe{groups.length > 1 ? 's' : ''}
+                          {perGroup ? ` · ${perGroup} équipes par groupe` : ''}
+                        </div>
+                      </div>
+                      <StatusBadge status={phase.status} />
+                    </div>
+                    <div className="csf-grid" style={{ marginTop: 12 }}>
+                      {groups.map((group) => {
+                        const entries = entriesForGroup(group);
+                        const empty = perGroup ? Math.max(perGroup - entries.length, 0) : 0;
+                        return (
+                          <div className="csf-card" key={group.id}>
+                            <div className="csf-spread">
+                              <b>{group.name}</b>
+                              <span className="csf-small csf-muted">
+                                {entries.length}{perGroup ? `/${perGroup}` : ''}
+                              </span>
+                            </div>
+                            <ul className="csf-small" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                              {entries.map((entry) => (
+                                <li key={entry.participation_id}>
+                                  {participationMap.get(entry.participation_id)?.nickname ?? 'Player'}
+                                </li>
+                              ))}
+                              {Array.from({ length: empty }, (_, index) => (
+                                <li key={`empty-${index}`} className="csf-muted">Place à pourvoir</li>
+                              ))}
+                              {entries.length === 0 && !perGroup ? (
+                                <li className="csf-muted">En attente des joueurs</li>
+                              ) : null}
+                            </ul>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              {seasonKnockoutPhases.length > 0 ? (
+                <p className="csf-hint" style={{ marginTop: 12 }}>
+                  Phase finale : {seasonKnockoutPhases.map((phase) => phase.name).join(' · ')}.
+                  {' '}Elle se génère dès que tous les matchs de groupe sont validés.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
           <section className="csf-section">
             <SectionHead kicker="Classement" title="Classement en direct" id="classement" />

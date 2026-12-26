@@ -4,6 +4,7 @@ import { CsfEmblem } from '@/components/csfmmph/CsfEmblem';
 import { CsfLogo, Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
 import { CompetitionDeck, type CompetitionDeckItem } from '@/components/csfmmph/premium/CompetitionDeck';
 import { MatchScoreCard, Podium } from '@/components/csfmmph/premium/cards';
+import { championshipStatusLabel, displayChampionshipStatus } from '@/lib/csfmmph/championship-status';
 import { competitionAccent, competitionShortLabel } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import { listChampionships, listAnnouncements, listSeasons } from '@/server/csfmmph/data';
@@ -45,7 +46,10 @@ export default async function CsfHomePage() {
     listAnnouncements(3),
   ]);
 
-  const active = championships.filter((c) => c.status === 'running' || c.status === 'registration_open');
+  const active = championships.filter((championship) => {
+    const status = displayChampionshipStatus(championship, seasons);
+    return status === 'running' || status === 'registration' || status === 'scheduled' || status === 'ready_to_close';
+  });
   const highlighted = (active.length > 0 ? active : championships).slice(0, 6);
 
   const seasonsByChampionship = new Map<string, typeof seasons>();
@@ -58,6 +62,7 @@ export default async function CsfHomePage() {
   const deckItems: CompetitionDeckItem[] = highlighted.map((championship) => {
     const owned = seasonsByChampionship.get(championship.id) ?? [];
     const fieldSize = owned.reduce((max, season) => Math.max(max, season.participant_count ?? 0), 0);
+    const status = displayChampionshipStatus(championship, seasons);
     return {
       id: championship.id,
       href: `/csfmmph/championships/${championship.slug}`,
@@ -66,15 +71,8 @@ export default async function CsfHomePage() {
       description: championship.description,
       logo: csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path),
       accent: competitionAccent(championship),
-      status: championship.status,
-      statusLabel:
-        championship.status === 'running'
-          ? 'En cours'
-          : championship.status === 'registration_open'
-            ? 'Inscriptions ouvertes'
-            : championship.status === 'completed' || championship.status === 'archived'
-              ? 'Archivé'
-              : 'À venir',
+      status,
+      statusLabel: championshipStatusLabel(status),
       seasonCount: owned.length,
       participantCount: fieldSize,
     };

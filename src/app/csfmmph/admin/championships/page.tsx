@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Empty, SectionHead, StatusBadge } from '@/components/csfmmph/ui';
+import { displayChampionshipStatus } from '@/lib/csfmmph/championship-status';
 import { isChampionsLeague, isMainChampionship } from '@/lib/csfmmph/cycle';
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
@@ -49,7 +50,7 @@ export default async function AdminChampionshipsPage() {
                 <Link key={championship.id} href={`/csfmmph/admin/championships/${championship.id}`} className="csf-admin-championship">
                   <div className="csf-admin-championship__head">
                     <b>{championship.name}</b>
-                    <StatusBadge status={championship.status} />
+                    <StatusBadge status={displayChampionshipStatus(championship, seasonList)} />
                   </div>
                   {isMainChampionship(championship) || isChampionsLeague(championship) ? (
                     <div className="csf-row">

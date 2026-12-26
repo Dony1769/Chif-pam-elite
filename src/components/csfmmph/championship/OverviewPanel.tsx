@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Empty } from '@/components/csfmmph/ui';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
+import { ChampionsGroups } from './ChampionsGroups';
 import { LineupBoard } from './LineupBoard';
 import { MatchList } from './MatchList';
 import { FormDots, TeamIdentity, teamHref } from './parts';
@@ -21,62 +22,84 @@ export function OverviewPanel({
 }) {
   const { standings, matches, summary, scorers, podium, archived, zoneLegend } = data;
   const played = matches.filter((match) => match.counted && match.homeScore !== null);
+  const groupPhases = data.phases.filter((phase) => phase.groups.some((group) => group.name !== null));
+  const hasKnockout = data.phases.some((phase) => phase.phaseType === 'knockout');
   const recent = [...played].sort((a, b) => matchOrder(b) - matchOrder(a)).slice(0, 5);
   const upcoming = matches
     .filter((match) => !match.counted && match.status !== 'cancelled')
     .sort((a, b) => (a.matchday ?? 0) - (b.matchday ?? 0))
     .slice(0, 5);
   const top = standings.slice(0, 5);
+  const lineup = (
+    <LineupBoard
+      matches={matches}
+      currentMatchday={data.lineupMatchday}
+      unique={isChampionsLeague(data.championship)}
+    />
+  );
 
   return (
     <div className="csf-ch-overview">
-      <LineupBoard
-        matches={matches}
-        currentMatchday={data.lineupMatchday}
-        unique={isChampionsLeague(data.championship)}
-      />
+      {groupPhases.length === 0 ? lineup : null}
 
-      <section className="csf-ch-block">
-        <header className="csf-ch-block__head">
-          <h2 className="csf-ch-block__title">Course au titre</h2>
-          <span className="csf-ch-block__hint">
-            {summary.currentMatchday ? `Journée ${summary.currentMatchday}` : 'Avant-saison'}
-            {summary.totalMatchdays ? ` / ${summary.totalMatchdays}` : ''}
-          </span>
-        </header>
-        {top.length === 0 ? (
-          <Empty title="Classement en préparation.">Il apparaîtra dès que les participants seront confirmés.</Empty>
-        ) : (
-          <ol className="csf-ch-race">
-            {top.map((row) => (
-              <li
-                key={row.participation_id}
-                className={`csf-ch-race__row${row.zones[0] ? ` is-zone-${row.zones[0].type}` : ''}`}
-              >
-                <span className="csf-ch-race__pos">{row.position}</span>
-                <TeamIdentity
-                  team={{ name: row.display_name || row.nickname, clubName: row.club_name ?? null, logoPath: row.logo_path }}
-                  href={teamHref(row.community_code)}
-                  align="start"
-                />
-                <span className="csf-ch-race__form"><FormDots form={row.form} /></span>
-                <span className="csf-ch-race__pts">{row.points}<small>pts</small></span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {zoneLegend.length > 0 ? (
-          <ul className="csf-ch-legend">
-            {zoneLegend.map((zone) => (
-              <li key={zone.label} className={`csf-ch-legend__item is-${zone.type}`}>
-                <span className="csf-ch-zone__dot" aria-hidden />
-                {zone.label}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <Link href={tabHref(data, 'standings')} className="csf-ch-block__more">Classement complet →</Link>
-      </section>
+      {groupPhases.length > 0 ? (
+        <div className="csf-ch-stack">
+          {groupPhases.map((phase) => (
+            <ChampionsGroups
+              key={phase.phaseId}
+              phase={phase}
+              competition={data.championship.short_name || data.championship.name}
+              showQualification={hasKnockout}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {groupPhases.length > 0 ? lineup : null}
+
+      {groupPhases.length === 0 ? (
+        <section className="csf-ch-block">
+          <header className="csf-ch-block__head">
+            <h2 className="csf-ch-block__title">Course au titre</h2>
+            <span className="csf-ch-block__hint">
+              {summary.currentMatchday ? `Journée ${summary.currentMatchday}` : 'Avant-saison'}
+              {summary.totalMatchdays ? ` / ${summary.totalMatchdays}` : ''}
+            </span>
+          </header>
+          {top.length === 0 ? (
+            <Empty title="Classement en préparation.">Il apparaîtra dès que les participants seront confirmés.</Empty>
+          ) : (
+            <ol className="csf-ch-race">
+              {top.map((row) => (
+                <li
+                  key={row.participation_id}
+                  className={`csf-ch-race__row${row.zones[0] ? ` is-zone-${row.zones[0].type}` : ''}`}
+                >
+                  <span className="csf-ch-race__pos">{row.position}</span>
+                  <TeamIdentity
+                    team={{ name: row.display_name || row.nickname, clubName: row.club_name ?? null, logoPath: row.logo_path }}
+                    href={teamHref(row.community_code)}
+                    align="start"
+                  />
+                  <span className="csf-ch-race__form"><FormDots form={row.form} /></span>
+                  <span className="csf-ch-race__pts">{row.points}<small>pts</small></span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {zoneLegend.length > 0 ? (
+            <ul className="csf-ch-legend">
+              {zoneLegend.map((zone) => (
+                <li key={zone.label} className={`csf-ch-legend__item is-${zone.type}`}>
+                  <span className="csf-ch-zone__dot" aria-hidden />
+                  {zone.label}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Link href={tabHref(data, 'standings')} className="csf-ch-block__more">Classement complet →</Link>
+        </section>
+      ) : null}
 
       <section className="csf-ch-block">
         <header className="csf-ch-block__head">

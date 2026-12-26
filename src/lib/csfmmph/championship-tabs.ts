@@ -14,8 +14,11 @@ export type TabId = (typeof CHAMPIONSHIP_TABS)[number]['id'];
  */
 export type ChampionshipTab = { id: TabId; label: string };
 
-export function championshipTabs(accent: string | null | undefined): ReadonlyArray<ChampionshipTab> {
-  if (accent !== 'champions') return CHAMPIONSHIP_TABS;
+export function championshipTabs(
+  accent: string | null | undefined,
+  hasGroupPhase = false,
+): ReadonlyArray<ChampionshipTab> {
+  if (accent !== 'champions' && !hasGroupPhase) return CHAMPIONSHIP_TABS;
   return CHAMPIONSHIP_TABS.map((tab) => (tab.id === 'standings' ? { ...tab, label: 'Groupes' } : tab));
 }
 

@@ -35,7 +35,12 @@ export function ChampionshipExperience({
   const { championship, season, summary } = data;
   const identity = competitionIdentity(championship);
   const accent = competitionAccent(championship);
-  const TABS = useMemo(() => championshipTabs(accent), [accent]);
+  const hasGroupPhase = useMemo(
+    () => data.phases.some((phase) => phase.phaseType === 'group'),
+    [data.phases],
+  );
+  const tournamentView = accent === 'champions' || hasGroupPhase;
+  const TABS = useMemo(() => championshipTabs(accent, hasGroupPhase), [accent, hasGroupPhase]);
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const matchdays = useMemo(() => matchdaysOf(data.matches), [data.matches]);
 
@@ -231,7 +236,6 @@ export function ChampionshipExperience({
             data={data}
             canManage={canManage}
             manageHref={manageHref}
-            champions={accent === 'champions'}
           />
         ) : null}
         {tab === 'xi' ? <SeasonXiPanel data={data} /> : null}
@@ -242,7 +246,7 @@ export function ChampionshipExperience({
             canManage={canManage}
             slug={championship.slug}
             seasonId={season?.id ?? null}
-            champions={accent === 'champions'}
+            champions={tournamentView}
           />
         ) : null}
         {tab === 'stats' ? <StatsPanel data={data} /> : null}

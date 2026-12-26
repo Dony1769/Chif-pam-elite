@@ -8,6 +8,7 @@ import {
   type BracketTie,
   type ChampionshipMatch,
 } from '@/lib/csfmmph/championship-view';
+import { knockoutRoundName } from '@/lib/csfmmph/specials';
 import { formatMatchDate, matchStatusLabel } from './parts';
 
 function BracketSide({ side, score, penalties, winner, played }: {
@@ -101,19 +102,27 @@ function TieCard({ tie, index }: { tie: BracketTie; index: number }) {
   );
 }
 
-export function ChampionsBracket({ matches }: { matches: ChampionshipMatch[] }) {
+export function ChampionsBracket({
+  matches,
+  competition = 'Phase finale',
+}: {
+  matches: ChampionshipMatch[];
+  competition?: string;
+}) {
   const rounds = bracketRounds(matches);
   if (rounds.length === 0) return null;
   const columns = rounds.map((round) => ({ ...round, ties: bracketTies(round.matches) }));
   const twoLegged = columns.some((column) => column.ties.some((tie) => tie.legs.length > 1));
+  const teamCount = (columns[0]?.ties.length ?? 0) * 2;
+  const roundTitle = teamCount >= 2 ? `Tableau des ${knockoutRoundName(teamCount).toLowerCase()}` : 'Tableau final';
 
   return (
     <section className="csf-cl-bracket" aria-label="Tableau final">
       <header className="csf-cl-bracket__head">
-        <p className="csf-cl-kicker">Phase finale</p>
-        <h2 className="csf-cl-title">Tableau des huitièmes</h2>
+        <p className="csf-cl-kicker">{competition}</p>
+        <h2 className="csf-cl-title">{roundTitle}</h2>
         <p className="csf-cl-sub">
-          {columns.length} tour{columns.length > 1 ? 's' : ''} · 16 équipes ·{' '}
+          {columns.length} tour{columns.length > 1 ? 's' : ''} · {teamCount || '—'} équipes ·{' '}
           {twoLegged ? 'aller-retour, finale à 1 match' : 'finale à 1 match'}
         </p>
       </header>

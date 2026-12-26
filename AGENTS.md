@@ -599,6 +599,15 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   players et leurs clubs, sans inscription). Aucune case à cocher : un ADM principal remplace
   quelqu'un avec `csf_replace_participant`.
 - La phase éliminatoire se joue en match unique ; l'aller-retour n'existe qu'en phase de groupes.
+- Le statut affiché d'un championnat vient de sa **saison ouverte**, pas de `csf_championships.status`
+  (souvent resté `upcoming`). `displayChampionshipStatus` / `championshipStatusLabel`
+  (`src/lib/csfmmph/championship-status.ts`) alimentent le portail, la liste publique et l'administration.
+- Toute compétition avec une phase de groupes affiche l'onglet « Groupes » et les poules dès
+  l'ouverture, même sans participant : `buildPhaseTables` fabrique les groupes déclarés
+  (`Phase de groupes · 4 groupes`) à partir de `settings.groups`. Le même rendu sert la vue
+  d'ensemble et l'onglet, en public comme dans `/csfmmph/admin/championships/[id]`.
+- Les cartes de poules et le tableau final sont génériques : le prochain tour vient de
+  `knockoutRoundName(total)` (quarts, huitièmes…), jamais d'un libellé LdC codé en dur.
 
 ## Identité publique et référencement
 
