@@ -115,7 +115,8 @@ export default async function BallonDorPage() {
               />
               <p className="csf-note">
                 Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
-                0,5 pour les autres coupes ; 0,25 pour les sélections. Le barrage ne compte pas.
+                0,5 pour les autres coupes ; 0,25 pour les sélections ; 0,1 pour le Week-end Challenge.
+                Le barrage ne compte pas.
                 La note est réduite vers 6,0 tant que l’échantillon est petit : un player à un
                 match ne devance pas une saison complète.
               </p>
@@ -242,7 +243,7 @@ export default async function BallonDorPage() {
             <p className="csf-note">
               Nommés sur les notes cumulées de {leagues.length > 0 ? scopeLabel.toLowerCase() : 'la saison'}.
               Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ; 0,5 pour
-              les autres coupes ; 0,25 pour les sélections. Le barrage ne compte pas.
+              les autres coupes ; 0,25 pour les sélections ; 0,1 pour le Week-end Challenge. Le barrage ne compte pas.
               Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM : conseil 1,40 · principal 1,70.
             </p>
           </section>
