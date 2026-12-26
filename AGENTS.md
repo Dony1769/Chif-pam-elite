@@ -608,6 +608,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   d'ensemble et l'onglet, en public comme dans `/csfmmph/admin/championships/[id]`.
 - Les cartes de poules et le tableau final sont génériques : le prochain tour vient de
   `knockoutRoundName(total)` (quarts, huitièmes…), jamais d'un libellé LdC codé en dur.
+- La sélection des participants est destructive : `csf_sync_participants` supprime les joueurs non
+  cochés. Le formulaire envoie donc `renderedMemberIds` (l'état au rendu) et l'action refuse
+  d'enregistrer si un participant est arrivé entre-temps (`participantsAddedSinceRender`) : une page
+  restée ouverte ne peut plus effacer les inscriptions récentes.
 
 ## Identité publique et référencement
 

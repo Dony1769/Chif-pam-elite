@@ -6,6 +6,7 @@ import { runAction, stop } from '@/lib/csfmmph/action-result';
 import { settingsFixtureKind } from '@/lib/csfmmph/cycle';
 import { groupKnockoutFixtures, type GroupResultInput } from '@/lib/csfmmph/fixtures';
 import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfmmph/formats';
+import { participantsAddedSinceRender } from '@/lib/csfmmph/participant-sync';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { revalidateRankings } from '@/server/csfmmph/revalidate';
 import { calendarFeedback, ensureKnockoutSeeding, ensureOpenEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
@@ -132,12 +133,22 @@ export async function setParticipantsAction(formData: FormData) {
     const seasonId = String(formData.get('seasonId') ?? '');
     const { supabase, championshipId } = await seasonAccess(seasonId);
     const memberIds = formData.getAll('memberIds').map(String).filter(Boolean);
+    const renderedIds = String(formData.get('renderedMemberIds') ?? '').split(',').filter(Boolean);
     const { data: current } = await supabase
       .from('csf_participations')
       .select('member_id')
       .eq('season_id', seasonId)
       .eq('status', 'active');
-    const alreadyIn = new Set((current ?? []).map((row) => row.member_id as string));
+    const currentIds = (current ?? []).map((row) => row.member_id as string);
+    const addedSinceRender = participantsAddedSinceRender(currentIds, renderedIds);
+    if (addedSinceRender.length > 0) {
+      back(
+        `/csfmmph/admin/championships/${championshipId}?season=${seasonId}`,
+        'error',
+        `${addedSinceRender.length} participant(s) ont été ajoutés depuis l’ouverture de cette page. Rechargez la page avant d’enregistrer pour ne pas les retirer.`,
+      );
+    }
+    const alreadyIn = new Set(currentIds);
     const conflicts = await principalLeagueConflicts(
       supabase,
       seasonId,

@@ -314,6 +314,7 @@ export default async function ChampionshipAdminPage({
               {session.isPrincipal ? (
                 <ActionForm className="csf-card csf-form" action={setParticipantsAction}>
                   <input type="hidden" name="seasonId" value={selectedSeason.id} />
+                  <input type="hidden" name="renderedMemberIds" value={[...selectedIds].join(',')} />
                   <div className="csf-section" style={{ maxHeight: 320, overflowY: 'auto' }}>
                     {(members ?? []).map((member) => (
                       <label key={member.id} className="csf-check">
