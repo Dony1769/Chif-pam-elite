@@ -19,11 +19,11 @@ describe('périmètre du classement des notes', () => {
       .toBe(RANKING_WEIGHT.world);
   });
 
-  it('fait compter le Week-end Challenge pour un cinquième', () => {
+  it('fait compter le Week-end Challenge pour 0,45', () => {
     expect(rankingWeight({ name: 'Week-end Challenge', slug: 'week-end-challenge', kind: 'cup', category: 'special' }))
       .toBe(RANKING_WEIGHT.light);
-    expect(RANKING_WEIGHT.light).toBe(0.2);
-    expect(RANKING_WEIGHT.light).toBeLessThan(RANKING_WEIGHT.world);
+    expect(RANKING_WEIGHT.light).toBe(0.45);
+    expect(RANKING_WEIGHT.light).toBeLessThan(RANKING_WEIGHT.cup);
   });
 
   it('exclut le barrage', () => {
