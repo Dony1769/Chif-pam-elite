@@ -6,6 +6,7 @@ import { canManageChampionship, getCsfSession } from '@/server/csfmmph/session';
 import { recordCsfIncident } from '@/server/csfmmph/incidents';
 import { STATS_KEYS } from '@/lib/csfmmph/match-stats';
 import { revalidateRankings } from '@/server/csfmmph/revalidate';
+import { ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
 
 export type MatchResultState = { ok: boolean; message: string };
 
@@ -123,6 +124,13 @@ async function saveMatchResult(input: MatchResultInput): Promise<MatchResultStat
     if (match.phase_id) {
       await supabase.rpc('csf_mark_phase_complete', { p_phase_id: match.phase_id });
     }
+  }
+
+  // Dernier match de groupe : le tableau final doit exister avant que la page
+  // ne soit régénérée, sinon il faut attendre une action manuelle. Appelé aussi
+  // après une correction, au cas où le tableau n'aurait pas encore été semé.
+  await ensureKnockoutSeeding(supabase, input.seasonId);
+  if (!correcting) {
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: input.seasonId });
   }
 
