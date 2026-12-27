@@ -252,9 +252,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `csf_award_season_trophies` à la clôture de chaque saison ; cette RPC les relit pour les agrégats.
   Idempotent (`on conflict (edition_no, trophy_id, member_id) do update`) ; la cérémonie n'est
   publiée qu'une fois et les notifications ne sont pas réémises.
-- Appelée à la clôture d'une saison (`csf_auto_close_if_complete` via `actions.ts` →
+- Appelée à la clôture d'une saison (`csf_auto_close_if_complete` via `auto-close.ts` →
   `awardEditionHonoursForSeason`, service role) et à la création de l'édition suivante
   (`competition-actions.ts`), jamais depuis le navigateur.
+- Le Week-end Challenge garde sa propre édition (`edition_no = '1'`). `csf_member_honours` inclut
+  donc sa saison pour l'édition principale, dans la fenêtre de création de cette édition : sans
+  cela, le titre gagné n'était ni dans le profil ni dans le palmarès du Ballon d'Or.
 - `csf_edition_awards_spotlight(membre)` (service role) renvoie la cérémonie non vue : distinctions
   d'édition + trophées officiels de l'édition. `csf_edition_awards_mark_seen(edition)` la referme.
   `EditionAwardsSpotlight` est monté dans le layout CSFMMPH ; la superposition n'a ni croix ni
@@ -707,7 +710,11 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
   un succès silencieux.
 - `csf_auto_close_if_complete` clôture la saison dès que son dernier match est validé
   (aucun match ouvert, au moins deux participants, aucune phase éliminatoire non terminée,
-  au moins un match). Réservé aux ADM principaux ; sinon la saison passe en `ready_to_close`.
+  au moins un match). Les ADM principaux peuvent la lancer ; la clé de service est acceptée pour
+  que la validation d'un résultat par un ADM de championnat ferme aussi la saison. Sans cela,
+  la finale du Week-end Challenge restait en `ready_to_close` et le titre n'était jamais attribué.
+  `result-actions.ts` appelle `autoCloseSeason` (`src/server/csfmmph/auto-close.ts`) après chaque
+  saisie, en plus des actions d'administration.
 - `csf_create_season_v2` clôture les saisons non archivées du même championnat avant d'en créer une
   nouvelle et refuse si un match reste ouvert. Aucun bouton « Clôturer la saison ».
 - Un résultat reste corrigeable après la clôture (`csf_correct_result_v2`) tant que la suite n'est pas

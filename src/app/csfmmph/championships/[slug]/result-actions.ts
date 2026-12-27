@@ -7,6 +7,7 @@ import { recordCsfIncident } from '@/server/csfmmph/incidents';
 import { STATS_KEYS } from '@/lib/csfmmph/match-stats';
 import { revalidateRankings } from '@/server/csfmmph/revalidate';
 import { ensureKnockoutSeeding } from '@/server/csfmmph/auto-season';
+import { autoCloseSeason } from '@/server/csfmmph/auto-close';
 
 export type MatchResultState = { ok: boolean; message: string };
 
@@ -133,6 +134,7 @@ async function saveMatchResult(input: MatchResultInput): Promise<MatchResultStat
   if (!correcting) {
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: input.seasonId });
   }
+  await autoCloseSeason(input.seasonId, supabase);
 
   revalidatePath(`/csfmmph/championships/${input.slug}`);
   revalidatePath(`/csfmmph/seasons/${input.seasonId}`);

@@ -9,10 +9,9 @@ import { groupPhaseConfig, knockoutTwoLegged, type FormatPlan } from '@/lib/csfm
 import { participantsAddedSinceRender } from '@/lib/csfmmph/participant-sync';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { revalidateRankings } from '@/server/csfmmph/revalidate';
-import { calendarFeedback, ensureKnockoutSeeding, ensureOpenEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
+import { calendarFeedback, ensureKnockoutSeeding, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { principalLeagueConflicts } from '@/server/csfmmph/eligibility';
-import { scheduleBallonDorAutomation } from '@/server/csfmmph/ballon-dor-kick';
-import { awardEditionHonoursForSeason } from '@/server/csfmmph/edition-awards';
+import { autoCloseSeason } from '@/server/csfmmph/auto-close';
 import { scheduleCsfPushDispatch } from '@/server/csfmmph/push-kick';
 import {
   canManageChampionship,
@@ -52,16 +51,6 @@ async function seasonAccess(seasonId: string) {
     back('/csfmmph/dashboard', 'error', 'Droits insuffisants sur cette saison.');
   }
   return { session, supabase, championshipId: data.championship_id as string };
-}
-
-async function autoCloseSeason(supabase: Awaited<ReturnType<typeof csfServerClient>>, seasonId: string) {
-  const { data: closed } = await supabase.rpc('csf_auto_close_if_complete', { p_season_id: seasonId });
-  if (closed !== true) return;
-  await awardEditionHonoursForSeason(seasonId);
-  await ensureOpenEditionCalendars(supabase);
-  scheduleBallonDorAutomation();
-  revalidatePath('/csfmmph/records');
-  revalidatePath('/csfmmph/hall-of-fame');
 }
 
 export async function createChampionshipAction(formData: FormData) {
@@ -198,7 +187,7 @@ export async function submitResultAction(formData: FormData) {
     }
     await ensureKnockoutSeeding(supabase, seasonId);
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
-    await autoCloseSeason(supabase, seasonId);
+    await autoCloseSeason(seasonId, supabase);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     revalidateRankings();
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Résultat terminé et classement actualisé.');
@@ -218,7 +207,7 @@ export async function validateResultAction(formData: FormData) {
     }
     await ensureKnockoutSeeding(supabase, seasonId);
     await supabase.rpc('csf_refresh_closure_readiness', { p_season_id: seasonId });
-    await autoCloseSeason(supabase, seasonId);
+    await autoCloseSeason(seasonId, supabase);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     revalidateRankings();
     scheduleCsfPushDispatch();
@@ -238,7 +227,7 @@ export async function declareForfeitAction(formData: FormData) {
     });
     if (error) back(`/csfmmph/admin/championships/${championshipId}`, 'error', errorMessage(error, 'Forfait impossible.'));
     await ensureKnockoutSeeding(supabase, seasonId);
-    await autoCloseSeason(supabase, seasonId);
+    await autoCloseSeason(seasonId, supabase);
     revalidatePath(`/csfmmph/seasons/${seasonId}`);
     back(`/csfmmph/admin/championships/${championshipId}`, 'ok', 'Forfait enregistré.');
   });
