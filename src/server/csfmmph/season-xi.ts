@@ -9,14 +9,12 @@ import {
 import type { ChampionshipMatch, LineupSlot } from '@/lib/csfmmph/championship-view';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
 import { rankingWeight } from '@/lib/csfmmph/ranking-scope';
+import { seasonCountsForXi } from '@/lib/csfmmph/season-scope';
 import { loadChampionshipPage, pickSeason, sortSeasons } from './championship';
 import { listChampionships, listSeasons } from './data';
 
 /** Seuil d'entrée dans l'onze de la saison. */
 export const SEASON_XI_MIN_RATING = 6;
-
-/** Une saison lancée : ses matchs comptent pour l'onze de la saison. */
-const STARTED_STATUSES = new Set(['scheduled', 'running', 'ready_to_close', 'suspended', 'completed']);
 
 export type SeasonXiBlock = {
   slug: string;
@@ -52,10 +50,19 @@ export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonX
 
   const opened = championships
     .map((championship) => {
-      const current = pickSeason(sortSeasons(seasons.filter((season) => season.championship_id === championship.id)));
-      return { championship, weight: rankingWeight(championship), status: current?.status ?? '' };
+      const own = sortSeasons(seasons.filter((season) => season.championship_id === championship.id));
+      const current = pickSeason(own);
+      return {
+        championship,
+        weight: rankingWeight(championship),
+        status: current?.status ?? '',
+        currentSeasonId: current?.id ?? null,
+        latestSeasonId: own[0]?.id ?? null,
+      };
     })
-    .filter(({ weight, status }) => weight > 0 && STARTED_STATUSES.has(status));
+    .filter(({ weight, status, currentSeasonId, latestSeasonId }) => (
+      weight > 0 && seasonCountsForXi({ status }, latestSeasonId, currentSeasonId)
+    ));
 
   // En parallèle : chaque championnat coûte une vingtaine de requêtes, et la
   // page dépassait le temps limite de la fonction quand ils s'enchaînaient.
@@ -70,7 +77,7 @@ export const loadSeasonXi = cache(async function loadSeasonXi(): Promise<SeasonX
   // Une saison `completed` compte : ses matchs sont définitifs. Seule une
   // édition archivée, remplacée par la suivante, est écartée.
   const blocks: SeasonXiBlock[] = loaded.flatMap(({ championship, weight, data }) => (
-    data && data.season && data.season.status !== 'archived'
+    data && data.season
       ? [{
         slug: championship.slug,
         name: championship.name,

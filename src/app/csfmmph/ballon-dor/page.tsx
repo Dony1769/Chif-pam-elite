@@ -119,7 +119,9 @@ export default async function BallonDorPage() {
                 Le barrage ne compte pas. Le Week-end Challenge pèse aussi 0,45 dans la performance
                 Ballon d’Or, contre 1 pour les ligues et la Ligue des Champions.
                 La note est réduite vers 6,0 tant que l’échantillon est petit : un player à un
-                match ne devance pas une saison complète.
+                match ne devance pas une saison complète. Un titre ne modifie jamais cette note :
+                il pèse dans le palmarès et dans le score final du Ballon d’Or, pas dans la moyenne
+                des matchs.
               </p>
             </>
           ) : null}

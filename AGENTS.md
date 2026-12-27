@@ -486,8 +486,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `loadSeasonXi` (`src/server/csfmmph/season-xi.ts`) réunit **tout championnat dont la saison est
   lancée** — les cinq ligues, la Ligue des Champions, les coupes et les sélections —, chacun avec son
-  poids (`rankingWeight`). Le barrage reste exclu (poids 0). La page `/csfmmph/onze-de-la-saison`
-  (« Onze de la saison (Officiel) ») et l'image lisent la même donnée, elles ne peuvent pas diverger.
+  poids (`rankingWeight`). Le barrage reste exclu (poids 0). Une édition `archived` reste comptée
+  tant qu'aucune saison plus récente ne l'a remplacée (`seasonCountsForXi`) : le Week-end Challenge
+  fermé continue donc de peser dans l'onze et dans la note de saison. La page
+  `/csfmmph/onze-de-la-saison` (« Onze de la saison (Officiel) ») et l'image lisent la même donnée,
+  elles ne peuvent pas diverger.
 - Un membre porte **une participation par compétition** : le même joueur existe en ligue et en Ligue
   des Champions. `lineupCandidates` fusionne donc les fiches par membre (`playerKey`, `memberId` en
   repli sur `participationId`) : ses matchs s'additionnent (3 de ligue + 1 de LdC = 4) et sa note est

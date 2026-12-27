@@ -30,7 +30,7 @@ export default async function SeasonXiPage() {
       <PageHero
         eyebrow="Officiel"
         title="Onze de la saison."
-        description="Tous les matchs officiels de la saison comptent : les cinq ligues et la Ligue des Champions pèsent plein, les coupes la moitié, les sélections un quart, le Week-end Challenge un dixième. Chaque championnat compose son onze, puis les lignes se comparent entre championnats."
+        description="Tous les matchs officiels de la saison comptent : les cinq ligues et la Ligue des Champions pèsent plein, les coupes la moitié, les sélections un quart, le Week-end Challenge 0,45. Chaque championnat compose son onze, puis les lignes se comparent entre championnats."
         breadcrumbs={[{ label: 'Onze de la saison' }]}
         actions={(
           <>
