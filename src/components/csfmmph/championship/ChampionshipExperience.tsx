@@ -6,6 +6,7 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { StatusBadge } from '@/components/csfmmph/ui';
 import { championshipTabs, type TabId } from '@/lib/csfmmph/championship-tabs';
 import { matchdaysOf } from '@/lib/csfmmph/championship-view';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { competitionAccent, competitionCrestCode, competitionIdentity } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
@@ -41,9 +42,10 @@ export function ChampionshipExperience({
     [data.phases],
   );
   const hasKnockoutPhase = useMemo(
-    () => data.phases.some((phase) => phase.phaseType === 'knockout')
+    () => isChampionsLeague(championship)
+      || data.phases.some((phase) => phase.phaseType === 'knockout')
       || data.matches.some((match) => match.stage === 'knockout' || match.stage === 'playoff'),
-    [data.phases, data.matches],
+    [championship, data.phases, data.matches],
   );
   const tournamentView = accent === 'champions' || hasGroupPhase;
   const TABS = useMemo(

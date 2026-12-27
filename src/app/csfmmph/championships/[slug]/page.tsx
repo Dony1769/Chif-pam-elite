@@ -5,6 +5,7 @@ import './championship.css';
 import { ChampionshipExperience } from '@/components/csfmmph/championship/ChampionshipExperience';
 import { ServiceMoment } from '@/components/csfmmph/ServiceMoment';
 import { championshipTabs, type TabId } from '@/lib/csfmmph/championship-tabs';
+import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { loadChampionshipPage } from '@/server/csfmmph/championship';
@@ -70,7 +71,8 @@ export default async function ChampionshipPage({
   const tabs = championshipTabs(
     competitionAccent(data.championship),
     data.phases.some((phase) => phase.phaseType === 'group'),
-    data.phases.some((phase) => phase.phaseType === 'knockout')
+    isChampionsLeague(data.championship)
+      || data.phases.some((phase) => phase.phaseType === 'knockout')
       || data.matches.some((match) => match.stage === 'knockout' || match.stage === 'playoff'),
   );
   const activeTab: TabId = tabs.some((item) => item.id === tab) ? tab as TabId : 'overview';

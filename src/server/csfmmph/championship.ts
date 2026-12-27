@@ -203,7 +203,9 @@ async function loadPhaseTables(seasonId: string): Promise<PhaseTableView[]> {
   }));
 
   const withData = list.filter((phase) =>
-    (rowsByPhase[phase.id] ?? []).length > 0
+    phase.phase_type === 'knockout'
+    || phase.phase_type === 'playoff'
+    || (rowsByPhase[phase.id] ?? []).length > 0
     || (phase.phase_type === 'group' && Number(phase.settings?.groups ?? 0) > 0));
   return buildPhaseTables(withData, rowsByPhase);
 }
