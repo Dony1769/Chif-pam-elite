@@ -4,9 +4,9 @@ import { PageHero } from '@/components/csfmmph/PageHero';
 import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { Empty, SectionHead } from '@/components/csfmmph/ui';
 import { Ballot } from '@/components/csfmmph/ballon-dor/Ballot';
+import { BallonDorBoards } from '@/components/csfmmph/ballon-dor/BallonDorBoards';
 import { TopPlayersShare } from '@/components/csfmmph/TopPlayersShare';
-import { LiveTopRatings } from '@/components/csfmmph/LiveTopRatings';
-import { FINAL_SCORE_FORMULA } from '@/lib/csfmmph/ballon-dor';
+import { buildContenderRows, buildOfficialRows } from '@/lib/csfmmph/ballon-dor-boards';
 import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { loadBallonDorPage, loadBallotContext, loadNomineeSeasonStats, loadNominees } from '@/server/csfmmph/ballon-dor';
@@ -33,7 +33,13 @@ function dateLabel(value: string | null) {
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
 }
 
-export default async function BallonDorPage() {
+export default async function BallonDorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
+  const initialTab = params.tab === 'notes' ? 'ratings' as const : 'board' as const;
   const [{ current, history, nominees, leagues, scopeLabel }, session, { moves }] = await Promise.all([
     loadBallonDorPage(),
     getCsfSession(),
@@ -77,6 +83,9 @@ export default async function BallonDorPage() {
       };
     })
     : [];
+  const contenders = buildContenderRows(nominees, 20);
+  const official = buildOfficialRows(current?.ranking ?? []);
+  const scores = ratingRows(nominees, 20, moves.ready ? moves.moves : undefined);
 
   return (
     <>
@@ -101,30 +110,6 @@ export default async function BallonDorPage() {
           <Empty title="Le Ballon d’Or arrive.">
             La première édition s’ouvrira après la Ligue des Champions, quand les notes de la saison seront complètes.
           </Empty>
-          {nominees.length > 0 ? (
-            <>
-              <SectionHead
-                kicker="À suivre"
-                title="Les vingt meilleures notes du moment"
-                action={<TopPlayersShare />}
-              />
-              <LiveTopRatings
-                initial={ratingRows(nominees, 20, moves.ready ? moves.moves : undefined)}
-                variant="ballon"
-                limit={20}
-              />
-              <p className="csf-note">
-                Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
-                0,5 pour les autres coupes ; 0,45 pour le Week-end Challenge ; 0,25 pour les sélections.
-                Le barrage ne compte pas. Le Week-end Challenge pèse aussi 0,45 dans la performance
-                Ballon d’Or, contre 1 pour les ligues et la Ligue des Champions.
-                La note est réduite vers 6,0 tant que l’échantillon est petit : un player à un
-                match ne devance pas une saison complète. Un titre ne modifie jamais cette note :
-                il pèse dans le palmarès et dans le score final du Ballon d’Or, pas dans la moyenne
-                des matchs.
-              </p>
-            </>
-          ) : null}
         </section>
       ) : (
         <>
@@ -195,64 +180,26 @@ export default async function BallonDorPage() {
               )}
             </section>
           ) : null}
-
-          {!votingPhase && current.ranking.length > 0 ? (
-            <section className="csf-section">
-              <SectionHead
-                kicker={`${current.ballots} bulletin(s)`}
-                title={current.status === 'published' ? 'Dépouillement final' : 'Dépouillement'}
-              />
-              <ol className="csf-bd-list">
-                {current.ranking.map((row, index) => (
-                  <li key={row.memberId} className={`csf-bd-list__row${index === 0 ? ' is-first' : ''}`}>
-                    <span className="csf-bd-list__rank">{row.place}</span>
-                    <span className="csf-bd-list__id">
-                      <b>{row.nickname}</b>
-                      <small>
-                        {row.club} · vote {row.votePoints.toFixed(1)} · note {row.rating.toFixed(2)} · perf. {row.performance.toFixed(0)} · palmarès {row.honours.toFixed(0)}
-                      </small>
-                    </span>
-                    <span className="csf-bd-list__note">{row.score.toFixed(2)}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="csf-note">
-                Score final : {FINAL_SCORE_FORMULA}. La performance note le résultat, l’attaque,
-                la défense et le volume de matchs ; les ligues et la Ligue des Champions pèsent 1,
-                le Week-end Challenge 0,45. Le palmarès reprend les distinctions de l’édition
-                (Soulier d’Or, meilleure défense, titres).
-              </p>
-            </section>
-          ) : null}
-
-          <section className="csf-section">
-            <SectionHead
-              kicker="Nommés"
-              title="Les vingt de l’édition"
-              action={<TopPlayersShare />}
-            />
-            <ol className="csf-bd-list">
-              {current.candidates.map((candidate) => (
-                <li key={candidate.memberId} className="csf-bd-list__row">
-                  <span className="csf-bd-list__rank">{candidate.seedRank}</span>
-                  <span className="csf-bd-list__id">
-                    <b>{candidate.nickname}</b>
-                    <small>{candidate.communityCode} · {candidate.seedMatches} match(s)</small>
-                  </span>
-                  <span className="csf-bd-list__meta">{Math.round(candidate.seedCoverage * 100)} % relevés</span>
-                  <span className="csf-bd-list__note">{candidate.seedRating.toFixed(2)}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="csf-note">
-              Nommés sur les notes cumulées de {leagues.length > 0 ? scopeLabel.toLowerCase() : 'la saison'}.
-              Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ; 0,5 pour
-              les autres coupes ; 0,45 pour le Week-end Challenge ; 0,25 pour les sélections. Le barrage ne compte pas.
-              Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM : conseil 1,40 · principal 1,70.
-            </p>
-          </section>
         </>
       )}
+
+      {nominees.length > 0 ? (
+        <section className="csf-section">
+          <SectionHead
+            kicker="Deux lectures"
+            title="Le classement et les notes"
+            action={<TopPlayersShare />}
+          />
+          <BallonDorBoards contenders={contenders} official={official} ratings={scores} initialTab={initialTab} />
+          <p className="csf-note">
+            Périmètre des nommés : {leagues.length > 0 ? scopeLabel.toLowerCase() : 'la saison'}.
+            Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
+            0,5 pour les autres coupes ; 0,45 pour le Week-end Challenge ; 0,25 pour les sélections.
+            Le barrage ne compte pas. Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM :
+            conseil 1,40 · principal 1,70.
+          </p>
+        </section>
+      ) : null}
 
       {history.length > 0 ? (
         <section className="csf-section">

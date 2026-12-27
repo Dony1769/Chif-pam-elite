@@ -368,6 +368,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   jamais reçus du formulaire.
 - Pages : `/csfmmph/ballon-dor` (nommés, bulletin, dépouillement, historique) et
   `/csfmmph/admin/ballon-dor` (secours manuel uniquement).
+
+- Page publique : deux onglets (`BallonDorBoards`, client) — « Classement Ballon d’Or » et
+  « Meilleures notes ». Le premier classe les prétendants par valeur de nomination
+  (`45 % note · 40 % performance · 15 % palmarès`) et bascule sur le score officiel dès qu’un
+  dépouillement existe ; le second garde le classement brut des notes (`LiveTopRatings`).
+  `?tab=notes` ouvre directement les notes. Les lignes sont construites par
+  `buildContenderRows` / `buildOfficialRows` (`ballon-dor-boards.ts`, testés).
+  Un titre pèse donc dans le premier onglet, jamais dans la note des matchs du second.
 - **Tout est automatique, seul le vote est manuel.** `csf_auto_ballon_dor` (service role
   uniquement) clôt les votes échus, dépouille, publie le lauréat puis ouvre l'édition suivante.
   Elle n'ouvre que si chaque saison **démarrée** de l'édition visée est `completed`/`archived`

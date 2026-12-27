@@ -107,7 +107,7 @@ export type BallonDorSpotlight =
 export type BallonDorPage = {
   current: BallonDorEdition | null;
   history: BallonDorEdition[];
-  nominees: LineupCandidate[];
+  nominees: BallonDorNominee[];
   leagues: string[];
   scopeLabel: string;
 };
