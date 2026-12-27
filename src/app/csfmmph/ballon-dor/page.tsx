@@ -116,7 +116,8 @@ export default async function BallonDorPage() {
               <p className="csf-note">
                 Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
                 0,5 pour les autres coupes ; 0,45 pour le Week-end Challenge ; 0,25 pour les sélections.
-                Le barrage ne compte pas.
+                Le barrage ne compte pas. Le Week-end Challenge pèse aussi 0,45 dans la performance
+                Ballon d’Or, contre 1 pour les ligues et la Ligue des Champions.
                 La note est réduite vers 6,0 tant que l’échantillon est petit : un player à un
                 match ne devance pas une saison complète.
               </p>
@@ -215,8 +216,9 @@ export default async function BallonDorPage() {
               </ol>
               <p className="csf-note">
                 Score final : {FINAL_SCORE_FORMULA}. La performance note le résultat, l’attaque,
-                la défense et le volume de matchs ; le palmarès reprend les distinctions de
-                l’édition (Soulier d’Or, meilleure défense, titres).
+                la défense et le volume de matchs ; les ligues et la Ligue des Champions pèsent 1,
+                le Week-end Challenge 0,45. Le palmarès reprend les distinctions de l’édition
+                (Soulier d’Or, meilleure défense, titres).
               </p>
             </section>
           ) : null}

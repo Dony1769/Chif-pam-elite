@@ -3,7 +3,7 @@ import { csfAdminClient, csfPublicClient, csfServerClient } from './client';
 import { buildXi, lineupCandidates, type LineupCandidate } from '@/lib/csfmmph/lineup';
 import { honoursScore, type HonoursSummary } from '@/lib/csfmmph/honours';
 import { computeRatingMoves, type RatingMoves } from '@/lib/csfmmph/rating-moves';
-import { rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
+import { performanceWeight, rankingScopeLabel, rankingWeight } from '@/lib/csfmmph/ranking-scope';
 import { performanceScore } from '@/lib/csfmmph/ratings';
 import { MIN_AWARD_MATCHES, playerValue, type NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
@@ -237,7 +237,7 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
  * principaux et de la Ligue des Champions, saison en cours.
  */
 export type BallonDorNominee = LineupCandidate & {
-  /** Performance des ligues principales + Ligue des Champions (0..100). */
+  /** Performance pondérée : ligues/LdC à 1, Week-end Challenge à 0,45 (0..100). */
   performance: number;
   /** Palmarès de l'édition (0..100). */
   honoursScore: number;
@@ -257,7 +257,7 @@ export type BallonDorNominees = {
   moves: RatingMoves;
 };
 
-/** Une compétition compte dans la performance : ligues principales + LdC, pas le barrage. */
+/** Éligibilité de performance : ligues principales + LdC, pas le barrage. */
 function isMainPerformanceChampionship(
   championship: { category?: string | null; kind?: string | null; name: string; slug?: string | null },
 ): boolean {
@@ -292,7 +292,8 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   for (const { championship, weight, data } of loaded) {
     if (!data || !data.season) continue;
     const main = isMainPerformanceChampionship(championship);
-    matches.push(...data.matches.map((match) => ({ ...match, weight, main })));
+    const perf = performanceWeight(championship);
+    matches.push(...data.matches.map((match) => ({ ...match, weight, main, performanceWeight: perf })));
     const started = data.season.status !== 'registration' && data.season.status !== 'draft';
     if (!started) continue;
     // La Ligue des Champions ferme la marche : son édition est la référence.
@@ -304,9 +305,10 @@ export async function computeNominees(): Promise<BallonDorNominees> {
 
   const candidates = lineupCandidates(matches).filter((candidate) => candidate.memberId);
   // La valeur de nomination combine la note (toutes compétitions), la
-  // performance (ligues principales + LdC) et le palmarès de l'édition. Le pool
-  // est élargi avant de trancher pour qu'un Soulier d'Or ne reste pas bloqué
-  // derrière vingt notes supérieures. Trois matchs principaux sont exigés.
+  // performance pondérée (ligues/LdC + Week-end Challenge) et le palmarès de
+  // l'édition. Le pool est élargi avant de trancher pour qu'un Soulier d'Or ne
+  // reste pas bloqué derrière vingt notes supérieures. Trois matchs principaux
+  // sont exigés.
   const anchorSeason = anchorSeasonId
     ? seasons.find((season) => season.id === anchorSeasonId) ?? null
     : null;
@@ -319,7 +321,7 @@ export async function computeNominees(): Promise<BallonDorNominees> {
     .map((candidate) => {
       const summary = honours.get(candidate.memberId as string) ?? null;
       const mainSummary = candidate.mainSummary ?? candidate.summary;
-      const performance = performanceScore(mainSummary);
+      const performance = candidate.performance ?? performanceScore(mainSummary);
       const points = honoursScore(summary);
       return {
         ...candidate,

@@ -1,4 +1,4 @@
-import { RANKING_WEIGHT, rankingScopeLabel, rankingWeight } from '../../ranking-scope';
+import { performanceWeight, RANKING_WEIGHT, rankingScopeLabel, rankingWeight } from '../../ranking-scope';
 import { summarisePlayer, type RatedMatch } from '../../ratings';
 
 const league = { name: 'CSFMMPH Premier league', slug: 'csfmmph-premier-league', kind: 'league', category: 'main' };
@@ -28,6 +28,18 @@ describe('périmètre du classement des notes', () => {
 
   it('exclut le barrage', () => {
     expect(rankingWeight({ name: 'Barrage Ligue des Champions', slug: 'barrage-ligue-des-champions', kind: 'league', category: 'main' }))
+      .toBe(RANKING_WEIGHT.excluded);
+  });
+
+  it('fait aussi compter le Week-end Challenge dans la performance, à 0,45', () => {
+    expect(performanceWeight(league)).toBe(RANKING_WEIGHT.core);
+    expect(performanceWeight({ name: 'CSFMMPH Ligue des Champions', slug: 'ldc', kind: 'league', category: 'main' }))
+      .toBe(RANKING_WEIGHT.core);
+    expect(performanceWeight({ name: 'Week-end Challenge', slug: 'week-end-challenge', kind: 'cup', category: 'special' }))
+      .toBe(RANKING_WEIGHT.light);
+    expect(performanceWeight({ name: 'Coupe du Nouvel An', slug: 'coupe-nouvel-an', kind: 'cup', category: 'special' }))
+      .toBe(RANKING_WEIGHT.excluded);
+    expect(performanceWeight({ name: 'Barrage Ligue des Champions', slug: 'barrage-ligue-des-champions', kind: 'league', category: 'main' }))
       .toBe(RANKING_WEIGHT.excluded);
   });
 

@@ -147,6 +147,8 @@ export type RatedMatch = {
   weight?: number;
   /** Match d'un championnat principal (ligue ou Ligue des Champions). */
   main?: boolean;
+  /** Poids dans la performance Ballon d'Or : 1 ligue/LdC, 0,45 Week-end Challenge, 0 sinon. */
+  performanceWeight?: number;
 };
 
 export type PlayerRatingSummary = {
@@ -311,6 +313,43 @@ export function performanceParts(summary: PlayerRatingSummary): PerformanceParts
 
 export function performanceScore(summary: PlayerRatingSummary): number {
   return performanceParts(summary).score;
+}
+
+function performanceMatchWeight(match: RatedMatch): number {
+  return match.performanceWeight ?? (match.main === false ? 0 : 1);
+}
+
+/**
+ * Performance pondérée par match. Contrairement à `performanceScore`, qui part
+ * d'un résumé de participations, cette version accepte les matchs de plusieurs
+ * compétitions et donne au Week-end Challenge son poids réduit.
+ */
+export function weightedPerformanceScore(matches: RatedMatch[]): number {
+  let points = 0;
+  let goalsFor = 0;
+  let goalsAgainst = 0;
+  let played = 0;
+
+  for (const match of matches) {
+    const weight = performanceMatchWeight(match);
+    if (weight <= 0) continue;
+    const result = match.goalsFor > match.goalsAgainst ? 3 : match.goalsFor === match.goalsAgainst ? 1 : 0;
+    points += result * weight;
+    goalsFor += match.goalsFor * weight;
+    goalsAgainst += match.goalsAgainst * weight;
+    played += weight;
+  }
+
+  if (played === 0) return 0;
+
+  const result = clamp01((points / played) / 3);
+  const attack = clamp01(Math.min(goalsFor / played, 4) / 4);
+  const defence = clamp01(1 - Math.min(goalsAgainst / played, 4) / 4);
+  const match = PERFORMANCE_WEIGHTS.result * result
+    + PERFORMANCE_WEIGHTS.attack * attack
+    + PERFORMANCE_WEIGHTS.defence * defence;
+  const volume = clamp01(played / PERFORMANCE_FULL_MATCHES);
+  return round1(100 * ((1 - PERFORMANCE_VOLUME_WEIGHT) * match + PERFORMANCE_VOLUME_WEIGHT * volume));
 }
 
 /** Note normalisée 0..100 : 4,0 → 0, 8,0 → 100. */

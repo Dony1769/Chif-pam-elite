@@ -436,9 +436,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   7 jours de players et 3 jours d'ADM.
 - Score final (`csf_ballon_dor_ranking`) : 35 % vote normalisé, 25 % note (4 → 0, 8 → 100),
   30 % performance (résultat 45 %, attaque 30 %, défense 25 %, volume 25 %) et 10 % palmarès
-  (Soulier d'Or, meilleure défense, titres et coupes). La pondération est affichée, jamais
-  cachée : `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA` (`src/lib/csfmmph/ballon-dor.ts`)
-  portent le libellé, la RPC porte le calcul — les deux bougent ensemble, par migration.
+  (Soulier d'Or, meilleure défense, titres et coupes). La performance pondère les matchs :
+  1 pour les cinq ligues et la Ligue des Champions, **0,45 pour le Week-end Challenge**, 0 pour
+  les autres compétitions hors cycle. La pondération est affichée, jamais cachée :
+  `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA` (`src/lib/csfmmph/ballon-dor.ts`) portent le
+  libellé, la RPC porte le calcul — les deux bougent ensemble, par migration.
 - La valeur de **nomination** combine 45 % note, 40 % performance et 15 % palmarès
   (`playerValue`), avec au moins trois matchs dans une ligue principale ou la LdC. Une
   édition ancrée sur une saison archivée reste éligible au vote : le filtre `archived` ne

@@ -12,6 +12,7 @@ import {
   preferredRole,
   roleScores,
   summarisePlayer,
+  weightedPerformanceScore,
   type LineupRoleScore,
   type PlayerRatingSummary,
   type RatedMatch,
@@ -39,8 +40,10 @@ export type LineupCandidate = {
   cleanSheets: number;
   /** Fiche de toutes les compétitions (note de nomination). */
   summary: PlayerRatingSummary;
-  /** Fiche des seules ligues principales + Ligue des Champions (performance). */
+  /** Fiche des seules ligues principales + Ligue des Champions (éligibilité). */
   mainSummary?: PlayerRatingSummary;
+  /** Performance pondérée : ligues/LdC à 1, Week-end Challenge à 0,45. */
+  performance?: number;
   /** Palmarès de l'édition : composante de la valeur de nomination au Ballon d'Or. */
   honours?: HonoursSummary | null;
 };
@@ -90,6 +93,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       stats: homeStats,
       weight: match.weight ?? 1,
       main: match.main,
+      performanceWeight: match.performanceWeight,
     });
     rows.push({
       participationId: match.away.participationId,
@@ -100,6 +104,7 @@ export function ratedMatchesOf(matches: ChampionshipMatch[], matchday?: number |
       stats: awayStats,
       weight: match.weight ?? 1,
       main: match.main,
+      performanceWeight: match.performanceWeight,
     });
   }
   return rows;
@@ -168,6 +173,7 @@ export function lineupCandidates(matches: ChampionshipMatch[], matchday?: number
       cleanSheets: entry.rows.filter((row) => row.goalsAgainst === 0).length,
       summary,
       mainSummary: mainRows.length > 0 ? summarisePlayer(participationId, mainRows) : summary,
+      performance: weightedPerformanceScore(entry.rows),
     });
   }
   return candidates.sort((left, right) => right.summary.average - left.summary.average);

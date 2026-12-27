@@ -44,6 +44,19 @@ export function rankingWeight(championship: ChampionshipLike): number {
   return RANKING_WEIGHT.excluded;
 }
 
+/**
+ * Poids d'un match dans la performance Ballon d'Or. Les ligues principales et
+ * la Ligue des Champions comptent plein ; le Week-end Challenge compte 0,45,
+ * parce qu'il reste un vrai tournoi sans valoir une saison de ligue. Les autres
+ * compétitions hors cycle ne comptent pas.
+ */
+export function performanceWeight(championship: ChampionshipLike): number {
+  if (isBarrage(championship)) return RANKING_WEIGHT.excluded;
+  if (isChampionsLeague(championship) || isMainChampionship(championship)) return RANKING_WEIGHT.core;
+  if (isWeekendChallenge(championship)) return RANKING_WEIGHT.light;
+  return RANKING_WEIGHT.excluded;
+}
+
 /** Libellé du périmètre affiché sur la carte partageable. */
 export function rankingScopeLabel(weights: number[]): string {
   const minor = weights.some((weight) => weight > 0 && weight < RANKING_WEIGHT.core);

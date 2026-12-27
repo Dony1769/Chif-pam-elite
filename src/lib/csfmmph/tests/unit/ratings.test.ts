@@ -7,6 +7,7 @@ import {
   preferredRole,
   roleScores,
   summarisePlayer,
+  weightedPerformanceScore,
   type MatchStatsSide,
   type RatedMatch,
 } from '@/lib/csfmmph/ratings';
@@ -187,5 +188,22 @@ describe('summarisePlayer', () => {
   it('rend une performance nulle sans match joué', () => {
     expect(performanceScore(summarisePlayer('p1', []))).toBe(0);
     expect(RATING_TARGET).toBe(6);
+  });
+
+  it('retrouve performanceScore quand tous les matchs pèsent 1', () => {
+    const rows = [
+      rated({ goalsFor: 3, goalsAgainst: 0, performanceWeight: 1 }),
+      rated({ goalsFor: 1, goalsAgainst: 1, performanceWeight: 1 }),
+      rated({ goalsFor: 0, goalsAgainst: 2, performanceWeight: 1 }),
+    ];
+    expect(weightedPerformanceScore(rows)).toBeCloseTo(performanceScore(summarisePlayer('p1', rows)), 0);
+  });
+
+  it('pondère le Week-end Challenge à 0,45 et ignore les autres coupes', () => {
+    const main = rated({ goalsFor: 4, goalsAgainst: 0, performanceWeight: 1 });
+    const weekend = rated({ goalsFor: 0, goalsAgainst: 2, performanceWeight: 0.45 });
+    const cup = rated({ goalsFor: 0, goalsAgainst: 5, performanceWeight: 0 });
+    expect(weightedPerformanceScore([main, weekend])).not.toBe(weightedPerformanceScore([main]));
+    expect(weightedPerformanceScore([main, cup])).toBe(weightedPerformanceScore([main]));
   });
 });
