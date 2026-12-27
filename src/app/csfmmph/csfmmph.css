@@ -5417,6 +5417,26 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   box-shadow: inset 0 -14px 22px -18px rgba(0, 0, 0, 0.9);
 }
 
+.csf-showcase__crown {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #201804;
+  background: linear-gradient(145deg, #fff4c9, #d8b45a 68%, #a97b24);
+  box-shadow: 0 0 18px rgba(216, 180, 90, 0.4);
+  animation: csf-showcase-crown 5.4s ease-in-out infinite;
+}
+
+@keyframes csf-showcase-crown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
 .csf-showcase__tally {
   position: absolute;
   right: -5px;
@@ -5495,6 +5515,7 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .csf-trophy-art::before { animation: none; opacity: 0.8; }
+  .csf-showcase__crown { animation: none; }
   .csf-showcase__case,
   .csf-showcase__case::after { transition: none; }
   .csf-showcase__case:hover { transform: none; }
@@ -7192,4 +7213,112 @@ a.csf-board__who:hover { color: var(--csf-gold-2); }
   .csf-awards-spot__head { align-items: flex-start; }
   .csf-awards-spot__summary-note { margin-left: 0; }
   .csf-awards-spot__grid { grid-template-columns: 1fr; }
+}
+
+/* --------------------------------------------------------------------------
+   Carte de légende — la célébration d'un palmarès
+   -------------------------------------------------------------------------- */
+
+.csf-legend-section { margin-top: 4px; }
+.csf-legend-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  overflow: hidden;
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(244, 217, 121, 0.38);
+  background:
+    linear-gradient(115deg, rgba(244, 217, 121, 0.13), transparent 36%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 62%),
+    var(--csf-surface-1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 201, 0.16),
+    0 24px 60px -46px rgba(0, 0, 0, 0.95);
+}
+
+.csf-legend-banner__sweep {
+  position: absolute;
+  inset: -60% -80%;
+  background: linear-gradient(112deg, transparent 42%, rgba(255, 244, 201, 0.16) 50%, transparent 58%);
+  translate: -42% 0;
+  animation: csf-legend-sweep 7.5s var(--csf-ease-soft) infinite;
+  pointer-events: none;
+}
+
+.csf-legend-banner__spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--csf-gold-2);
+  box-shadow: 0 0 18px rgba(244, 217, 121, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+.csf-legend-banner__spark--one { top: 18%; left: 42%; animation: csf-legend-spark 4.8s ease-in-out 0.4s infinite; }
+.csf-legend-banner__spark--two { top: 68%; left: 62%; animation: csf-legend-spark 5.6s ease-in-out 2.2s infinite; }
+
+.csf-legend-banner__crown {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #201804;
+  background: linear-gradient(145deg, #fff4c9, #d8b45a 62%, #a97b24);
+  box-shadow: 0 0 0 1px rgba(255, 244, 201, 0.55), 0 0 34px rgba(216, 180, 90, 0.35);
+  animation: csf-legend-crown 5.2s ease-in-out infinite;
+}
+.csf-legend-banner__crown .csf-glyph { color: #201804; }
+
+.csf-legend-banner__copy { min-width: 0; flex: 1; }
+.csf-legend-banner__title {
+  margin: 4px 0 0;
+  font-family: var(--csf-display);
+  font-size: clamp(18px, 2.1vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+.csf-legend-banner__text {
+  margin: 6px 0 0;
+  color: var(--csf-muted);
+  font-size: 13px;
+}
+.csf-legend-banner__action { flex: none; }
+
+@keyframes csf-legend-sweep {
+  0%, 16% { translate: -42% 0; opacity: 0; }
+  26% { opacity: 1; }
+  66%, 100% { translate: 42% 0; opacity: 0; }
+}
+@keyframes csf-legend-crown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes csf-legend-spark {
+  0%, 100% { opacity: 0; transform: translateY(6px) scale(0.7); }
+  40% { opacity: 1; transform: translateY(-8px) scale(1); }
+  70% { opacity: 0.35; transform: translateY(-14px) scale(0.8); }
+}
+
+@media (max-width: 760px) {
+  .csf-legend-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 18px;
+  }
+  .csf-legend-banner__copy { flex-basis: calc(100% - 74px); }
+  .csf-legend-banner__action { width: 100%; margin-top: 4px; }
+  .csf-legend-banner__action .csf-ch-share-btn { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf-legend-banner__sweep,
+  .csf-legend-banner__spark,
+  .csf-legend-banner__crown { animation: none; }
+  .csf-legend-banner__sweep { display: none; }
 }

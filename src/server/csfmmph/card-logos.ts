@@ -33,7 +33,7 @@ async function loadResizer(): Promise<Resizer | null> {
  */
 async function toDataUrl(url: string): Promise<string | null> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: 3600 } });
+    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
     if (!response.ok) return null;
     const type = response.headers.get('content-type') ?? '';
     if (!type.startsWith('image/')) return null;

@@ -230,6 +230,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   titres historiques par championnat. Chaque championnat a son trophée (`trophyDesign`) : silhouette
   selon le format (grandes oreilles, globe, bouclier, coupe) et métal propre au championnat.
   Aucun trophée ne tourne ; seuls le halo du socle et l'apparition en cascade bougent.
+- Carte de légende du profil : `PlayerCardShare` ouvre `ShareImage` sur
+  `/api/csfmmph/player-card?code=<code>`. Le PNG est rendu par `next/og` (`PlayerCard.tsx`),
+  avec le trophée, l'écusson, l'avatar et les distinctions du player. Les données sont préparées
+  par `buildPlayerCardData` (`src/lib/csfmmph/player-card.ts`, testé) et chargées sans session par
+  `src/server/csfmmph/player-card.ts`. Le bandeau « Carte de légende » n'apparaît que si le player
+  a un palmarès ; son balayage doré et la couronne respectent `prefers-reduced-motion`.
+  L'avatar et l'écusson sont inlinés en data URI : Satori ne doit jamais recevoir une image distante.
 - Page Palmarès : `buildRegistry` (`palmares-registry.ts`) fusionne titres officiels et titres
   historiques en **une carte par player** (tous ses championnats à l'intérieur). Recherche
   insensible aux accents/casse (nom ou code) et tris `REGISTRY_SORTS` (titres décroissant par

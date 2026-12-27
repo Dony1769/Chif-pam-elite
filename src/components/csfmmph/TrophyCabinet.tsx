@@ -48,9 +48,14 @@ export function TrophyCabinet({ entries }: { entries: CabinetEntry[] }) {
                 label={`Trophée ${entry.championship.name}`}
               />
               {entry.titles > 0 ? (
-                <span className="csf-showcase__tally" aria-label={`${entry.titles} titre${entry.titles > 1 ? 's' : ''}`}>
-                  ×{entry.titles}
-                </span>
+                <>
+                  <span className="csf-showcase__crown" aria-hidden>
+                    <TrophyGlyph name="Champion" size={14} />
+                  </span>
+                  <span className="csf-showcase__tally" aria-label={`${entry.titles} titre${entry.titles > 1 ? 's' : ''}`}>
+                    ×{entry.titles}
+                  </span>
+                </>
               ) : null}
             </div>
             <div className="csf-showcase__body">

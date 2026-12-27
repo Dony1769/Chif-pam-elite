@@ -7,6 +7,8 @@ import { ShareLinks } from '@/components/csfmmph/ShareLinks';
 import { AdminStar } from '@/components/csfmmph/AdminStar';
 import { CsfLogo, Empty, SectionHead, StatusBadge, formatDate } from '@/components/csfmmph/ui';
 import { TrophyCabinet } from '@/components/csfmmph/TrophyCabinet';
+import { TrophyGlyph } from '@/components/csfmmph/TrophyGlyph';
+import { PlayerCardShare } from '@/components/csfmmph/PlayerCardShare';
 import { buildCabinet, type CabinetAward } from '@/lib/csfmmph/cabinet';
 import { isFinalAward } from '@/lib/csfmmph/finals';
 import { LEGACY_HONOUR_SELECT, countLegacyFinals, countLegacyTitles, type LegacyHonour } from '@/lib/csfmmph/legacy-honours';
@@ -240,6 +242,31 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           <div className="csf-kpi"><b className="csf-kpi__value" data-count>{distinctions}</b><span className="csf-kpi__label">Distinctions</span></div>
         </div>
       </section>
+
+      {cabinet.length > 0 ? (
+        <section className="csf-section csf-legend-section" data-reveal="fade">
+          <div className="csf-legend-banner" data-legend>
+            <span className="csf-legend-banner__sweep" aria-hidden />
+            <span className="csf-legend-banner__spark csf-legend-banner__spark--one" aria-hidden />
+            <span className="csf-legend-banner__spark csf-legend-banner__spark--two" aria-hidden />
+            <span className="csf-legend-banner__crown" aria-hidden>
+              <TrophyGlyph name="Champion" size={24} />
+            </span>
+            <div className="csf-legend-banner__copy">
+              <div className="csf-kicker">Carte de légende</div>
+              <h2 className="csf-legend-banner__title">
+                {member.nickname}, {titles > 1 ? `${titles} titres au sommet.` : titles === 1 ? 'un titre au sommet.' : 'une histoire à raconter.'}
+              </h2>
+              <p className="csf-legend-banner__text">
+                Téléchargez ses réalisations dans une carte dorée, prête à partager.
+              </p>
+            </div>
+            <div className="csf-legend-banner__action">
+              <PlayerCardShare code={member.community_code} nickname={member.nickname} />
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="csf-section">
         <SectionHead
