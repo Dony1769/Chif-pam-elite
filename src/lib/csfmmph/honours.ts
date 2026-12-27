@@ -26,8 +26,12 @@ export type HonoursSummary = {
   mvp: number;
   revelation: number;
   ballonDor: number;
+  /** Titres et distinctions gagnés sur la plateforme (pas les titres historiques). */
   careerTitles: number;
   careerHonours: number;
+  /** Titres et distinctions antérieurs au site, conservés séparément. */
+  legacyTitles: number;
+  legacyHonours: number;
   items: HonourItem[];
 };
 
@@ -48,6 +52,8 @@ export function emptyHonours(memberId = ''): HonoursSummary {
     ballonDor: 0,
     careerTitles: 0,
     careerHonours: 0,
+    legacyTitles: 0,
+    legacyHonours: 0,
     items: [],
   };
 }

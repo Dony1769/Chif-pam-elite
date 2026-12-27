@@ -192,9 +192,17 @@ export function TopThreePicker({
                       <p className="csf-top3__bonus">
                         Palmarès <b>{honoursScore(nominee.honours).toFixed(0)} / 100</b>
                         <span>
-                          15 % de la valeur de nomination · Carrière : {nominee.honours.careerTitles}{' '}
+                          15 % de la valeur de nomination · Pendant le site : {nominee.honours.careerTitles}{' '}
                           titre{nominee.honours.careerTitles > 1 ? 's' : ''} ·{' '}
                           {nominee.honours.careerHonours} distinction{nominee.honours.careerHonours > 1 ? 's' : ''}
+                          {nominee.honours.legacyHonours > 0 ? (
+                            <>
+                              {' '}· Avant le site : {nominee.honours.legacyTitles} titre
+                              {nominee.honours.legacyTitles > 1 ? 's' : ''} ·{' '}
+                              {nominee.honours.legacyHonours} distinction
+                              {nominee.honours.legacyHonours > 1 ? 's' : ''}
+                            </>
+                          ) : null}
                         </span>
                       </p>
                     </div>

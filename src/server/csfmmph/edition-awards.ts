@@ -46,6 +46,8 @@ function mapSummary(row: Record<string, unknown>): HonoursSummary {
     ballonDor: Number(row.ballonDor ?? 0),
     careerTitles: Number(row.careerTitles ?? 0),
     careerHonours: Number(row.careerHonours ?? 0),
+    legacyTitles: Number(row.legacyTitles ?? 0),
+    legacyHonours: Number(row.legacyHonours ?? 0),
     items: mapItems(row.items),
   };
 }

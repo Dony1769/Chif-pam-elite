@@ -218,6 +218,17 @@ end $$;
 
 -- 3. Volet d'un nommé : compteurs et pièces -------------------------------
 
+-- Un titre antérieur au site ne doit jamais gonfler le palmarès de la saison.
+insert into public.csf_legacy_honours (member_id, championship_id, trophy_id, titles_count)
+select '00000000-0000-0000-0000-000000000803',
+       '00000000-0000-0000-0000-0000000008a1',
+       t.id,
+       3
+  from public.csf_trophies t
+ where t.code = 'champion'
+on conflict (member_id, championship_id, trophy_id) do update
+  set titles_count = excluded.titles_count;
+
 do $$
 declare
   v_payload jsonb;
@@ -241,6 +252,9 @@ begin
   end if;
   if (v_m2 ->> 'goldenBoots')::int <> 0
      or (v_m2 ->> 'bestDefences')::int <> 0
+     or (v_m2 ->> 'careerTitles')::int <> 0
+     or (v_m2 ->> 'legacyTitles')::int <> 3
+     or (v_m2 ->> 'legacyHonours')::int <> 3
      or jsonb_array_length(v_m2 -> 'items') <> 0 then
     raise exception 'ECHEC: palmarès de M2 incohérent (%)', v_m2;
   end if;

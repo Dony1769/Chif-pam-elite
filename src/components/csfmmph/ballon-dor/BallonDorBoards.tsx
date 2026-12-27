@@ -46,8 +46,8 @@ function BoardPanel({ rows, official }: { rows: BallonDorBoardRow[]; official: b
       </ol>
       <p className="csf-note">
         {official
-          ? <>Score final : {FINAL_SCORE_FORMULA}. Le palmarès reprend les distinctions de l’édition.</>
-          : <>Valeur de nomination : {VALUE_FORMULA}. Le palmarès fait donc entrer les titres dans la course, sans modifier la note des matchs.</>}
+          ? <>Score final : {FINAL_SCORE_FORMULA}. Le palmarès reprend les distinctions de la saison, pas les titres antérieurs au site.</>
+          : <>Valeur de nomination : {VALUE_FORMULA}. Le palmarès ne compte que les distinctions gagnées pendant le site ; les titres antérieurs restent séparés. Il fait entrer les trophées dans la course, sans modifier la note des matchs.</>}
       </p>
     </>
   );
