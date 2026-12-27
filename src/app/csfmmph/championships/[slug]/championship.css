@@ -1633,7 +1633,7 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--csf-ink);
+  color: var(--csf-text);
 }
 
 .csf-cl-tie__name--pending { color: var(--csf-faint); font-style: italic; }
