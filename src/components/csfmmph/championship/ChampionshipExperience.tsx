@@ -9,6 +9,7 @@ import { matchdaysOf } from '@/lib/csfmmph/championship-view';
 import { competitionAccent, competitionCrestCode, competitionIdentity } from '@/lib/csfmmph/identity';
 import { CSF_BUCKETS, csfPublicUrl } from '@/lib/csfmmph/storage';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
+import { KnockoutPanel } from './KnockoutPanel';
 import { MatchesPanel } from './MatchesPanel';
 import { OverviewPanel } from './OverviewPanel';
 import { SeasonXiPanel } from './SeasonXiPanel';
@@ -39,8 +40,16 @@ export function ChampionshipExperience({
     () => data.phases.some((phase) => phase.phaseType === 'group'),
     [data.phases],
   );
+  const hasKnockoutPhase = useMemo(
+    () => data.phases.some((phase) => phase.phaseType === 'knockout')
+      || data.matches.some((match) => match.stage === 'knockout' || match.stage === 'playoff'),
+    [data.phases, data.matches],
+  );
   const tournamentView = accent === 'champions' || hasGroupPhase;
-  const TABS = useMemo(() => championshipTabs(accent, hasGroupPhase), [accent, hasGroupPhase]);
+  const TABS = useMemo(
+    () => championshipTabs(accent, hasGroupPhase, hasKnockoutPhase),
+    [accent, hasGroupPhase, hasKnockoutPhase],
+  );
   const logo = csfPublicUrl(CSF_BUCKETS.championshipLogos, championship.logo_path);
   const matchdays = useMemo(() => matchdaysOf(data.matches), [data.matches]);
 
@@ -247,6 +256,14 @@ export function ChampionshipExperience({
             slug={championship.slug}
             seasonId={season?.id ?? null}
             champions={tournamentView}
+          />
+        ) : null}
+        {tab === 'knockout' ? (
+          <KnockoutPanel
+            data={data}
+            canManage={canManage}
+            slug={championship.slug}
+            seasonId={season?.id ?? null}
           />
         ) : null}
         {tab === 'stats' ? <StatsPanel data={data} /> : null}

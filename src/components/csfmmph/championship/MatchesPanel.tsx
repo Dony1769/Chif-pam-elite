@@ -4,10 +4,8 @@ import { useMemo, useState } from 'react';
 import { Empty } from '@/components/csfmmph/ui';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
 import { filterMatches, splitRounds } from '@/lib/csfmmph/championship-view';
-import { ChampionsBracket } from './ChampionsBracket';
 import { MatchList } from './MatchList';
 import { MatchdayShare } from './MatchdayShare';
-import { StandingsShare } from './StandingsShare';
 import { teamOptions } from './parts';
 
 type Filter = 'all' | 'upcoming' | 'results';
@@ -31,32 +29,25 @@ export function MatchesPanel({
   const [teamId, setTeamId] = useState<string>('all');
 
   const { matches, rounds } = data;
+  const phaseMatches = useMemo(
+    () => (champions ? matches.filter((match) => match.stage !== 'knockout' && match.stage !== 'playoff') : matches),
+    [champions, matches],
+  );
 
   const visible = useMemo(
-    () => filterMatches(matches, {
+    () => filterMatches(phaseMatches, {
       scope: filter,
       matchday: matchday === 'all' ? null : matchday,
       teamId: teamId === 'all' ? null : teamId,
     }),
-    [matches, filter, matchday, teamId],
+    [phaseMatches, filter, matchday, teamId],
   );
 
-  const knockoutMatches = useMemo(
-    () => (champions ? matches.filter((match) => match.stage === 'knockout' || match.stage === 'playoff') : []),
-    [champions, matches],
-  );
-  const bracketShown = knockoutMatches.length > 0;
-
-  const visibleRounds = useMemo(
-    () => splitRounds(bracketShown
-      ? visible.filter((match) => match.stage !== 'knockout' && match.stage !== 'playoff')
-      : visible),
-    [bracketShown, visible],
-  );
+  const visibleRounds = useMemo(() => splitRounds(visible), [visible]);
 
   const options = useMemo(() => teamOptions(data.teams), [data.teams]);
 
-  if (matches.length === 0) {
+  if (phaseMatches.length === 0) {
     return (
       <Empty title="Le calendrier n’est pas encore publié.">
         Les affiches de la saison apparaîtront ici dès que la direction aura généré le calendrier.
@@ -95,26 +86,6 @@ export function MatchesPanel({
           </select>
         </label>
       </div>
-
-      {bracketShown ? (
-        <>
-          {canManage && seasonId ? (
-            <div className="csf-ch-share-row">
-              <StandingsShare
-                slug={slug}
-                seasonId={seasonId}
-                seasonLabel={data.season?.label ?? null}
-                championship={data.championship.name}
-                view="bracket"
-              />
-            </div>
-          ) : null}
-          <ChampionsBracket
-            matches={knockoutMatches}
-            competition={data.championship.short_name || data.championship.name}
-          />
-        </>
-      ) : null}
 
       {visible.length === 0 ? (
         <p className="csf-ch-note">Aucun match ne correspond à ces filtres.</p>

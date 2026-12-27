@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { CsfLogo } from '@/components/csfmmph/ui';
 import {
   bracketRounds,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/csfmmph/championship-view';
 import { knockoutRoundName } from '@/lib/csfmmph/specials';
 import { formatMatchDate, matchStatusLabel } from './parts';
+import { ResultDialog } from './ResultDialog';
 
 function BracketSide({ side, score, penalties, winner, played }: {
   side: ChampionshipMatch['home'];
@@ -42,20 +44,27 @@ function legTag(leg: ChampionshipMatch, total: number): string | null {
   return leg.leg === 2 ? 'Retour' : 'Aller';
 }
 
-function TieCard({ tie, index }: { tie: BracketTie; index: number }) {
+function TieCard({
+  tie,
+  index,
+  onEdit,
+}: {
+  tie: BracketTie;
+  index: number;
+  onEdit?: (match: ChampionshipMatch) => void;
+}) {
   const target = tie.legs.find((leg) => leg.homeScore === null || leg.awayScore === null)
     ?? tie.legs[tie.legs.length - 1];
   const twoLegged = tie.legs.some((leg) => leg.leg === 2);
   const meta = twoLegged
     ? (tie.hasAppui ? 'Aller-retour · appui' : 'Aller-retour')
     : (target.scheduledAt ? formatMatchDate(target.scheduledAt) : 'Date à définir');
+  const edit = onEdit && target.home && target.away ? onEdit : undefined;
+  const className = `csf-cl-tie${tie.played ? ' is-played' : ''}${tie.hasAppui ? ' is-appui' : ''}${edit ? ' csf-cl-tie--edit' : ''}`;
+  const style = { ['--i' as string]: index };
 
-  return (
-    <Link
-      href={`/csfmmph/matches/${target.id}`}
-      className={`csf-cl-tie${tie.played ? ' is-played' : ''}${tie.hasAppui ? ' is-appui' : ''}`}
-      style={{ ['--i' as string]: index }}
-    >
+  const body = (
+    <>
       <span className="csf-cl-tie__meta">
         <span>{meta}</span>
         <span className={`csf-cl-tie__status is-${target.status}`}>{matchStatusLabel(target.status)}</span>
@@ -98,6 +107,25 @@ function TieCard({ tie, index }: { tie: BracketTie; index: number }) {
           </span>
         </span>
       ) : null}
+    </>
+  );
+
+  if (edit) {
+    return (
+      <button
+        type="button"
+        className={className}
+        style={style}
+        onClick={() => edit(target)}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <Link href={`/csfmmph/matches/${target.id}`} className={className} style={style}>
+      {body}
     </Link>
   );
 }
@@ -105,45 +133,69 @@ function TieCard({ tie, index }: { tie: BracketTie; index: number }) {
 export function ChampionsBracket({
   matches,
   competition = 'Phase finale',
+  canManage = false,
+  seasonId = null,
+  slug = null,
 }: {
   matches: ChampionshipMatch[];
   competition?: string;
+  canManage?: boolean;
+  seasonId?: string | null;
+  slug?: string | null;
 }) {
+  const [editing, setEditing] = useState<ChampionshipMatch | null>(null);
   const rounds = bracketRounds(matches);
   if (rounds.length === 0) return null;
   const columns = rounds.map((round) => ({ ...round, ties: bracketTies(round.matches) }));
   const twoLegged = columns.some((column) => column.ties.some((tie) => tie.legs.length > 1));
   const teamCount = (columns[0]?.ties.length ?? 0) * 2;
   const roundTitle = teamCount >= 2 ? `Tableau des ${knockoutRoundName(teamCount).toLowerCase()}` : 'Tableau final';
+  const editable = canManage && Boolean(seasonId) && Boolean(slug);
 
   return (
-    <section className="csf-cl-bracket" aria-label="Tableau final">
-      <header className="csf-cl-bracket__head">
-        <p className="csf-cl-kicker">{competition}</p>
-        <h2 className="csf-cl-title">{roundTitle}</h2>
-        <p className="csf-cl-sub">
-          {columns.length} tour{columns.length > 1 ? 's' : ''} · {teamCount || '—'} équipes ·{' '}
-          {twoLegged ? 'aller-retour, finale à 1 match' : 'finale à 1 match'}
-        </p>
-      </header>
-      <div className="csf-cl-bracket__scroll">
-        <div className="csf-cl-bracket__grid" style={{ ['--rounds' as string]: columns.length }}>
-          {columns.map((column, index) => (
-            <div
-              key={column.label}
-              className="csf-cl-bracket__col"
-              style={{ ['--c' as string]: index }}
-            >
-              <h3 className="csf-cl-bracket__round">{column.label}</h3>
-              <div className="csf-cl-bracket__ties">
-                {column.ties.map((tie, position) => (
-                  <TieCard key={tie.key} tie={tie} index={position} />
-                ))}
+    <>
+      <section className="csf-cl-bracket" aria-label="Tableau final">
+        <header className="csf-cl-bracket__head">
+          <p className="csf-cl-kicker">{competition}</p>
+          <h2 className="csf-cl-title">{roundTitle}</h2>
+          <p className="csf-cl-sub">
+            {columns.length} tour{columns.length > 1 ? 's' : ''} · {teamCount || '—'} équipes ·{' '}
+            {twoLegged ? 'aller-retour, finale à 1 match' : 'finale à 1 match'}
+          </p>
+        </header>
+        <div className="csf-cl-bracket__scroll">
+          <div className="csf-cl-bracket__grid" style={{ ['--rounds' as string]: columns.length }}>
+            {columns.map((column, index) => (
+              <div
+                key={column.label}
+                className="csf-cl-bracket__col"
+                style={{ ['--c' as string]: index }}
+              >
+                <h3 className="csf-cl-bracket__round">{column.label}</h3>
+                <div className="csf-cl-bracket__ties">
+                  {column.ties.map((tie, position) => (
+                    <TieCard
+                      key={tie.key}
+                      tie={tie}
+                      index={position}
+                      onEdit={editable ? setEditing : undefined}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {editing && seasonId && slug ? (
+        <ResultDialog
+          match={editing}
+          seasonId={seasonId}
+          slug={slug}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+    </>
   );
 }

@@ -1589,6 +1589,15 @@ a.csf-ch-team:hover .csf-ch-team__name { color: var(--csf-accent-2); }
   animation-delay: calc(var(--c, 0) * 150ms + var(--i, 0) * 70ms + 110ms);
 }
 
+.csf-cl-tie--edit {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 .csf-cl-tie:hover {
   transform: translateY(-2px);
   border-color: rgba(244, 214, 138, 0.4);

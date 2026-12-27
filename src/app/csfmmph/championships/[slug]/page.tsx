@@ -4,7 +4,7 @@ import { Breadcrumbs } from '@/components/csfmmph/PageHero';
 import './championship.css';
 import { ChampionshipExperience } from '@/components/csfmmph/championship/ChampionshipExperience';
 import { ServiceMoment } from '@/components/csfmmph/ServiceMoment';
-import { isTabId, type TabId } from '@/lib/csfmmph/championship-tabs';
+import { championshipTabs, type TabId } from '@/lib/csfmmph/championship-tabs';
 import { competitionAccent } from '@/lib/csfmmph/identity';
 import { csfAbsoluteUrl } from '@/lib/csfmmph/share';
 import { loadChampionshipPage } from '@/server/csfmmph/championship';
@@ -67,7 +67,13 @@ export default async function ChampionshipPage({
   const manageUrl = canManage && data.season
     ? `/csfmmph/admin/championships/${data.championship.id}?season=${data.season.id}`
     : null;
-  const activeTab: TabId = isTabId(tab) ? tab : 'overview';
+  const tabs = championshipTabs(
+    competitionAccent(data.championship),
+    data.phases.some((phase) => phase.phaseType === 'group'),
+    data.phases.some((phase) => phase.phaseType === 'knockout')
+      || data.matches.some((match) => match.stage === 'knockout' || match.stage === 'playoff'),
+  );
+  const activeTab: TabId = tabs.some((item) => item.id === tab) ? tab as TabId : 'overview';
 
   return (
     <div className="csf-page-enter" data-accent={competitionAccent(data.championship)}>

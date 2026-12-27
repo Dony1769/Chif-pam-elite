@@ -13,4 +13,11 @@ describe('onglets d’un championnat', () => {
     expect(standingsLabel('gold', true)).toBe('Groupes');
     expect(standingsLabel('champions')).toBe('Groupes');
   });
+
+  it('ajoute un onglet « Phase finale » seulement quand la compétition en a une', () => {
+    const withKnockout = championshipTabs('premier', true, true);
+    expect(withKnockout.some((tab) => tab.id === 'knockout')).toBe(true);
+    expect(championshipTabs('premier', true).some((tab) => tab.id === 'knockout')).toBe(false);
+    expect(championshipTabs('premier').some((tab) => tab.id === 'knockout')).toBe(false);
+  });
 });

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Empty } from '@/components/csfmmph/ui';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
 import type { ChampionshipPageData } from '@/server/csfmmph/championship';
-import { ChampionsGroups } from './ChampionsGroups';
 import { LineupBoard } from './LineupBoard';
 import { MatchList } from './MatchList';
 import { FormDots, TeamIdentity, teamHref } from './parts';
@@ -22,8 +21,7 @@ export function OverviewPanel({
 }) {
   const { standings, matches, summary, scorers, podium, archived, zoneLegend } = data;
   const played = matches.filter((match) => match.counted && match.homeScore !== null);
-  const groupPhases = data.phases.filter((phase) => phase.groups.some((group) => group.name !== null));
-  const hasKnockout = data.phases.some((phase) => phase.phaseType === 'knockout');
+  const hasGroupPhase = data.phases.some((phase) => phase.groups.some((group) => group.name !== null));
   const recent = [...played].sort((a, b) => matchOrder(b) - matchOrder(a)).slice(0, 5);
   const upcoming = matches
     .filter((match) => !match.counted && match.status !== 'cancelled')
@@ -40,24 +38,9 @@ export function OverviewPanel({
 
   return (
     <div className="csf-ch-overview">
-      {groupPhases.length === 0 ? lineup : null}
+      {lineup}
 
-      {groupPhases.length > 0 ? (
-        <div className="csf-ch-stack">
-          {groupPhases.map((phase) => (
-            <ChampionsGroups
-              key={phase.phaseId}
-              phase={phase}
-              competition={data.championship.short_name || data.championship.name}
-              showQualification={hasKnockout}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {groupPhases.length > 0 ? lineup : null}
-
-      {groupPhases.length === 0 ? (
+      {!hasGroupPhase ? (
         <section className="csf-ch-block">
           <header className="csf-ch-block__head">
             <h2 className="csf-ch-block__title">Course au titre</h2>
