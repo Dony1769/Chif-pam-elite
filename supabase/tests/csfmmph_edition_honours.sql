@@ -39,7 +39,8 @@ update public.csf_members set community_code = 'EDI-' || right(id::text, 3)
 
 insert into public.csf_championships (id, slug, name, short_name) values
   ('00000000-0000-0000-0000-0000000008a1', 'edition-league', 'Edition League', 'EL'),
-  ('00000000-0000-0000-0000-0000000008a2', 'edition-cup', 'Edition Cup', 'EC')
+  ('00000000-0000-0000-0000-0000000008a2', 'edition-cup', 'Edition Cup', 'EC'),
+  ('00000000-0000-0000-0000-0000000008a3', 'edition-empty', 'Edition Empty', 'EE')
 on conflict (id) do nothing;
 
 insert into public.csf_admin_assignments (member_id, role)
@@ -146,7 +147,21 @@ select public.csf_validate_result_v2((select v from t_edition where k = 'bm1'));
 select public.csf_submit_result_v2((select v from t_edition where k = 'bm2'), 0, 0, null, null, null);
 select public.csf_validate_result_v2((select v from t_edition where k = 'bm2'));
 
--- 1. La cérémonie agrège les deux championnats -------------------------------
+-- Une compétition principale vide (comme un barrage sans participant) ne doit
+-- pas empêcher la cérémonie.
+insert into t_edition
+select 'seasonEmpty', public.csf_create_season_v2(
+  '00000000-0000-0000-0000-0000000008a3', 'Édition vide',
+  (select v from t_edition where k = 'version'), null, null, 'E-TEST-2027',
+  '{
+    "version": 2, "kind": "league_double", "cycle_kind": "league_double",
+    "points_win": 3, "points_draw": 1, "points_loss": 0, "forfeit_score": 3,
+    "tiebreakers": ["points", "goal_diff", "goals_for", "wins"],
+    "phases": [{"code": "league", "name": "Championnat", "type": "league", "double_round": true}]
+  }'::jsonb,
+  '{"min_participants": 2, "max_participants": 2}'::jsonb);
+
+-- 1. La cérémonie agrège les deux championnats qui ont joué ------------------
 
 select public.csf_award_edition_honours('E-TEST-2027');
 

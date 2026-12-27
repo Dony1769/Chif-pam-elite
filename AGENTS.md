@@ -383,10 +383,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   les additionner dans un même total.
 - `golden_boot` (Soulier d’Or CSFMMPH) et `best_defence_global` ne sont gravés que pour une
   édition contenant un championnat `category = 'main'`, et seulement quand tous ses championnats
-  principaux ont terminé leurs matchs. Le total additionne toutes les compétitions jouées pendant
-  la saison, Week-end Challenge compris. Une édition spéciale (Week-end Challenge) ne reçoit que
-  ses trophées de saison (`top_scorer`, `best_defense`, etc.), jamais les distinctions mondiales.
-  Migration : `20270114090000_csfmmph_honours_scope.sql`.
+  principaux **qui comptent des players** ont terminé leurs matchs (un barrage vide ne bloque
+  pas). Le total additionne toutes les compétitions jouées pendant la saison, Week-end Challenge
+  compris. Une édition spéciale (Week-end Challenge) ne reçoit que ses trophées de saison
+  (`top_scorer`, `best_defense`, etc.), jamais les distinctions mondiales.
+  Migrations : `20270114090000_csfmmph_honours_scope.sql` et
+  `20270114100000_csfmmph_honours_wait_for_players.sql`.
 - **Tout est automatique, seul le vote est manuel.** `csf_auto_ballon_dor` (service role
   uniquement) clôt les votes échus, dépouille, publie le lauréat puis ouvre l'édition suivante.
   Elle n'ouvre que si chaque saison **démarrée** de l'édition visée est `completed`/`archived`
