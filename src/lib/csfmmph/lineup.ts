@@ -42,7 +42,7 @@ export type LineupCandidate = {
   summary: PlayerRatingSummary;
   /** Fiche des seules ligues principales + Ligue des Champions (éligibilité). */
   mainSummary?: PlayerRatingSummary;
-  /** Performance pondérée : ligues/LdC à 1, Week-end Challenge à 0,45. */
+  /** Performance pondérée : ligues/LdC à 1, Week-end Challenge à 0,45, Coupe du Nouvel An à 0,50. */
   performance?: number;
   /** Palmarès de l'édition : composante de la valeur de nomination au Ballon d'Or. */
   honours?: HonoursSummary | null;

@@ -265,6 +265,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Le Week-end Challenge garde sa propre édition (`edition_no = '1'`). `csf_member_honours` inclut
   donc sa saison pour l'édition principale, dans la fenêtre de création de cette édition : sans
   cela, le titre gagné n'était ni dans le profil ni dans le palmarès du Ballon d'Or.
+- La Coupe du Nouvel An suit le même régime que le Week-end Challenge : elle garde sa propre
+  numérotation, est rattachée à l'édition principale par la même fenêtre temporelle
+  (`csf_member_honours`, `csf_award_edition_honours`, `csf_ballon_dor_ranking` via la CTE
+  `rolling_season`), et sa performance Ballon d'Or vaut **0,50** (0,45 pour le Week-end). Sa note
+  reste une coupe à **0,5**. La sélection retient la saison la plus récente dans la fenêtre,
+  archivée comprise — après la clôture du Week-end, ses matchs restent comptés.
+  Migration : `20270115090000_csfmmph_new_year_cup_scope.sql`.
 - `csf_edition_awards_spotlight(membre)` (service role) renvoie la cérémonie non vue : distinctions
   d'édition + trophées officiels de l'édition. `csf_edition_awards_mark_seen(edition)` la referme.
   `EditionAwardsSpotlight` est monté dans le layout CSFMMPH ; la superposition n'a ni croix ni
@@ -475,8 +482,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Score final (`csf_ballon_dor_ranking`) : 35 % vote normalisé, 25 % note (4 → 0, 8 → 100),
   30 % performance (résultat 45 %, attaque 30 %, défense 25 %, volume 25 %) et 10 % palmarès
   (Soulier d'Or, meilleure défense, titres et coupes). La performance pondère les matchs :
-  1 pour les cinq ligues et la Ligue des Champions, **0,45 pour le Week-end Challenge**, 0 pour
-  les autres compétitions hors cycle. La pondération est affichée, jamais cachée :
+  1 pour les cinq ligues et la Ligue des Champions, **0,45 pour le Week-end Challenge**,
+  **0,50 pour la Coupe du Nouvel An**, 0 pour les autres compétitions hors cycle. La
+  pondération est affichée, jamais cachée :
   `FINAL_SCORE_WEIGHTS` / `FINAL_SCORE_FORMULA` (`src/lib/csfmmph/ballon-dor.ts`) portent le
   libellé, la RPC porte le calcul — les deux bougent ensemble, par migration.
 - La valeur de **nomination** combine 45 % note, 40 % performance et 15 % palmarès

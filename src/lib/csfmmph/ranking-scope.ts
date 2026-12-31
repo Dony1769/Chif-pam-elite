@@ -33,6 +33,10 @@ function isWeekendChallenge(championship: ChampionshipLike): boolean {
   return `${championship.name ?? ''} ${championship.slug ?? ''}`.toLowerCase().includes('week-end');
 }
 
+function isNewYearCup(championship: ChampionshipLike): boolean {
+  return `${championship.name ?? ''} ${championship.slug ?? ''}`.toLowerCase().includes('nouvel an');
+}
+
 export function rankingWeight(championship: ChampionshipLike): number {
   if (isBarrage(championship)) return RANKING_WEIGHT.excluded;
   if (isChampionsLeague(championship)) return RANKING_WEIGHT.core;
@@ -47,13 +51,14 @@ export function rankingWeight(championship: ChampionshipLike): number {
 /**
  * Poids d'un match dans la performance Ballon d'Or. Les ligues principales et
  * la Ligue des Champions comptent plein ; le Week-end Challenge compte 0,45,
- * parce qu'il reste un vrai tournoi sans valoir une saison de ligue. Les autres
- * compétitions hors cycle ne comptent pas.
+ * la Coupe du Nouvel An 0,50, parce qu'ils restent de vrais tournois sans
+ * valoir une saison de ligue. Les autres compétitions hors cycle ne comptent pas.
  */
 export function performanceWeight(championship: ChampionshipLike): number {
   if (isBarrage(championship)) return RANKING_WEIGHT.excluded;
   if (isChampionsLeague(championship) || isMainChampionship(championship)) return RANKING_WEIGHT.core;
   if (isWeekendChallenge(championship)) return RANKING_WEIGHT.light;
+  if (isNewYearCup(championship)) return RANKING_WEIGHT.cup;
   return RANKING_WEIGHT.excluded;
 }
 

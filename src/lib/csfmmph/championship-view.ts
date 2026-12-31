@@ -39,7 +39,7 @@ export type ChampionshipMatch = {
   weight?: number;
   /** Match d'un championnat principal (ligue ou Ligue des Champions). */
   main?: boolean;
-  /** Poids du match dans la performance Ballon d'Or (1 ligue/LdC, 0,45 Week-end Challenge). */
+  /** Poids du match dans la performance Ballon d'Or (1 ligue/LdC, 0,45 Week-end, 0,50 Nouvel An). */
   performanceWeight?: number;
   /** Relevés avancés facultatifs (tirs, possession, passes, fautes, hors-jeu). */
   stats?: MatchStats | null;

@@ -147,7 +147,7 @@ export type RatedMatch = {
   weight?: number;
   /** Match d'un championnat principal (ligue ou Ligue des Champions). */
   main?: boolean;
-  /** Poids dans la performance Ballon d'Or : 1 ligue/LdC, 0,45 Week-end Challenge, 0 sinon. */
+  /** Poids dans la performance Ballon d'Or : 1 ligue/LdC, 0,45 Week-end Challenge, 0,50 Coupe du Nouvel An, 0 sinon. */
   performanceWeight?: number;
 };
 

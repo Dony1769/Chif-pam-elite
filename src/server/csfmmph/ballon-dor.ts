@@ -237,7 +237,7 @@ async function loadEdition(row: EditionRow): Promise<BallonDorEdition> {
  * principaux et de la Ligue des Champions, saison en cours.
  */
 export type BallonDorNominee = LineupCandidate & {
-  /** Performance pondérée : ligues/LdC à 1, Week-end Challenge à 0,45 (0..100). */
+  /** Performance pondérée : ligues/LdC à 1, Week-end à 0,45, Coupe du Nouvel An à 0,50 (0..100). */
   performance: number;
   /** Palmarès de l'édition (0..100). */
   honoursScore: number;

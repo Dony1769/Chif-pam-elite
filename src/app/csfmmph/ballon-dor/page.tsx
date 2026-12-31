@@ -195,8 +195,9 @@ export default async function BallonDorPage({
             Périmètre des nommés : {leagues.length > 0 ? scopeLabel.toLowerCase() : 'la saison'}.
             Poids d’un match : 1 pour les cinq ligues, la Ligue des Champions et la Supercoupe ;
             0,5 pour les autres coupes ; 0,45 pour le Week-end Challenge ; 0,25 pour les sélections.
-            Le barrage ne compte pas. Points du bulletin : 5, 3 puis 1. Pondération du tour des ADM :
-            conseil 1,40 · principal 1,70.
+            La Coupe du Nouvel An pèse 0,50 dans la note et dans la performance Ballon d’Or, comme
+            le Week-end Challenge (0,45). Le barrage ne compte pas. Points du bulletin : 5, 3 puis 1.
+            Pondération du tour des ADM : conseil 1,40 · principal 1,70.
           </p>
         </section>
       ) : null}

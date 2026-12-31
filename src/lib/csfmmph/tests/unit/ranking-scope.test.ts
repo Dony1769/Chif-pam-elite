@@ -31,14 +31,14 @@ describe('périmètre du classement des notes', () => {
       .toBe(RANKING_WEIGHT.excluded);
   });
 
-  it('fait aussi compter le Week-end Challenge dans la performance, à 0,45', () => {
+  it('fait compter le Week-end Challenge et la Coupe du Nouvel An dans la performance', () => {
     expect(performanceWeight(league)).toBe(RANKING_WEIGHT.core);
     expect(performanceWeight({ name: 'CSFMMPH Ligue des Champions', slug: 'ldc', kind: 'league', category: 'main' }))
       .toBe(RANKING_WEIGHT.core);
     expect(performanceWeight({ name: 'Week-end Challenge', slug: 'week-end-challenge', kind: 'cup', category: 'special' }))
       .toBe(RANKING_WEIGHT.light);
     expect(performanceWeight({ name: 'Coupe du Nouvel An', slug: 'coupe-nouvel-an', kind: 'cup', category: 'special' }))
-      .toBe(RANKING_WEIGHT.excluded);
+      .toBe(RANKING_WEIGHT.cup);
     expect(performanceWeight({ name: 'Barrage Ligue des Champions', slug: 'barrage-ligue-des-champions', kind: 'league', category: 'main' }))
       .toBe(RANKING_WEIGHT.excluded);
   });
