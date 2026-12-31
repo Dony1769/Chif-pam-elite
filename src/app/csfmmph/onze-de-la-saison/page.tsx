@@ -21,7 +21,6 @@ export const metadata: Metadata = {
 
 export default async function SeasonXiPage() {
   const { blocks, candidates, slots, bench, moves } = await loadSeasonXi();
-  const top = candidates.slice(0, 10);
   const filled = slots.filter((slot) => slot.player).length;
   const season = blocks.find((block) => block.seasonLabel)?.seasonLabel ?? null;
 
@@ -72,7 +71,7 @@ export default async function SeasonXiPage() {
           <section className="csf-section">
             <SectionHead kicker="Notes" title="Les 10 meilleures notes de la saison" />
             <LiveTopRatings
-              initial={ratingRows(top, 10, moves.ready ? moves.moves : undefined)}
+              initial={ratingRows(candidates, 10, moves.ready ? moves.moves : undefined)}
               variant="xi"
               limit={10}
             />

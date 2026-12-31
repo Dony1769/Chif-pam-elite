@@ -376,6 +376,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?tab=notes` ouvre directement les notes. Les lignes sont construites par
   `buildContenderRows` / `buildOfficialRows` (`ballon-dor-boards.ts`, testés).
   Un titre pèse donc dans le premier onglet, jamais dans la note des matchs du second.
+- Le classement des notes porte sur **tous les players notés** (`loadNominees().allCandidates`),
+  pas sur les 20 nommés : `ratingRows(allCandidates, 20)`. Le construire depuis `candidates`
+  (les nommés, triés par valeur) afficherait 6,00 en cachant 6,10. Même pool pour l'entrée
+  `variant=ballon` de `/api/csfmmph/rating-moves` et pour l'image top 20
+  (`/api/csfmmph/top-players-card`). Le top 10 de `/csfmmph/onze-de-la-saison` trie aussi avant
+  de couper (`ratingRows(candidates, 10)`), jamais `candidates.slice(0, 10)` : à note égale, le
+  découpage avant tri écarte le joueur avec le plus de matchs.
 
 - Palmarès : `careerTitles` / `careerHonours` ne comptent que les titres et distinctions gagnés
   **pendant le site** ; `legacyTitles` / `legacyHonours` portent les titres antérieurs. Le volet
@@ -619,6 +626,10 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Définitions et plans par défaut : `src/lib/csfmmph/specials.ts` (source unique, aucune colonne de format en base).
 - Ouverture à la demande par un ADM principal : `src/app/csfmmph/special-actions.ts` + `/csfmmph/admin/specials`.
   Aucune saison n'est requise ; la capacité d'inscription est celle du format.
+- La page publique `/csfmmph/championships` est **sensible à la session** : pour un ADM qui
+  administre la compétition, la carte du deck porte « Gérer » (ou « Ouvrir une édition » vers
+  `/csfmmph/admin/specials` pour une compétition hors cycle sans saison ouverte) et le héros
+  propose « Administrer » au personnel. Sans session, elle reste un catalogue public.
 - L'engagement unique ne s'applique qu'aux compétitions `category = 'main'`
   (TS : `activeEngagement` ; SQL : `csf_submit_application`), les spéciales se jouent en parallèle des ligues.
 - `cycle_kind` fait foi pour le type de calendrier (`settingsFixtureKind`) : la RPC de création

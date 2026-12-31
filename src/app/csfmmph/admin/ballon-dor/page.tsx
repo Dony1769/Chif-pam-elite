@@ -9,7 +9,7 @@ import {
   publishBallonDorAction,
 } from '@/app/csfmmph/ballon-dor-actions';
 import { FINAL_SCORE_WEIGHTS } from '@/lib/csfmmph/ballon-dor';
-import { formatRating } from '@/lib/csfmmph/ratings';
+import { ratingRows } from '@/lib/csfmmph/rating-list';
 import { loadAttendance, loadBallonDorPage, loadNominees } from '@/server/csfmmph/ballon-dor';
 import { requireCsfPrincipal } from '@/server/csfmmph/session';
 
@@ -32,6 +32,7 @@ export default async function AdminBallonDorPage() {
   const [{ current, history }, nominees] = await Promise.all([loadBallonDorPage(), loadNominees()]);
   const attendance = current ? await loadAttendance(current.id) : null;
   const leader = current?.ranking[0] ?? null;
+  const ratingList = ratingRows(nominees.allCandidates, 20);
 
   return (
     <>
@@ -191,16 +192,16 @@ export default async function AdminBallonDorPage() {
       </section>
 
       <section className="csf-section">
-        <SectionHead kicker="Nommés du moment" title="Les vingt meilleures notes" />
+        <SectionHead kicker="Classement des notes" title="Les vingt meilleures notes" />
         <ol className="csf-bd-list">
-          {nominees.candidates.map((candidate, index) => (
-            <li key={candidate.participationId} className="csf-bd-list__row">
-              <span className="csf-bd-list__rank">{index + 1}</span>
+          {ratingList.map((row) => (
+            <li key={row.id} className="csf-bd-list__row">
+              <span className="csf-bd-list__rank">{row.rank}</span>
               <span className="csf-bd-list__id">
-                <b>{candidate.name}</b>
-                <small>{candidate.clubName ?? 'Sans club'} · {candidate.summary.matches} match(s)</small>
+                <b>{row.name}</b>
+                <small>{row.club ?? 'Sans club'} · {row.matches} match(s)</small>
               </span>
-              <span className="csf-bd-list__note">{formatRating(candidate.summary.average)}</span>
+              <span className="csf-bd-list__note">{row.rating.toFixed(2)}</span>
             </li>
           ))}
         </ol>

@@ -11,9 +11,10 @@ export async function GET(request: Request) {
   const variant = params.get('variant') === 'xi' ? 'xi' : 'ballon';
   const limit = Math.min(Math.max(Number(params.get('limit') ?? 20) || 20, 1), 50);
 
-  const { candidates, moves } = variant === 'xi'
-    ? await loadSeasonXi()
-    : await loadNominees();
+  const source = variant === 'xi' ? await loadSeasonXi() : await loadNominees();
+  // Le classement des notes porte sur tous les players notés, pas sur les 20 nommés.
+  const candidates = 'allCandidates' in source ? source.allCandidates : source.candidates;
+  const { moves } = source;
 
   const response = NextResponse.json({
     rows: ratingRows(candidates, limit, moves.ready ? moves.moves : undefined),

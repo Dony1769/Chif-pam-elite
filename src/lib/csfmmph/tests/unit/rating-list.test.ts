@@ -1,7 +1,7 @@
 import type { LineupCandidate } from '../../lineup';
 import { ratingRows } from '../../rating-list';
 
-function candidate(name: string, average: number): LineupCandidate {
+function candidate(name: string, average: number, matches = 3): LineupCandidate {
   return {
     participationId: name,
     memberId: name,
@@ -14,8 +14,8 @@ function candidate(name: string, average: number): LineupCandidate {
     cleanSheets: 0,
     summary: {
       participationId: name,
-      matches: 3,
-      ratedMatches: 3,
+      matches,
+      ratedMatches: matches,
       statsMatches: 3,
       average,
       rawAverage: average,
@@ -55,5 +55,15 @@ describe('classement des notes', () => {
       candidate('Moyenne', 6.5),
     ], 2);
     expect(rows.map((row) => row.name)).toEqual(['Haute', 'Moyenne']);
+  });
+
+  it('départage à note égale par les matchs puis le nom, avant de couper', () => {
+    const rows = ratingRows([
+      candidate('Zed', 6.3, 5),
+      candidate('Amy', 6.3, 5),
+      candidate('Bob', 6.3, 11),
+      candidate('Plus', 6.1, 20),
+    ], 2);
+    expect(rows.map((row) => row.name)).toEqual(['Bob', 'Amy']);
   });
 });

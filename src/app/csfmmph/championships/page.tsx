@@ -37,6 +37,11 @@ const FAMILIES = [
 
 type FamilyId = (typeof FAMILIES)[number]['id'];
 
+// Une saison « ouverte » est une saison encore pilotable (mêmes statuts que
+// `OPEN_STATUSES` dans `server/csfmmph/specials.ts`). Tant qu'il n'y en a pas,
+// une compétition hors cycle peut être ouverte par un ADM principal.
+const OPEN_SEASON_STATUSES = ['draft', 'registration', 'scheduled', 'running', 'ready_to_close'];
+
 function isFamily(value: string | undefined): value is FamilyId {
   return FAMILIES.some((family) => family.id === value);
 }
@@ -72,6 +77,19 @@ export default async function ChampionshipsPage({
   const deckItems: CompetitionDeckItem[] = grouped.map((championship) => {
     const owned = byChampionship.get(championship.id) ?? [];
     const status = displayChampionshipStatus(championship, seasons);
+    const canManage = session
+      ? session.isPrincipal || session.championshipIds.includes(championship.id)
+      : false;
+    const openSeason = owned.find((season) => OPEN_SEASON_STATUSES.includes(season.status));
+    const horsCycle = (championship.category ?? 'main') !== 'main';
+    const admin: CompetitionDeckItem['admin'] = !canManage
+      ? null
+      : horsCycle && session?.isPrincipal && !openSeason
+        ? { href: '/csfmmph/admin/specials', label: 'Ouvrir une édition' }
+        : {
+            href: `/csfmmph/admin/championships/${championship.id}${openSeason ? `?season=${openSeason.id}` : ''}`,
+            label: 'Gérer',
+          };
     return {
       id: championship.id,
       href: `/csfmmph/championships/${championship.slug}`,
@@ -84,6 +102,7 @@ export default async function ChampionshipsPage({
       statusLabel: championshipStatusLabel(status),
       seasonCount: owned.length,
       participantCount: owned.reduce((max, season) => Math.max(max, season.participant_count ?? 0), 0),
+      admin,
     };
   });
 
@@ -96,6 +115,11 @@ export default async function ChampionshipsPage({
         breadcrumbs={[{ label: 'Championnats' }]}
         actions={
           <>
+            {session?.isStaff ? (
+              <Link href="/csfmmph/admin/championships" className="csf-btn csf-btn--ghost">
+                Administrer
+              </Link>
+            ) : null}
             <Link href={session ? '/csfmmph/competitions' : '/csfmmph/register'} className="csf-btn csf-btn--gold">
               {session ? 'Voir les inscriptions' : 'Créer mon profil'}
             </Link>

@@ -248,12 +248,15 @@ export type BallonDorNominee = LineupCandidate & {
 };
 
 export type BallonDorNominees = {
+  /** Vingt nommés (valeur de nomination) : le scrutin, pas le classement des notes. */
   candidates: BallonDorNominee[];
+  /** Tous les players notés du périmètre : le classement des notes ne se limite pas aux nommés. */
+  allCandidates: LineupCandidate[];
   leagues: string[];
   /** Périmètre lisible : « Cinq ligues + Ligue des Champions », etc. */
   scopeLabel: string;
   anchorSeasonId: string | null;
-  /** Mouvements depuis le dernier résultat validé, alignés sur `candidates`. */
+  /** Mouvements depuis le dernier résultat validé, alignés sur `allCandidates`. */
   moves: RatingMoves;
 };
 
@@ -345,6 +348,7 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   const eligible = ranked.filter((candidate) => candidate.eligible);
   return {
     candidates: (eligible.length >= MIN_NOMINEES ? eligible : ranked).slice(0, 20),
+    allCandidates: candidates,
     leagues: scoped.map((entry) => entry.championship.name),
     scopeLabel: rankingScopeLabel(scoped.map((entry) => entry.weight)),
     anchorSeasonId,

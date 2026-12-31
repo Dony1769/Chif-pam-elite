@@ -40,7 +40,7 @@ export default async function BallonDorPage({
 }) {
   const params = await searchParams;
   const initialTab = params.tab === 'notes' ? 'ratings' as const : 'board' as const;
-  const [{ current, history, nominees, leagues, scopeLabel }, session, { moves }] = await Promise.all([
+  const [{ current, history, nominees, leagues, scopeLabel }, session, { moves, allCandidates }] = await Promise.all([
     loadBallonDorPage(),
     getCsfSession(),
     loadNominees(),
@@ -85,7 +85,7 @@ export default async function BallonDorPage({
     : [];
   const contenders = buildContenderRows(nominees, 20);
   const official = buildOfficialRows(current?.ranking ?? []);
-  const scores = ratingRows(nominees, 20, moves.ready ? moves.moves : undefined);
+  const scores = ratingRows(allCandidates, 20, moves.ready ? moves.moves : undefined);
 
   return (
     <>

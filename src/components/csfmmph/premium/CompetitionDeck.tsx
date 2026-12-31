@@ -17,6 +17,8 @@ export type CompetitionDeckItem = {
   statusLabel: string;
   seasonCount: number;
   participantCount: number;
+  /** Action de gestion réservée aux ADM qui administrent la compétition. */
+  admin?: { href: string; label: string } | null;
 };
 
 const OPEN_DELAY = 420;
@@ -121,6 +123,11 @@ export function CompetitionDeck({ items }: { items: CompetitionDeckItem[] }) {
               <Link href={item.href} prefetch={false} className="csf-deck__cta">
                 Entrer dans la compétition <span aria-hidden>→</span>
               </Link>
+              {item.admin ? (
+                <Link href={item.admin.href} prefetch={false} className="csf-deck__admin">
+                  {item.admin.label} <span aria-hidden>→</span>
+                </Link>
+              ) : null}
               <span className="csf-deck__bar" aria-hidden />
             </div>
           </article>

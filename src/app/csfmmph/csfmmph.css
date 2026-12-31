@@ -3062,6 +3062,24 @@ a.csf-card:hover {
   font-weight: 700;
   color: var(--csf-accent-2);
 }
+.csf-deck__admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 90, 0.5);
+  background: var(--csf-gold-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--csf-gold-2);
+  transition: background var(--csf-dur-1) ease, border-color var(--csf-dur-1) ease;
+}
+.csf-deck__admin:hover {
+  border-color: var(--csf-gold);
+  background: rgba(216, 180, 90, 0.22);
+}
 .csf-deck__bar {
   position: absolute;
   left: 0;
