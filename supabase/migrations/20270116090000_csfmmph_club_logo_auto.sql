@@ -13,9 +13,11 @@
 --    jamais écrasé par la synchronisation automatique.
 -- 3. `csf_attach_participation_logo` (galerie) enregistre aussi le logo comme
 --    celui du club : un import pour un player fait le club pour tous.
--- 4. `csf_backfill_club_logos()` enregistre les logos déjà importés, puis la
---    synchronisation des participations se fait côté serveur
---    (`src/server/csfmmph/club-logo.ts`), qui copie le fichier et pose
+-- 4. `csf_backfill_club_logos()` enregistre les logos déjà importés (les
+--    assets restent immuables : la provenance `club_id` n'est posée qu'à la
+--    création d'un asset, par `csf_attach_participation_logo` et par la
+--    synchronisation), puis la synchronisation des participations se fait côté
+--    serveur (`src/server/csfmmph/club-logo.ts`), qui copie le fichier et pose
 --    `logo_asset_id` — le SQL ne peut pas copier les objets de storage.
 
 begin;
@@ -135,9 +137,6 @@ begin
      where p.club_id is not null
      order by p.club_id, a.created_at desc
   loop
-    update public.csf_participation_assets
-       set club_id = v_rec.club_id
-     where id = v_rec.asset_id and club_id is null;
     insert into public.csf_club_logos (club_id, storage_path, asset_id)
     values (v_rec.club_id, v_rec.storage_path, v_rec.asset_id)
     on conflict (club_id) do update
