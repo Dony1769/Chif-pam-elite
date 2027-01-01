@@ -11,6 +11,7 @@ import { isFormatKind, legacyPlan, type FormatPlanPhase } from '@/lib/csfmmph/fo
 import { ensureEditionCalendars, ensureSeasonCalendar } from '@/server/csfmmph/auto-season';
 import { ensureSupercupEdition } from '@/server/csfmmph/specials';
 import { csfServerClient } from '@/server/csfmmph/client';
+import { syncParticipationClubLogoSilently } from '@/server/csfmmph/club-logo';
 import { activeEngagement, engagementMessage, principalLeagueConflict } from '@/server/csfmmph/eligibility';
 import { getCsfSession } from '@/server/csfmmph/session';
 
@@ -239,6 +240,7 @@ async function copyPreviousParticipants(
       p_club_id: clubId,
       p_reason: 'Reconduction du club',
     });
+    await syncParticipationClubLogoSilently(row.id);
   }
 }
 
@@ -656,7 +658,16 @@ export async function decideApplicationAction(formData: FormData) {
         .select('season_id')
         .eq('id', applicationId)
         .maybeSingle();
-      if (application?.season_id) await ensureSeasonCalendar(supabase, application.season_id as string);
+      if (application?.season_id) {
+        const { data: participation } = await supabase
+          .from('csf_participations')
+          .select('id')
+          .eq('application_id', applicationId)
+          .eq('status', 'active')
+          .maybeSingle();
+        if (participation?.id) await syncParticipationClubLogoSilently(String(participation.id));
+        await ensureSeasonCalendar(supabase, application.season_id as string);
+      }
     }
     revalidatePath('/csfmmph/admin/applications');
     revalidatePath('/csfmmph/dashboard');
@@ -685,15 +696,27 @@ export async function addParticipantAction(formData: FormData) {
   return runAction(async () => {
     const seasonId = String(formData.get('seasonId') ?? '');
     const { supabase, season } = await seasonAccess(seasonId);
-    const conflict = await principalLeagueConflict(supabase, seasonId, String(formData.get('memberId') ?? ''));
+    const memberId = String(formData.get('memberId') ?? '');
+    const clubId = String(formData.get('clubId') ?? '') || null;
+    const conflict = await principalLeagueConflict(supabase, seasonId, memberId);
     if (conflict) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', conflict);
     const { error } = await supabase.rpc('csf_add_participant_manual', {
       p_season_id: seasonId,
-      p_member_id: String(formData.get('memberId') ?? ''),
-      p_club_id: String(formData.get('clubId') ?? '') || null,
+      p_member_id: memberId,
+      p_club_id: clubId,
       p_display_name: String(formData.get('displayName') ?? '') || null,
     });
     if (error) back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'error', message(error, 'Inscription impossible.'));
+    if (clubId) {
+      const { data: participation } = await supabase
+        .from('csf_participations')
+        .select('id')
+        .eq('season_id', seasonId)
+        .eq('member_id', memberId)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (participation?.id) await syncParticipationClubLogoSilently(String(participation.id));
+    }
     await ensureSeasonCalendar(supabase, seasonId);
     back(`/csfmmph/admin/championships/${season.championship_id}?season=${seasonId}`, 'ok', 'Participant ajouté.');
   });
@@ -892,11 +915,14 @@ export async function setParticipationClubAction(formData: FormData) {
     const seasonId = String(formData.get('seasonId') ?? '');
     const access = await seasonAccess(seasonId);
     const { supabase } = access;
+    const participationId = String(formData.get('participationId') ?? '');
+    const clubId = String(formData.get('clubId') ?? '') || null;
     const { error } = await supabase.rpc('csf_set_participation_club', {
-      p_participation_id: String(formData.get('participationId') ?? ''),
-      p_club_id: String(formData.get('clubId') ?? '') || null,
+      p_participation_id: participationId,
+      p_club_id: clubId,
     });
     if (error) back(`/csfmmph/admin/championships/${access.season.championship_id}?season=${seasonId}`, 'error', message(error, 'Affectation du club impossible.'));
+    if (clubId) await syncParticipationClubLogoSilently(participationId);
     back(`/csfmmph/admin/championships/${access.season.championship_id}?season=${seasonId}`, 'ok', 'Club de participation mis à jour.');
   });
 }

@@ -8,6 +8,7 @@ import type { CsfClub } from '@/lib/csfmmph/types';
 import { csfServerClient } from '@/server/csfmmph/client';
 import { requireCsfMember } from '@/server/csfmmph/session';
 import { saveClubAction } from '../../competition-actions';
+import { syncAllClubLogosAction } from '../../club-logo-actions';
 import { ActionForm } from '@/components/csfmmph/ActionForm';
 
 export const metadata: Metadata = { title: 'Catalogue des clubs' };
@@ -54,9 +55,14 @@ export default async function ClubsAdminPage({
           <div>
             <div className="csf-kicker">Administration · Clubs</div>
             <h1 className="csf-h1">Catalogue officiel</h1>
-            <p className="csf-small csf-muted">Les players choisissent une équipe réelle dans ce catalogue. Les logos restent historiques.</p>
+            <p className="csf-small csf-muted">Les players choisissent une équipe réelle dans ce catalogue. Un club déjà pourvu d’un logo l’applique automatiquement à chaque participation.</p>
           </div>
-          <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost">Administration</Link>
+          <div className="csf-spread">
+            <ActionForm action={syncAllClubLogosAction}>
+              <button className="csf-btn csf-btn--ghost" type="submit">Synchroniser les logos</button>
+            </ActionForm>
+            <Link href="/csfmmph/admin" className="csf-btn csf-btn--ghost">Administration</Link>
+          </div>
         </div>
       </section>
 

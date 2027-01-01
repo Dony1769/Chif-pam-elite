@@ -7,6 +7,7 @@ import {
 import type { CsfChampionship, CsfSeason } from '@/lib/csfmmph/types';
 import { ensureSeasonCalendar } from './auto-season';
 import { csfPublicClient, csfServerClient } from './client';
+import { syncParticipationClubLogoSilently } from './club-logo';
 
 export type SpecialEdition = {
   definition: SpecialDefinition;
@@ -332,6 +333,7 @@ export async function openSupercupEdition(supabase: SupabaseClient): Promise<str
         p_club_id: slot.clubId,
         p_reason: 'Supercoupe CSFMMPH',
       });
+      await syncParticipationClubLogoSilently(participationId);
     }
   }
 

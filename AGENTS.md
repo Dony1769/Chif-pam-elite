@@ -721,6 +721,16 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - Le logo d'une participation vit dans `csf_participation_assets` et n'est jamais copié sur le profil.
 - Le logo d'un participant s'envoie par un formulaire HTML vers `POST /api/csfmmph/participation-logo`
   (multipart, service role côté serveur, puis RPC `csf_attach_participation_logo` / `csf_clear_participation_logo`).
+- **Logo du club automatique** (migration `20270116090000`) : quand un club est choisi ou affecté,
+  son logo se charge tout seul s'il existe déjà dans la base — plus d'import en galerie à répéter,
+  pour tous les types de championnats. `csf_club_logos` est le registre du logo canonique d'un club
+  (chemin dans le bucket des logos de participation) ; `csf_attach_participation_logo` l'enregistre
+  à chaque import et `csf_backfill_club_logos()` a repris les logos existants. La copie du fichier et
+  la pose de `logo_asset_id` vivent dans `src/server/csfmmph/club-logo.ts`
+  (`syncParticipationClubLogo`), appelé par `setParticipationClubAction`, l'acceptation de candidature,
+  l'ajout manuel, la reconduction des équipes et la Supercoupe. Un logo posé à la main (asset sans
+  `club_id` sur `csf_participation_assets`) n'est jamais écrasé. Rattrapage : bouton « Synchroniser
+  les logos » sur `/csfmmph/admin/clubs` (`syncAllClubLogosAction`).
 - La page d'administration lit `csf_admin_participations` et `csf_admin_season_clubs` (security definer) :
   la liste des participants et le catalogue des clubs ne dépendent plus de la RLS.
 - `csf_set_participation_club` autorise automatiquement un club hors saison tant que le calendrier
