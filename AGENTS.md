@@ -741,7 +741,8 @@ buts, victoires, buts marqués, buts encaissés. Côté SQL : clés `points`, `h
 - `csf_set_season_clubs` refuse de retirer un club déjà attribué à un player actif.
 - Entrées explicites pour la direction : boutons « Club / logo » sur chaque ligne du classement
   (championnat et saison), bouton « Gérer clubs et logos » dans l'en-tête, raccourci « Clubs et logos »
-  dans l'administration. Chaque carte participant (`id="participant-<id>"`) est ciblable par ancre.
+  dans l'administration (réservé aux ADM principaux, mène au catalogue `/csfmmph/admin/clubs`).
+  Chaque carte participant (`id="participant-<id>"`) est ciblable par ancre.
 - Les classements ne sont calculés que depuis des résultats validés (`csf_match_results.validated_at`).
 - Une finale n'existe que dans une compétition à phase éliminatoire : un titre de ligue ne compte
   jamais comme finale. `src/lib/csfmmph/finals.ts` décide depuis les phases (`knockout`/`playoff`) ;

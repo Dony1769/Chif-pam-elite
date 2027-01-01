@@ -94,7 +94,7 @@ export default async function AdminPage({
     { href: '/csfmmph/admin/applications', label: 'Candidatures', description: 'Accepter ou refuser', icon: ClipboardList, count: pendingApplicationCount ?? applications.length },
     { href: '/csfmmph/admin/results', label: 'Résultats', description: 'Valider les scores', icon: Activity, count: matches.length },
     { href: '/csfmmph/admin/championships', label: 'Championnats', description: 'Gérer les compétitions', icon: Trophy, count: visibleChampionships.length },
-    { href: '/csfmmph/admin/championships', label: 'Clubs et logos', description: 'Choisir le club, changer le logo', icon: Shirt },
+    { href: '/csfmmph/admin/clubs', label: 'Clubs et logos', description: 'Choisir le club, changer le logo, importer le logo', icon: Shirt, principal: true },
     { href: '/csfmmph/admin/players', label: 'Players', description: 'Rechercher un membre', icon: Users },
     { href: '/csfmmph/admin/season', label: 'Saison', description: 'Lancer et clôturer', icon: Trophy, principal: true },
     { href: '/csfmmph/admin/admins', label: 'Admins', description: 'Nommer et révoquer', icon: Users, principal: true },
@@ -120,7 +120,7 @@ export default async function AdminPage({
           </div>
           <div className="csf-row">
             <Link href="/csfmmph/admin/applications" className="csf-btn csf-btn--ghost csf-btn--sm">Candidatures</Link>
-            <Link href="/csfmmph/admin/championships" className="csf-btn csf-btn--ghost csf-btn--sm">Clubs et logos</Link>
+            {session.isPrincipal ? <Link href="/csfmmph/admin/clubs" className="csf-btn csf-btn--ghost csf-btn--sm">Clubs et logos</Link> : null}
             {session.isPrincipal ? <Link href="/csfmmph/admin/championships/new" className="csf-btn csf-btn--gold csf-btn--sm">Nouveau championnat</Link> : null}
             <Link href="/csfmmph" className="csf-btn csf-btn--ghost csf-btn--sm">Retour au site</Link>
           </div>
