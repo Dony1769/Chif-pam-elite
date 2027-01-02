@@ -73,7 +73,7 @@ export function pickSeason(seasons: CsfSeason[], requested?: string): CsfSeason 
   return seasons[0];
 }
 
-async function loadTeams(seasonId: string) {
+export async function loadTeams(seasonId: string) {
   const db = csfPublicClient();
   if (!db) return [] as ChampionshipTeam[];
 
@@ -115,7 +115,7 @@ function toSide(team: ChampionshipTeam | undefined): ChampionshipSide | null {
   };
 }
 
-async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam>): Promise<ChampionshipMatch[]> {
+export async function loadMatches(seasonId: string, teams: Map<string, ChampionshipTeam>): Promise<ChampionshipMatch[]> {
   const db = csfPublicClient();
   if (!db) return [];
 

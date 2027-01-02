@@ -268,10 +268,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - La Coupe du Nouvel An suit le même régime que le Week-end Challenge : elle garde sa propre
   numérotation, est rattachée à l'édition principale par la même fenêtre temporelle
   (`csf_member_honours`, `csf_award_edition_honours`, `csf_ballon_dor_ranking` via la CTE
-  `rolling_season`), et sa performance Ballon d'Or vaut **0,50** (0,45 pour le Week-end). Sa note
-  reste une coupe à **0,5**. La sélection retient la saison la plus récente dans la fenêtre,
-  archivée comprise — après la clôture du Week-end, ses matchs restent comptés.
-  Migration : `20270115090000_csfmmph_new_year_cup_scope.sql`.
+  `special_season`), et sa performance Ballon d'Or vaut **0,50** (0,45 pour le Week-end). Sa note
+  reste une coupe à **0,5**. Toutes les éditions de la saison créées dans la fenêtre **cumulent**
+  (archivées comprises) : ouvrir une nouvelle édition — ou y saisir un premier résultat — n'efface
+  pas la campagne déjà jouée. Côté nomination, `computeNominees` rejoue chaque édition de ces
+  tournois (`SPECIAL_ACCUMULATED_SLUGS`, `loadSpecialSeasonMatches`) ; côté SQL, la CTE
+  `special_season` remplace `rolling_season` et ne retient plus « la plus récente ».
+  Migrations : `20270115090000_csfmmph_new_year_cup_scope.sql`,
+  `20270117090000_csfmmph_ballon_dor_special_accumulate.sql`.
 - `csf_edition_awards_spotlight(membre)` (service role) renvoie la cérémonie non vue : distinctions
   d'édition + trophées officiels de l'édition. `csf_edition_awards_mark_seen(edition)` la referme.
   `EditionAwardsSpotlight` est monté dans le layout CSFMMPH ; la superposition n'a ni croix ni

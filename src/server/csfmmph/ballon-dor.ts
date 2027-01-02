@@ -8,9 +8,15 @@ import { performanceScore } from '@/lib/csfmmph/ratings';
 import { MIN_AWARD_MATCHES, playerValue, type NomineeSeasonStats } from '@/lib/csfmmph/ballon-dor';
 import type { ChampionshipMatch } from '@/lib/csfmmph/championship-view';
 import { isChampionsLeague } from '@/lib/csfmmph/cycle';
-import { loadChampionshipPage, pickSeason, sortSeasons } from './championship';
+import { loadChampionshipPage, loadMatches, loadTeams, pickSeason, sortSeasons } from './championship';
 import { listChampionships, listSeasons } from './data';
 import { loadMemberHonours } from './edition-awards';
+
+/**
+ * Tournois à leur propre numérotation d'édition : chacune de leurs éditions
+ * jouées dans la saison compte dans la performance, sans effacer la précédente.
+ */
+const SPECIAL_ACCUMULATED_SLUGS = new Set(['week-end-challenge', 'coupe-nouvel-an']);
 
 export type BallonDorCandidate = {
   memberId: string;
@@ -269,6 +275,14 @@ function isMainPerformanceChampionship(
   return isChampionsLeague(championship) || (championship.kind ?? 'league') === 'league';
 }
 
+/** Matchs valides d'une édition précise d'un tournoi à éditions séparées. */
+async function loadSpecialSeasonMatches(seasonId: string): Promise<ChampionshipMatch[]> {
+  const db = csfPublicClient();
+  if (!db) return [];
+  const teams = await loadTeams(seasonId);
+  return loadMatches(seasonId, new Map(teams.map((team) => [team.participationId, team])));
+}
+
 /** Calcul brut : le cron ne doit pas dépendre du cache de rendu React. */
 export async function computeNominees(): Promise<BallonDorNominees> {
   const [championships, seasons] = await Promise.all([listChampionships(), listSeasons()]);
@@ -286,22 +300,36 @@ export async function computeNominees(): Promise<BallonDorNominees> {
   // En parallèle : chaque championnat coûte une vingtaine de requêtes, et la
   // page dépassait le temps limite de la fonction quand ils s'enchaînaient.
   const loaded = await Promise.all(
-    scoped.map(async ({ championship, weight }) => ({
-      championship,
-      weight,
-      data: await loadChampionshipPage(championship.slug),
-    })),
+    scoped.map(async ({ championship, weight }) => {
+      const data = await loadChampionshipPage(championship.slug);
+      let seasonMatches = data ? data.matches : [];
+      // Les tournois à leur propre numérotation (Week-end Challenge, Coupe du
+      // Nouvel An) cumulent leurs éditions de la saison : ouvrir une nouvelle
+      // édition ne doit pas effacer la campagne déjà jouée du Ballon d'Or.
+      if (SPECIAL_ACCUMULATED_SLUGS.has(championship.slug ?? '')) {
+        const extraSeasons = seasons.filter(
+          (season) => season.championship_id === championship.id
+            && season.id !== data?.season?.id,
+        );
+        const extra = await Promise.all(
+          extraSeasons.map((season) => loadSpecialSeasonMatches(season.id)),
+        );
+        seasonMatches = [...seasonMatches, ...extra.flat()];
+      }
+      return { championship, weight, data, seasonMatches };
+    }),
   );
-  for (const { championship, weight, data } of loaded) {
+  for (const { championship, weight, data, seasonMatches } of loaded) {
     if (!data || !data.season) continue;
     const main = isMainPerformanceChampionship(championship);
     const perf = performanceWeight(championship);
-    matches.push(...data.matches.map((match) => ({ ...match, weight, main, performanceWeight: perf })));
+    matches.push(...seasonMatches.map((match) => ({ ...match, weight, main, performanceWeight: perf })));
     const started = data.season.status !== 'registration' && data.season.status !== 'draft';
     if (!started) continue;
     // La Ligue des Champions ferme la marche : son édition est la référence.
     if (isChampionsLeague(championship)) championsSeasonId = data.season.id;
-    else if (!startedSeasonId) startedSeasonId = data.season.id;
+    // Le repli est une ligue principale, jamais un tournoi hors cycle.
+    else if (isMainPerformanceChampionship(championship) && !startedSeasonId) startedSeasonId = data.season.id;
   }
 
   const anchorSeasonId = championsSeasonId ?? startedSeasonId;
